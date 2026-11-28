@@ -1,7 +1,7 @@
 import { CSP_REPORT_MAX_BYTES, parseCspReport } from "@/lib/cspReport";
 
 /**
- * Collects Content-Security-Policy-Report-Only violations (see
+ * Collects Content-Security-Policy violations (enforced and report-only; see
  * src/lib/securityHeaders.ts) into the Worker's own logs — free, no third
  * party. Each report becomes at most a few one-line `[csp]` records with no
  * personal data (lib/cspReport.ts decides what is kept). Read them with

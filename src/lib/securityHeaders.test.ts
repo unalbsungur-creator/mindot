@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { blockedOrigin, CSP_REPORT_MAX_BYTES, pageSection, parseCspReport } from "./cspReport";
-import { CONTENT_SECURITY_POLICY_REPORT_ONLY, CSP_REPORT_PATH, SECURITY_HEADERS } from "./securityHeaders";
+import { CONTENT_SECURITY_POLICY, CSP_REPORT_PATH, securityHeaders } from "./securityHeaders";
 
-function header(key: string): string | undefined {
-  return SECURITY_HEADERS.find((h) => h.key === key)?.value;
+function header(key: string, nodeEnv: string | undefined = "production"): string | undefined {
+  return securityHeaders(nodeEnv).find((h) => h.key === key)?.value;
 }
 
 describe("security headers", () => {
@@ -17,15 +17,23 @@ describe("security headers", () => {
     }
   });
 
-  it("ships the CSP as Report-Only, never enforcing (yet)", () => {
-    assert.equal(header("Content-Security-Policy"), undefined);
-    assert.equal(header("Content-Security-Policy-Report-Only"), CONTENT_SECURITY_POLICY_REPORT_ONLY);
-    assert.ok(CONTENT_SECURITY_POLICY_REPORT_ONLY.includes(`report-uri ${CSP_REPORT_PATH}`));
+  it("enforces the CSP and keeps reporting violations", () => {
+    for (const nodeEnv of ["production", "test", undefined]) {
+      assert.equal(header("Content-Security-Policy", nodeEnv), CONTENT_SECURITY_POLICY);
+      assert.equal(header("Content-Security-Policy-Report-Only", nodeEnv), undefined);
+    }
+    assert.ok(CONTENT_SECURITY_POLICY.includes(`report-uri ${CSP_REPORT_PATH}`));
+    assert.ok(CONTENT_SECURITY_POLICY.includes("report-to csp"));
     assert.equal(header("Reporting-Endpoints"), `csp="${CSP_REPORT_PATH}"`);
   });
 
+  it("only reports under next dev, which needs eval for hot reload", () => {
+    assert.equal(header("Content-Security-Policy", "development"), undefined);
+    assert.equal(header("Content-Security-Policy-Report-Only", "development"), CONTENT_SECURITY_POLICY);
+  });
+
   it("allows exactly the third parties the site uses", () => {
-    const csp = CONTENT_SECURITY_POLICY_REPORT_ONLY;
+    const csp = CONTENT_SECURITY_POLICY;
     assert.match(csp, /script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
     assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com/);
     assert.match(csp, /script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
