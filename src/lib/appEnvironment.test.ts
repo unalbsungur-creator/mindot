@@ -108,6 +108,7 @@ type WorkerConfig = {
   kv_namespaces?: { binding: string; id: string }[];
   triggers?: { crons?: string[] };
   main?: string;
+  compatibility_flags?: string[];
   env?: Record<string, WorkerConfig>;
 };
 
@@ -122,6 +123,12 @@ describe("wrangler.jsonc", () => {
     assert.ok(productionHyperdriveId, "production HYPERDRIVE binding must stay configured");
     assert.equal(config.vars?.APP_ENV, undefined);
     assert.ok(!(config.routes ?? []).some((route) => route.pattern.includes("staging")));
+  });
+
+  it("lets both Workers fetch their own hostname (Server Action redirects)", () => {
+    // Without the flag such a fetch goes to the zone's non-existent origin: 522.
+    assert.ok(config.compatibility_flags?.includes("global_fetch_strictly_public"));
+    assert.equal(staging?.compatibility_flags, undefined, "staging inherits the top-level flags");
   });
 
   it("defines staging as a separate Worker on the one fixed hostname", () => {

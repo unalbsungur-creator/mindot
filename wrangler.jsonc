@@ -10,8 +10,15 @@
         "name": "mindot",
         "preview_urls": false,
         "compatibility_date": "2026-08-31",
+        // "global_fetch_strictly_public" (OpenNext's own template sets it): a
+        // fetch() to this site's hostname goes through Cloudflare to the Worker
+        // again. Without it such a request goes to the zone's origin, which
+        // doesn't exist, and fails with 522 — Next makes one when a Server
+        // Action redirects inside the app (sign-out), to stream the target page.
+        // Inherited by env.staging.
         "compatibility_flags": [
-                "nodejs_compat"
+                "nodejs_compat",
+                "global_fetch_strictly_public"
         ],
         // worker.ts wraps OpenNext's generated .open-next/worker.js (its fetch,
         // unchanged) and adds MN-01's scheduled handler (moderation-alert cron).
