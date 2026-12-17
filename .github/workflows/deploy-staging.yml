@@ -93,6 +93,18 @@ jobs:
           console.log("Staging database target verified: " + target.hostname + "/" + databaseName);
           NODE
 
+      # wrangler.jsonc pins the account; the environment secret must agree. Only
+      # the verdict is printed, never the secret.
+      - name: Verify Cloudflare account
+        shell: bash
+        run: |
+          pinned=$(grep -oE '"account_id": *"[0-9a-f]{32}"' wrangler.jsonc | grep -oE '[0-9a-f]{32}' | sort -u)
+          if [ "$pinned" != "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "CLOUDFLARE_ACCOUNT_ID does not match the account_id pinned in wrangler.jsonc."
+            exit 1
+          fi
+          echo "Cloudflare account matches wrangler.jsonc."
+
       # Validate Cloudflare auth before running tests or staging migrations. Never print the token.
       - name: Verify Cloudflare API token
         shell: bash
