@@ -14,6 +14,7 @@ import { Note } from "@/features/notes/components/Note";
 import type { NoteData } from "@/features/notes/types";
 import type { PublicMessageDetail } from "@/features/board/types";
 import { cn } from "@/lib/cn";
+import { PdfDownloadButton } from "@/features/memories/components/PdfDownloadButton";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
 import { statusLabel } from "../../_components/OrdersPageContent";
@@ -182,6 +183,7 @@ export function OrderDetailContent({ authorized, order, project, message, custom
               {dictionary.adminOrders.viewPdfButton}
             </Button>
             <Button href={`/api/memories/${project.id}/download`}>{dictionary.adminOrders.downloadPdfButton}</Button>
+            <PdfDownloadButton format="png" projectId={project.id} />
           </div>
         </section>
       </div>
