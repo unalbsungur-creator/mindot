@@ -18,7 +18,6 @@ import {
   HEIGHT_MARGIN,
   layoutCardText,
   measureCardText,
-  SHARER_SCALE,
   wrapCardText,
   type CardBylineRows,
 } from "./cardText";
@@ -27,8 +26,8 @@ const FONTS: NoteTextFontFamily[] = ["modern", "classic", "handwritten", "typewr
 const FIXED = noteTemplates.filter((template) => cardTextKind(template) !== "growing");
 const GROWING = noteTemplates.filter((template) => cardTextKind(template) === "growing");
 const ROWS: CardBylineRows[] = [
-  { main: true, sharer: false },
-  { main: true, sharer: true },
+  { main: true },
+  { main: false },
 ];
 
 /** 150 characters each: Turkish, long German words, ALL-CAPS Turkish. */
@@ -111,7 +110,7 @@ describe("the message size on fixed-box cards", () => {
     for (const template of FIXED) {
       for (const fontFamily of FONTS) {
         for (const content of [...SHORT, EIGHTY, LONG[0]]) {
-          const rows = { main: true, sharer: false };
+          const rows = { main: true };
           const layout = layoutCardText({ templateId: template.id, content, fontFamily, rows });
           assert.ok(layout.fontSize <= layout.geometry.maxPx + 1e-9);
           if (layout.fontSize < layout.geometry.maxPx - 1e-9) {
@@ -182,18 +181,11 @@ describe("the signature", () => {
     }
   });
 
-  it("draws a quote's “shared by” line smaller than its author line", () => {
-    const geometry = cardTextGeometry(noteTemplates.find((template) => template.id === "standard-quote")!, "modern");
-    const main = fitBylineLine("— Nâzım Hikmet", geometry.bylinePx, geometry.bylineWidth);
-    const sharer = fitBylineLine("paylaşan: Ünal Büyüksungur", geometry.bylinePx * SHARER_SCALE, geometry.bylineWidth);
-    assert.ok(sharer.px < main.px);
-  });
-
   it("is reserved before the message is sized, so the message never runs into it", () => {
     const template = noteTemplates.find((t) => t.id === "standard-archive")!;
     const geometry = cardTextGeometry(template, "handwritten");
-    assert.ok(bylineReserve(geometry, { main: true, sharer: true }) > bylineReserve(geometry, { main: true, sharer: false }));
-    assert.equal(bylineReserve(geometry, { main: false, sharer: false }), 0);
+    assert.ok(bylineReserve(geometry, { main: true }) > 0);
+    assert.equal(bylineReserve(geometry, { main: false }), 0);
   });
 });
 
@@ -270,7 +262,7 @@ describe("one rule on every surface", () => {
   it("keeps fixed shapes fixed in the share/PDF card: football square, heart 4:5, image cards their artwork's ratio", () => {
     for (const template of FIXED) {
       const short = estimateMemoryCardSize(template.id, "Merhaba", 600, "modern");
-      const long = estimateMemoryCardSize(template.id, LONG[2], 600, "modern", true);
+      const long = estimateMemoryCardSize(template.id, LONG[2], 600, "modern");
       assert.deepEqual(short, long, template.id);
     }
   });

@@ -20,6 +20,7 @@ const wallNote = (id: string, content: string): PersonalWallNote => ({
   content,
   isQuote: false,
   quoteAuthor: null,
+  showDate: false,
   templateId: "classic-yellow",
   fontFamily: "modern",
   textAlign: "auto",

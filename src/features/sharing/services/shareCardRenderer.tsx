@@ -29,10 +29,12 @@ export interface ShareCardNote {
   /** Absent means "auto". */
   textAlign?: NoteTextAlign;
   authorName: string | null;
-  /** MB-01: a quote's two byline lines, already worded in the note's language (see shareCardData.ts). Absent/`null` means own words — the single "— {authorName}" line. */
+  /** MB-01: a quote's byline line, already worded in the note's language (see shareCardData.ts). Absent/`null` means own words — the single "— {authorName}" line. */
   quote?: QuoteBylineLines | null;
-  /** `DD.MM.YYYY`, already formatted by the caller (see shareCardData.ts) — this renderer never touches a raw timestamp/UUID/template id. Optional: omitted entirely (not shown as "unknown") when unavailable. */
+  /** `DD.MM.YYYY`, already formatted by the caller (see shareCardData.ts) — this renderer never touches a raw timestamp/UUID/template id. `null`/absent when the writer keeps the date hidden: no date is drawn and the layout closes up. */
   date?: string | null;
+  /** The same creation day as an ISO timestamp, for the PDF's long date format. `null`/absent exactly when `date` is. */
+  createdAt?: string | null;
 }
 
 /**
@@ -169,7 +171,10 @@ function renderWithMasterBackground(
     return { layout, style, top: slot.top + slot.height / 2 - height / 2, height };
   })();
   const heroTop = format.height * safeArea.heroTop;
-  const heroBottom = format.height * safeArea.heroBottom;
+  // Without a date (the writer keeps it hidden) the card's area reaches down
+  // to the slogan, so no empty date row is left behind.
+  const dateRowBottom = format.height * safeArea.heroBottom;
+  const heroBottom = !primary.date && sloganBox ? Math.max(dateRowBottom, sloganBox.top - format.height * 0.008) : dateRowBottom;
   const rows = chunk(surrounding.slice(0, MAX_SURROUNDING), SURROUNDING_PER_ROW);
   const rowWidth = format.width - heroInsetX * 2;
   const surroundingCardWidth = (rowWidth - (SURROUNDING_PER_ROW - 1) * 16) / SURROUNDING_PER_ROW;
@@ -187,11 +192,10 @@ function renderWithMasterBackground(
   // correct), it's "never claim 100% of the room that exists".
   const availableCardHeight = Math.max(format.width * 0.15, (heroBottom - heroTop - surroundingReserve) * 0.85);
   let cardWidth = format.width * (1 - safeArea.heroInsetX * 2) * 0.86;
-  const hasQuoteByline = Boolean(primary.quote?.sharedByLine);
-  let cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily, hasQuoteByline);
+  let cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily);
   if (cardSize.height > availableCardHeight) {
     cardWidth *= availableCardHeight / cardSize.height;
-    cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily, hasQuoteByline);
+    cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily);
   }
 
   return new ImageResponse(
@@ -357,11 +361,10 @@ function renderFullyDrawnShareCard(
     format.height - outerPadding * 2 - headerHeight - footerHeight - sectionGap * 2 - surroundingReserve
   );
   let cardWidth = format.width * 0.62;
-  const hasQuoteByline = Boolean(primary.quote?.sharedByLine);
-  let cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily, hasQuoteByline);
+  let cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily);
   if (cardSize.height > availableCardHeight) {
     cardWidth *= availableCardHeight / cardSize.height;
-    cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily, hasQuoteByline);
+    cardSize = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily);
   }
 
   return new ImageResponse(
@@ -678,7 +681,7 @@ export async function renderWallShareCardV2({ displayName, notes, format, slogan
               <MemoryNoteCard
                 content={note.content}
                 authorName={null}
-                quote={note.isQuote ? quoteBylineLines(note.quoteAuthor, "", getDictionary(matchBrowserLocale(note.language)).quote) : null}
+                quote={note.isQuote ? quoteBylineLines(note.quoteAuthor, getDictionary(matchBrowserLocale(note.language)).quote) : null}
                 templateId={note.templateId}
                 fontFamily={note.fontFamily}
                 textAlign={note.textAlign}

@@ -225,6 +225,13 @@
       "when": 1794873600000,
       "tag": "0031_memory_project_message_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794960000000,
+      "tag": "0032_message_show_date",
+      "breakpoints": true
     }
   ]
 }

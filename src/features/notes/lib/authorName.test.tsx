@@ -40,7 +40,8 @@ describe("the stored “anonymous” placeholder on cards", () => {
       assert.doesNotMatch(own, /anonymous/, templateId);
     }
     const quote = renderToStaticMarkup(<Note variant="static" note={note({ isQuote: true, quoteAuthor: "Marcus Aurelius" })} />);
-    assert.match(quote, /paylaşan: anonim/);
+    assert.match(quote, /— Marcus Aurelius/);
+    assert.doesNotMatch(quote, /paylaşan|anonim/);
     assert.doesNotMatch(quote, /anonymous/);
     assert.match(renderToStaticMarkup(<Note variant="static" note={note({ authorName: "Deniz Test" })} />), /— Deniz Test/);
   });

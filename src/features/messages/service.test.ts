@@ -434,6 +434,10 @@ describe("submitMessageRevisionForAuthor", () => {
           calls.push("getById");
           return stored as Message | null;
         },
+        async setShowDate() {
+          calls.push("setShowDate");
+          return stored as Message | null;
+        },
         async submitRevision(_id, _authorId, content) {
           calls.push("submitRevision");
           revisions.push(content);
@@ -494,6 +498,9 @@ describe("submitMessageRevisionForAuthor", () => {
       messages: {
         async getById() {
           return { id: "msg-1", authorId: "user-1", templateId: CARD_150, textAlign: "right" } as Message;
+        },
+        async setShowDate() {
+          return null;
         },
         async submitRevision(...args) {
           calls.push(args);
@@ -588,6 +595,56 @@ describe("setMessageLike (likes need an account)", () => {
   });
 });
 
+describe("Show the date", () => {
+  it("is stored only when the writer ticks it", async () => {
+    for (const [showDate, expected] of [[true, true], [false, false], [undefined, false]] as const) {
+      const { deps, created } = fake();
+      assert.equal((await submitMessageForAuthor(params({ showDate }), deps)).ok, true);
+      assert.equal(created[0].showDate, expected);
+    }
+  });
+
+  function dateFake() {
+    const calls: string[] = [];
+    const stored = { id: "msg-1", authorId: "user-1", templateId: CARD_150, content: "Merhaba", isQuote: false, quoteAuthor: null, showDate: false } as Message;
+    const deps: SubmitRevisionDeps = {
+      messages: {
+        async getById() {
+          return stored;
+        },
+        async submitRevision() {
+          calls.push("submitRevision");
+          return stored;
+        },
+        async setShowDate(_id, _authorId, value) {
+          calls.push(`setShowDate:${value}`);
+          return stored;
+        },
+      },
+    };
+    return { deps, calls };
+  }
+  const edit = { messageId: "msg-1", authorId: "user-1", content: "Merhaba" };
+
+  it("changed alone: saved at once, nothing queued for review", async () => {
+    const { deps, calls } = dateFake();
+    assert.deepEqual(await submitMessageRevisionForAuthor({ ...edit, showDate: true }, deps), { ok: true, queued: false });
+    assert.deepEqual(calls, ["setShowDate:true"]);
+  });
+
+  it("changed with the text: the text is reviewed, the date saved at once", async () => {
+    const { deps, calls } = dateFake();
+    assert.deepEqual(await submitMessageRevisionForAuthor({ ...edit, content: "Yeni", showDate: true }, deps), { ok: true });
+    assert.deepEqual(calls, ["submitRevision", "setShowDate:true"]);
+  });
+
+  it("unchanged: the date is not written", async () => {
+    const { deps, calls } = dateFake();
+    await submitMessageRevisionForAuthor({ ...edit, content: "Yeni", showDate: false }, deps);
+    assert.deepEqual(calls, ["submitRevision"]);
+  });
+});
+
 describe("MB-01 quote attribution — submitMessageForAuthor", () => {
   it("stores a quote with its normalized author", async () => {
     const { deps, created } = fake();
@@ -634,6 +691,9 @@ describe("MB-01 quote attribution — submitMessageRevisionForAuthor", () => {
       messages: {
         async getById() {
           return { id: "msg-1", authorId: "user-1", templateId: CARD_150, ...stored } as Message;
+        },
+        async setShowDate() {
+          return null;
         },
         async submitRevision(...args) {
           calls.push(args);

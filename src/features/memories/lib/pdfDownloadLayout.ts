@@ -28,6 +28,8 @@ const MAX_CARD_SCALE = 0.5;
  * `FooterText`. Change both together.
  */
 export const INSIDE_FOOTER_HEIGHT_PT = 104;
+/** The date's share of that height (its 14pt margin and the line), dropped when the card shows no date. */
+export const INSIDE_FOOTER_DATE_PT = 23;
 /**
  * The slogan's design size and letter spacing (renderer.tsx's `FooterText`),
  * and the extra height its second line takes when `layoutSlogan`
@@ -79,13 +81,17 @@ export function pdfSloganMaxWidth(design: PdfBackground): number {
 }
 
 /** Height of the inside-the-frame text block for a slogan drawn on `sloganLines` lines. */
-export function insideFooterHeight(sloganLines: number): number {
-  return INSIDE_FOOTER_HEIGHT_PT + Math.max(0, sloganLines - 1) * PDF_SLOGAN_EXTRA_LINE_PT;
+export function insideFooterHeight(sloganLines: number, hasDate = true): number {
+  return INSIDE_FOOTER_HEIGHT_PT - (hasDate ? 0 : INSIDE_FOOTER_DATE_PT) + Math.max(0, sloganLines - 1) * PDF_SLOGAN_EXTRA_LINE_PT;
 }
 
-export function layoutPdfDownload(design: PdfBackground, card: { width: number; height: number }, { sloganLines = 1 }: { sloganLines?: number } = {}): PdfDownloadLayout {
+export function layoutPdfDownload(
+  design: PdfBackground,
+  card: { width: number; height: number },
+  { sloganLines = 1, hasDate = true }: { sloganLines?: number; hasDate?: boolean } = {}
+): PdfDownloadLayout {
   const { cardWindow, footer } = design;
-  const footerHeight = insideFooterHeight(sloganLines);
+  const footerHeight = insideFooterHeight(sloganLines, hasDate);
   const window: PdfRect = {
     left: (cardWindow.x + CARD_WINDOW_PADDING) * V2_SCALE,
     top: (cardWindow.y + CARD_WINDOW_PADDING) * V2_SCALE,

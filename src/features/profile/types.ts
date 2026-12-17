@@ -29,6 +29,7 @@ export interface PersonalWallNote {
   textAlign: NoteTextAlign;
   /** MB-01: public card content, like the text itself — see messages/lib/quoteAttribution.ts. */
   isQuote: boolean;
+  showDate: boolean;
   quoteAuthor: string | null;
   rotation: number;
   language: string;
@@ -80,6 +81,7 @@ export interface ArchiveMessage {
   textAlign: NoteTextAlign;
   /** MB-01: the live attribution (a pending revision's proposal is not shown). */
   isQuote: boolean;
+  showDate: boolean;
   quoteAuthor: string | null;
   language: string;
   isAnonymous: boolean;

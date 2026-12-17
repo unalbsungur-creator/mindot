@@ -242,6 +242,11 @@ export const messages = pgTable(
     // always null (CHECK below). Rules: features/messages/lib/quoteAttribution.ts.
     isQuote: boolean("is_quote").notNull().default(false),
     quoteAuthor: text("quote_author"),
+    // "Show the date": whether share images, PDFs and the owner's list print
+    // the creation day. A presentation setting, not content — the author
+    // changes it directly, without review. Migration 0032 set every card
+    // written before it to true (they were all dated).
+    showDate: boolean("show_date").notNull().default(false),
     invitationId: text("invitation_id").references(() => invitations.id),
     status: messageStatusEnum("status").notNull().default("pending"),
     // Null until the message is approved and placed — see placement.ts.

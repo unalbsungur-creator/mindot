@@ -4,6 +4,9 @@ import { getPublicMessageById, isMessageAuthorBlockedBy } from "@/features/board
 import { BlockedNoteNotice } from "@/features/blocks/components/BlockedNoteNotice";
 import { getDilekkutumUrl } from "@/features/memories/config/dilekkutum";
 import { getShoppierProductUrl } from "@/features/memories/config/shoppier";
+import { quoteBylineLines } from "@/features/notes/lib/quoteByline";
+import { matchBrowserLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/translations";
 import {
   digitalAccessCodeRepository,
   memoryPdfUnlockRepository,
@@ -34,7 +37,12 @@ export async function generateMetadata({ params }: PageProps<"/memory/[messageId
   if (session?.user?.id && (await isMessageAuthorBlockedBy(messageId, session.user.id))) return { title: "MINDOT" };
 
   const excerpt = message.content.length > EXCERPT_MAX_CHARS ? `${message.content.slice(0, EXCERPT_MAX_CHARS)}…` : message.content;
-  const description = message.author ? `${excerpt} — ${message.author.displayName}` : excerpt;
+  // A quote is signed by whose words they are — who shared it is shown nowhere.
+  const description = message.isQuote
+    ? `${excerpt} ${quoteBylineLines(message.quoteAuthor, getDictionary(matchBrowserLocale(message.language)).quote).authorLine ?? ""}`.trim()
+    : message.author
+      ? `${excerpt} — ${message.author.displayName}`
+      : excerpt;
 
   return { title: "MINDOT", description };
 }

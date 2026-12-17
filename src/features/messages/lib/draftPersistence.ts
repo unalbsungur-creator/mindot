@@ -36,6 +36,8 @@ export interface WriteDraft {
   /** MB-01: optional the same way — a draft from before the "Bu söz kimin?" choice restores with it unanswered. */
   attribution?: QuoteAttributionDraft;
   displayName: string;
+  /** Optional the same way: a draft from before the date choice restores unchecked. */
+  showDate?: boolean;
   language: Locale;
   /** `undefined` for the plain `/write` flow — must match the page being restored into, so an invite-flow draft never resurrects on `/write` or vice versa. */
   invitationToken?: string;

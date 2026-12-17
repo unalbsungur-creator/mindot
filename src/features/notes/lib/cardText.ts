@@ -18,6 +18,7 @@ import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT } from "./textScale";
  * width (the DOM as `cqw` of the card, Satori as `width / 176`).
  *
  * The rule:
+ * - A quote's signature is its author alone; who shared it is not drawn.
  * - Fixed-box cards (the image cards, the football disc, the heart): the
  *   signature is reserved at the bottom of the box first, then the message
  *   gets the LARGEST size at which its wrapped lines fit what is left —
@@ -38,15 +39,12 @@ import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT } from "./textScale";
  *   than overflowing.
  * - The signature is one line, at a fixed small size that is never larger
  *   than the smallest size the message itself can have on that card; if it
- *   doesn't fit it shrinks in steps (to 80%), then ends in "…". A quote's
- *   "shared by" line is smaller still (`SHARER_SCALE`).
+ *   doesn't fit it shrinks in steps (to 80%), then ends in "…".
  */
 
 /** Tailwind `w-44` — the width every number in this module is expressed at. */
 export const CARD_BASELINE_WIDTH = 176;
 
-/** A quote's "shared by" line relative to its author line. */
-export const SHARER_SCALE = 0.85;
 /** The signature shrinks to at most this before it is cut with "…". */
 export const BYLINE_MIN_SCALE = 0.8;
 const BYLINE_SCALE_STEP = 0.05;
@@ -320,19 +318,16 @@ export function fitBylineLine(text: string, px: number, maxWidth: number): CardB
   return { text: `${chars.slice(0, keep).join("").trimEnd()}…`, px: size };
 }
 
-/** Rows a signature takes: its lines (author line, and a quote's "shared by" line). */
+/** The signature's rows on a card. */
 export interface CardBylineRows {
-  /** Has a main line ("— name", or a quote's "— author"). */
+  /** Has a signature line ("— name", or a quote's "— author"). */
   main: boolean;
-  /** Has a quote's smaller "shared by" line. */
-  sharer: boolean;
 }
 
 /** Height the signature takes at the bottom of the box, including the gap above it. */
 export function bylineReserve(geometry: CardTextGeometry, rows: CardBylineRows): number {
-  if (!rows.main && !rows.sharer) return 0;
-  const px = geometry.bylinePx;
-  return px * BYLINE_GAP + (rows.main ? px * BYLINE_LINE_HEIGHT : 0) + (rows.sharer ? px * SHARER_SCALE * BYLINE_LINE_HEIGHT : 0);
+  if (!rows.main) return 0;
+  return geometry.bylinePx * (BYLINE_GAP + BYLINE_LINE_HEIGHT);
 }
 
 // ---------------------------------------------------------------------------
@@ -366,7 +361,7 @@ const cache = new Map<string, CardTextLayout>();
 const CACHE_LIMIT = 500;
 
 export function layoutCardText({ templateId, content, fontFamily, rows }: CardTextInput): CardTextLayout {
-  const key = `${templateId}\u0000${fontFamily}\u0000${rows.main ? 1 : 0}${rows.sharer ? 1 : 0}\u0000${content}`;
+  const key = `${templateId}\u0000${fontFamily}\u0000${rows.main ? 1 : 0}\u0000${content}`;
   const cached = cache.get(key);
   if (cached) return cached;
 

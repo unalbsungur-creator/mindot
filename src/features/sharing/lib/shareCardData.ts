@@ -13,10 +13,12 @@ export function toShareCardNote(message: BoardTileMessage): ShareCardNote {
     textAlign: message.textAlign,
     // MB-01: worded in the note's own language, like the slogan — a share card travels with the note.
     quote: message.isQuote
-      ? quoteBylineLines(message.quoteAuthor, message.author?.displayName ?? null, getDictionary(matchBrowserLocale(message.language)).quote)
+      ? quoteBylineLines(message.quoteAuthor, getDictionary(matchBrowserLocale(message.language)).quote)
       : null,
     authorName: message.author?.displayName ?? null,
-    date: formatMemoryDate(message.createdAt),
+    // The writer's "Show the date" choice: off means no output gets a date at all.
+    date: message.showDate ? formatMemoryDate(message.createdAt) : null,
+    createdAt: message.showDate ? message.createdAt : null,
   };
 }
 

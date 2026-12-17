@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { matchBrowserLocale } from "@/i18n/config";
 import { PRODUCTION_SITE_URL } from "@/lib/siteConfig";
@@ -45,7 +44,8 @@ const PDF_RENDER_HEIGHT = 1800;
  *   pdfCardImage.tsx), inside the designer's background artwork
  *   (`loadPdfBackground`) of the chosen design (`options.backgroundId`, see
  *   config/pdfBackgrounds.ts — the default design when none is given), with
- *   the PDF slogan, the generation date and the domain as text
+ *   the PDF slogan, the card's creation date (only if the writer shows it)
+ *   and the domain as text
  *   (`PdfDownloadDocument`, renderer.tsx). It deliberately no longer matches
  *   the share image; the share image itself is untouched by this path.
  * - Framed (digital frame): the chosen frame is a paid design, so its PDF
@@ -83,7 +83,7 @@ export async function generateMemoryPdf(project: MemoryProject, options: { backg
   const surrounding = region.surrounding.map(toShareCardNote);
   return frame
     ? renderFramedMemoryPdf(primary, surrounding, frame, message.language)
-    : renderUnframedMemoryPdf(primary, surrounding, message.language, new Date(), getPdfBackground(options.backgroundId));
+    : renderUnframedMemoryPdf(primary, surrounding, message.language, getPdfBackground(options.backgroundId));
 }
 
 /**
@@ -91,15 +91,15 @@ export async function generateMemoryPdf(project: MemoryProject, options: { backg
  * card inside the background artwork (renderer.tsx's PdfDownloadDocument).
  * The share image is not involved. The slogan (MB-01: the one brand slogan,
  * `boardPage.slogan`, never a card/template name) and the date follow the
- * note's own language. `now` is when the printed date is taken from —
- * the real current time from `generateMemoryPdf`. `design` is the chosen
- * background. Expects its font/Yoga setup to have run.
+ * note's own language. The date is the card's creation day — the same day
+ * the share image prints — and is left out when `primary.createdAt` is null
+ * (the writer keeps the date hidden). `design` is the chosen background.
+ * Expects its font/Yoga setup to have run.
  */
 export async function renderUnframedMemoryPdf(
   primary: ShareCardNote,
   surrounding: ShareCardNote[],
   language: string,
-  now: Date,
   design: PdfBackground = getPdfBackground()
 ): Promise<Buffer> {
   const locale = matchBrowserLocale(language);
@@ -110,7 +110,7 @@ export async function renderUnframedMemoryPdf(
       background={background}
       card={card}
       slogan={sloganForLanguage(language)}
-      date={formatPdfDownloadDate(now, locale, requestTimeZone())}
+      date={primary.createdAt ? formatPdfDownloadDate(new Date(primary.createdAt), locale, "UTC") : null}
       domain={new URL(PRODUCTION_SITE_URL).host.toUpperCase()}
     />
   );
@@ -127,19 +127,4 @@ export async function renderFramedMemoryPdf(primary: ShareCardNote, surrounding:
   });
   const imagePngBuffer = Buffer.from(await shareImage.arrayBuffer());
   return renderToBuffer(<MemoryPdfDocument imagePngBuffer={imagePngBuffer} />);
-}
-
-/**
- * The downloader's IANA time zone, from Cloudflare's per-request geo data
- * (`request.cf.timezone`), so a download just after local midnight prints
- * the local day rather than the Worker's UTC one. Outside a Worker request
- * (`next dev`, scripts) there is none and the runtime default applies.
- */
-function requestTimeZone(): string | undefined {
-  try {
-    const timezone = (getCloudflareContext().cf as { timezone?: unknown } | undefined)?.timezone;
-    return typeof timezone === "string" && timezone ? timezone : undefined;
-  } catch {
-    return undefined;
-  }
 }

@@ -54,7 +54,7 @@ describe("renderWallShareCardV2", () => {
         // In the card's see-through centre, halfway between the text box's top and the message (which the
         // card-text fit centres in the room above the signature — lib/cardText.ts): only the backing is drawn here.
         const note = notesFor(formatId)[placed.index];
-        const text = layoutCardText({ templateId: note.templateId, content: note.content, fontFamily: note.fontFamily, rows: { main: false, sharer: false } });
+        const text = layoutCardText({ templateId: note.templateId, content: note.content, fontFamily: note.fontFamily, rows: { main: false } });
         const freeAbove = (text.geometry.box.height! - text.bylineReserve - text.textHeight) / 2;
         const x = placed.x + ((parseFloat(area.left) + parseFloat(area.width) / 2) / 100) * placed.width;
         const y = placed.y + (parseFloat(area.top) / 100) * placed.height + (freeAbove / 2) * (placed.width / CARD_BASELINE_WIDTH);

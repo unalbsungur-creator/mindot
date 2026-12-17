@@ -18,6 +18,7 @@ import {
   toQuoteAttributionInput,
   type QuoteAttributionDraft,
 } from "@/features/messages/components/QuoteAttributionFields";
+import { ShowDateField } from "@/features/messages/components/ShowDateField";
 import { maxMessageLength } from "@/features/messages/lib/messageLength";
 import { setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
 import { ArchiveSearchFilter } from "@/features/profile/components/ArchiveSearchFilter";
@@ -174,7 +175,7 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                     )}
                     <span className="text-xs text-ink-soft">{templateDisplayName(template, dictionary)}</span>
                   </div>
-                  <span className="text-xs text-ink-soft">{new Date(message.createdAt).toLocaleDateString()}</span>
+                  {message.showDate && <span className="text-xs text-ink-soft">{new Date(message.createdAt).toLocaleDateString()}</span>}
                   {!hasPendingRevision && message.revisionRejectionReason && (
                     <p className="text-xs text-ink-soft">{dictionary.archive.editRejectedNotice}</p>
                   )}
@@ -217,6 +218,10 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                         content={message.content}
                         isQuote={message.isQuote}
                         quoteAuthor={message.quoteAuthor}
+                        showDate={message.showDate}
+                        onDateSaved={(next) =>
+                          setMessages((current) => current.map((m) => (m.id === message.id ? { ...m, showDate: next } : m)))
+                        }
                         maxLength={maxMessageLength(message.templateId)}
                         onSubmitted={(newContent) =>
                           setMessages((current) =>
@@ -310,13 +315,17 @@ function EditMessageAction({
   content,
   isQuote,
   quoteAuthor,
+  showDate,
   maxLength,
   onSubmitted,
+  onDateSaved,
 }: {
   messageId: string;
   content: string;
   isQuote: boolean;
   quoteAuthor: string | null;
+  showDate: boolean;
+  onDateSaved: (next: boolean) => void;
   /** The note's own card limit (`maxMessageLength`) — 150 for most cards. */
   maxLength: number;
   onSubmitted: (newContent: string) => void;
@@ -327,8 +336,10 @@ function EditMessageAction({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(content);
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(() => quoteAttributionDraftFor(isQuote, quoteAuthor));
+  const [dateDraft, setDateDraft] = useState(showDate);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  /** What the last save did: sent to review, or (date only) applied at once. */
+  const [success, setSuccess] = useState<"queued" | "saved" | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -341,8 +352,9 @@ function EditMessageAction({
   function openDialog() {
     setDraft(content);
     setAttribution(quoteAttributionDraftFor(isQuote, quoteAuthor));
+    setDateDraft(showDate);
     setError(null);
-    setSuccess(false);
+    setSuccess(null);
     setOpen(true);
   }
 
@@ -367,7 +379,7 @@ function EditMessageAction({
       return;
     }
     startTransition(async () => {
-      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution));
+      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft);
       if (!result.ok) {
         setError(
           result.error === "quote-author-required" || result.error === "quote-author-too-long"
@@ -376,8 +388,10 @@ function EditMessageAction({
         );
         return;
       }
-      setSuccess(true);
-      onSubmitted(trimmed);
+      const queued = result.data?.queued !== false;
+      setSuccess(queued ? "queued" : "saved");
+      if (dateDraft !== showDate) onDateSaved(dateDraft);
+      if (queued) onSubmitted(trimmed);
     });
   }
 
@@ -404,7 +418,9 @@ function EditMessageAction({
           </h2>
           {success ? (
             <>
-              <p className="text-sm leading-relaxed text-ink-soft">{dictionary.archive.editSuccessMessage}</p>
+              <p className="text-sm leading-relaxed text-ink-soft">
+                {success === "saved" ? dictionary.archive.dateSavedMessage : dictionary.archive.editSuccessMessage}
+              </p>
               <div className="flex justify-end pt-1">
                 <Button type="button" size="sm" onClick={closeDialog}>
                   {dictionary.archive.editCancelAction}
@@ -425,6 +441,13 @@ function EditMessageAction({
                 {[...draft].length}/{maxLength}
               </span>
               <QuoteAttributionFields idPrefix={`edit-${messageId}`} value={attribution} onChange={setAttribution} showError={false} />
+              <ShowDateField
+                id={`edit-${messageId}-show-date`}
+                checked={dateDraft}
+                onChange={setDateDraft}
+                label={dictionary.write.showDateLabel}
+                hint={dictionary.archive.showDateEditHint}
+              />
               {error && <p className="text-xs text-red-600">{error}</p>}
               <div className="flex justify-end gap-2 pt-1">
                 <Button type="button" variant="ghost" size="sm" onClick={closeDialog}>

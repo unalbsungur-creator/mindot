@@ -49,8 +49,6 @@ export interface Dictionary {
     unknownAuthorOption: string;
     /** What a card shows as the author of a quote whose author is unknown. */
     unknownAuthor: string;
-    /** The small line under a quote's author on a card: "{name}" is the sharer's display name or `anonymousSharer`. */
-    sharedBy: string;
     anonymousSharer: string;
     errorChoiceRequired: string;
     errorAuthorRequired: string;
@@ -202,6 +200,9 @@ export interface Dictionary {
     textAlignRightLabel: string;
     /** Shown under the disabled alignment choice when a football card is selected. */
     textAlignFootballHint: string;
+    /** The "Show the date" checkbox (write and edit) and where the date then appears. */
+    showDateLabel: string;
+    showDateHint: string;
     nameLabel: string;
     namePlaceholder: string;
     anonymousLabel: string;
@@ -975,6 +976,9 @@ export interface Dictionary {
     editSubmitAction: string;
     editCancelAction: string;
     editSuccessMessage: string;
+    /** Under the edit dialog's date checkbox: it applies at once, unlike the text. */
+    showDateEditHint: string;
+    dateSavedMessage: string;
     editExplanation: string;
     editPendingBadge: string;
     editRejectedNotice: string;

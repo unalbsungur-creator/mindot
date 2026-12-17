@@ -14,24 +14,23 @@ const tr = getDictionary("tr").quote;
 const en = getDictionary("en").quote;
 
 describe("quoteBylineLines", () => {
-  it("names the quote's author, and the sharer below", () => {
-    assert.deepEqual(quoteBylineLines("Nâzım Hikmet", "Ayşe", tr), { authorLine: "— Nâzım Hikmet", sharedByLine: "paylaşan: Ayşe" });
-    assert.deepEqual(quoteBylineLines("Maya Angelou", "Sam", en), { authorLine: "— Maya Angelou", sharedByLine: "shared by Sam" });
+  it("names the quote's author only", () => {
+    assert.deepEqual(quoteBylineLines("Nâzım Hikmet", tr), { authorLine: "— Nâzım Hikmet" });
+    assert.deepEqual(quoteBylineLines("Maya Angelou", en), { authorLine: "— Maya Angelou" });
   });
 
-  it("reads an unknown author and an anonymous sharer in the given language", () => {
-    assert.deepEqual(quoteBylineLines(null, "anonymous", tr), { authorLine: "— Bilinmiyor", sharedByLine: "paylaşan: anonim" });
-    assert.deepEqual(quoteBylineLines(null, null, en), { authorLine: "— Unknown", sharedByLine: "shared by anonymous" });
+  it("reads an unknown author in the given language", () => {
+    assert.deepEqual(quoteBylineLines(null, tr), { authorLine: "— Bilinmiyor" });
+    assert.deepEqual(quoteBylineLines(null, en), { authorLine: "— Unknown" });
   });
 
-  it("draws no author line for a quote whose author isn't entered yet (\"\") — the write preview", () => {
-    assert.deepEqual(quoteBylineLines("", "Ayşe", tr), { authorLine: null, sharedByLine: "paylaşan: Ayşe" });
-  });
-
-  it("draws no sharer line when the caller passes no name on purpose (the owner's archive, the wall image)", () => {
-    assert.deepEqual(quoteBylineLines("Can Yücel", "", tr), { authorLine: "— Can Yücel", sharedByLine: null });
+  it("draws no line for a quote whose author isn't entered yet (\"\") — the write preview", () => {
+    assert.deepEqual(quoteBylineLines("", tr), { authorLine: null });
   });
 });
+
+/** Every language's old "shared by" wording: none of it may appear on any card. */
+const SHARED_BY = /paylaşan|shared by|geteilt von|partagé par|compartido por/i;
 
 function note(overrides: Partial<NoteData>): NoteData {
   return {
@@ -65,27 +64,27 @@ describe("Note — the card on the board, the wall, the write preview", () => {
     }
   });
 
-  it("shows “— {author}” as the byline and the sharer under it on a quote, on every live card kind", () => {
+  it("signs a quote with its author only, on every live card kind and in every language — never who shared it", () => {
     for (const templateId of templates) {
-      const text = textOf(renderToStaticMarkup(<Note variant="static" note={note({ templateId, isQuote: true, quoteAuthor: "Nâzım Hikmet" })} />));
-      const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
-      const authorIndex = lines.indexOf("— Nâzım Hikmet");
-      assert.ok(authorIndex > 0, `${templateId}: ${lines.join(" | ")}`);
-      assert.equal(lines[authorIndex + 1], "paylaşan: Ayşe", templateId);
-      assert.ok(!lines.includes("— Ayşe"), `${templateId}: the sharer must not read as the author`);
+      for (const authorName of ["Ayşe", "anonymous"]) {
+        const text = textOf(renderToStaticMarkup(<Note variant="static" note={note({ templateId, authorName, isQuote: true, quoteAuthor: "Nâzım Hikmet" })} />));
+        const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+        assert.ok(lines.includes("— Nâzım Hikmet"), `${templateId}: ${lines.join(" | ")}`);
+        assert.doesNotMatch(text, SHARED_BY, templateId);
+        assert.doesNotMatch(text, /Ayşe|anonim/, templateId);
+      }
     }
   });
 
-  it("shows no “— Unknown” in the write preview while the author is still empty", () => {
+  it("shows no signature in the write preview while the author is still empty", () => {
     const text = textOf(renderToStaticMarkup(<Note variant="static" note={note({ isQuote: true, quoteAuthor: "" })} />));
-    assert.doesNotMatch(text, /Bilinmiyor/);
-    assert.match(text, /paylaşan: Ayşe/);
+    assert.doesNotMatch(text, /Bilinmiyor|Ayşe|—/);
   });
 
-  it("reads an unknown author and an anonymous sharer", () => {
+  it("reads an unknown author", () => {
     const text = textOf(renderToStaticMarkup(<Note variant="static" note={note({ authorName: "anonymous", isQuote: true, quoteAuthor: null })} />));
     assert.match(text, /— Bilinmiyor/);
-    assert.match(text, /paylaşan: anonim/);
+    assert.doesNotMatch(text, SHARED_BY);
   });
 });
 
@@ -111,29 +110,41 @@ const boardMessage = (overrides: Partial<BoardTileMessage>): BoardTileMessage =>
   rotation: 0,
   language: "tr",
   createdAt: "2026-11-08T10:00:00.000Z",
+  showDate: true,
   author: { displayName: "Ayşe", image: null },
   likeCount: 0,
   ...overrides,
 });
 
 describe("MemoryNoteCard — the share image and the PDF card", () => {
-  it("prints the quote's two lines in the note's own language", () => {
+  it("words the quote's line in the note's own language, without the sharer", () => {
     const share = toShareCardNote(boardMessage({ isQuote: true, quoteAuthor: "Orhan Veli" }));
-    assert.deepEqual(share.quote, { authorLine: "— Orhan Veli", sharedByLine: "paylaşan: Ayşe" });
+    assert.deepEqual(share.quote, { authorLine: "— Orhan Veli" });
     const english = toShareCardNote(boardMessage({ language: "en", author: null, isQuote: true, quoteAuthor: null }));
-    assert.deepEqual(english.quote, { authorLine: "— Unknown", sharedByLine: "shared by anonymous" });
+    assert.deepEqual(english.quote, { authorLine: "— Unknown" });
     assert.equal(toShareCardNote(boardMessage({})).quote, null);
   });
 
-  it("draws the quote lines instead of “— {name}” on CSS, compact and spacious image, and football cards", () => {
-    const quote = { authorLine: "— Orhan Veli", sharedByLine: "paylaşan: Ayşe" };
+  it("draws the author line alone on CSS, compact and spacious image, and football cards", () => {
+    const quote = { authorLine: "— Orhan Veli" };
     for (const templateId of ["classic-yellow", "celebration-spark", "sport-yellow-red", "standard-classic"]) {
       const text = satoriText(
         <MemoryNoteCard content="Ne kadar güzel bir gün." authorName="Ayşe" quote={quote} templateId={templateId} fontFamily="modern" rotation={0} width={600} artworkDataUri="data:image/png;base64," />
       );
       assert.ok(text.includes("— Orhan Veli"), `${templateId}: ${text.join(" | ")}`);
-      assert.ok(text.includes("paylaşan: Ayşe"), templateId);
-      assert.ok(!text.join("").includes("— Ayşe"), templateId);
+      assert.doesNotMatch(text.join(" "), SHARED_BY, templateId);
+      assert.doesNotMatch(text.join(" "), /Ayşe/, templateId);
+    }
+  });
+
+  it("carries a date only when the writer shows it", () => {
+    const dated = toShareCardNote(boardMessage({ showDate: true }));
+    assert.equal(dated.date, "08.11.2026");
+    assert.equal(dated.createdAt, "2026-11-08T10:00:00.000Z");
+    for (const showDate of [false, undefined]) {
+      const hidden = toShareCardNote(boardMessage({ showDate }));
+      assert.equal(hidden.date, null);
+      assert.equal(hidden.createdAt, null);
     }
   });
 
