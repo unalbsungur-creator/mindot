@@ -100,6 +100,7 @@ function parseJsonc(source: string): unknown {
 
 type WorkerConfig = {
   name: string;
+  account_id?: string;
   preview_urls?: boolean;
   workers_dev?: boolean;
   routes?: { pattern: string; custom_domain?: boolean }[];
@@ -116,6 +117,13 @@ describe("wrangler.jsonc", () => {
   const config = parseJsonc(readFileSync("wrangler.jsonc", "utf-8")) as WorkerConfig;
   const staging = config.env?.staging;
   const productionHyperdriveId = config.hyperdrive?.find((h) => h.binding === "HYPERDRIVE")?.id;
+
+  it("pins both Workers, and the backup bucket, to MINDOT's Cloudflare account", () => {
+    const account = "bb303704a623a93e115e16d422eff6a7";
+    assert.equal(config.account_id, account);
+    assert.equal(staging?.account_id, account);
+    assert.ok(readFileSync(".github/workflows/weekly-backup.yml", "utf-8").includes(`https://${account}.r2.cloudflarestorage.com`));
+  });
 
   it("leaves production as the unchanged top-level Worker", () => {
     assert.equal(config.name, "mindot");
