@@ -21,7 +21,7 @@ import { generateMemoryPdf } from "@/features/memories/services/pdf";
  *     "physical_gift" or any unknown type. Admins bypass it.
  * See "Digital download security" in CLAUDE.md.
  *
- * `?format=png` returns the same page as a picture (services/memoryImage.tsx)
+ * `?format=jpg` returns the same page as a picture (services/memoryImage.tsx)
  * behind exactly the same checks — the entitlement that opens the PDF opens
  * the image, and neither spends anything here. Any other value → 400.
  *
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
   }
   const { backgroundId } = background;
   const format = searchParams.get("format") ?? "pdf";
-  if (format !== "pdf" && format !== "png") {
+  if (format !== "pdf" && format !== "jpg") {
     return NextResponse.json({ error: "invalid-format" }, { status: 400 });
   }
 
@@ -88,10 +88,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
 
   try {
     const body =
-      format === "png" ? await generateMemoryImage(project, { backgroundId }) : new Uint8Array(await generateMemoryPdf(project, { backgroundId }));
+      format === "jpg" ? await generateMemoryImage(project, { backgroundId }) : new Uint8Array(await generateMemoryPdf(project, { backgroundId }));
     return new NextResponse(body, {
       headers: {
-        "Content-Type": format === "png" ? "image/png" : "application/pdf",
+        "Content-Type": format === "jpg" ? "image/jpeg" : "application/pdf",
         "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="mindot-memory-${project.id.slice(0, 8)}.${format}"`,
         "Cache-Control": "private, no-store",
       },

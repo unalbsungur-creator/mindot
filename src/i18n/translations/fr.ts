@@ -584,7 +584,7 @@ export const fr: Dictionary = {
     pdfSaveButton: "Enregistrer le PDF",
     pdfSaveHint: "Votre PDF est prêt. Touchez « Enregistrer le PDF », puis choisissez « Enregistrer dans Fichiers » dans le menu de partage.",
     pdfDownloadError: "Le PDF n'a pas pu être téléchargé. Veuillez réessayer.",
-    downloadImageButton: "Télécharger l'image (PNG)",
+    downloadImageButton: "Télécharger l'image (JPG)",
     imagePreparing: "Préparation de l'image…",
     imageSaveButton: "Enregistrer l'image",
     imageSaveHint: "Votre image est prête. Touchez « Enregistrer l'image », puis choisissez « Enregistrer l'image » dans le menu de partage.",

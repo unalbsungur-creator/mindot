@@ -3,7 +3,7 @@ import { before, beforeEach, describe, it, mock } from "node:test";
 import { NextRequest } from "next/server";
 import type { MemoryProject } from "./types";
 
-// The PNG download is the PDF download's twin: one route, one gate. Mocked
+// The JPG download is the PDF download's twin: one route, one gate. Mocked
 // dependencies only. Run with module mocks: npm run test:memories
 
 let session: { user: { id: string; role: "user" | "admin" } } | null;
@@ -26,7 +26,7 @@ before(async () => {
   });
   mock.module("@/features/memories/services/pdf", { namedExports: { generateMemoryPdf: async () => (rendered.push("pdf"), Buffer.from("pdf")) } });
   mock.module("@/features/memories/services/memoryImage", {
-    namedExports: { generateMemoryImage: async () => (rendered.push("png"), new ArrayBuffer(3)) },
+    namedExports: { generateMemoryImage: async () => (rendered.push("jpg"), new ArrayBuffer(3)) },
   });
   ({ GET } = await import("@/app/api/memories/[projectId]/download/route"));
 });
@@ -43,16 +43,16 @@ const get = (query: string, headers?: Record<string, string>) =>
   GET(new NextRequest(`https://mind-ot.com/api/memories/project-1/download${query}`, { headers }), { params: Promise.resolve({ projectId: "project-1" }) });
 
 describe("memory image download", () => {
-  it("serves the unlocked owner a private PNG attachment", async () => {
-    const response = await get("?format=png");
+  it("serves the unlocked owner a private JPG attachment", async () => {
+    const response = await get("?format=jpg");
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("content-type"), "image/png");
+    assert.equal(response.headers.get("content-type"), "image/jpeg");
     assert.equal(response.headers.get("cache-control"), "private, no-store");
-    assert.match(response.headers.get("content-disposition")!, /^attachment; filename="mindot-memory-project-\.png"$/);
-    assert.deepEqual(rendered, ["png"]);
+    assert.match(response.headers.get("content-disposition")!, /^attachment; filename="mindot-memory-project-\.jpg"$/);
+    assert.deepEqual(rendered, ["jpg"]);
   });
 
-  it("gives the PNG exactly the PDF's refusals, rendering nothing", async () => {
+  it("gives the JPG exactly the PDF's refusals, rendering nothing", async () => {
     const cases: [string, () => void, number][] = [
       ["signed out", () => (session = null), 401],
       ["someone else's memory", () => (session = { user: { id: "intruder", role: "user" } }), 403],
@@ -62,7 +62,7 @@ describe("memory image download", () => {
       ["physical gift", () => (project = { ...project, outputType: "physical_gift" }), 403],
     ];
     for (const [name, arrange, status] of cases) {
-      for (const query of ["", "?format=png"]) {
+      for (const query of ["", "?format=jpg"]) {
         session = { user: { id: "owner", role: "user" } };
         project = { ...project, outputType: "personal_pdf" };
         unlockOwner = "owner";
@@ -76,12 +76,13 @@ describe("memory image download", () => {
   it("lets the admin fetch it for fulfilment", async () => {
     session = { user: { id: "admin", role: "admin" } };
     unlockOwner = null;
-    assert.equal((await get("?format=png")).status, 200);
+    assert.equal((await get("?format=jpg")).status, 200);
   });
 
   it("refuses an unknown format and never renders for a router prefetch", async () => {
     assert.equal((await get("?format=gif")).status, 400);
-    assert.equal((await get("?format=png", { rsc: "1" })).status, 204);
+    assert.equal((await get("?format=png")).status, 400);
+    assert.equal((await get("?format=jpg", { rsc: "1" })).status, 204);
     assert.deepEqual(rendered, []);
   });
 });

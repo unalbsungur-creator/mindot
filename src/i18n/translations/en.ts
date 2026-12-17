@@ -586,7 +586,7 @@ export const en: Dictionary = {
     pdfSaveButton: "Save PDF",
     pdfSaveHint: "Your PDF is ready. Tap \"Save PDF\", then choose \"Save to Files\" in the share menu.",
     pdfDownloadError: "The PDF couldn't be downloaded. Please try again.",
-    downloadImageButton: "Download image (PNG)",
+    downloadImageButton: "Download image (JPG)",
     imagePreparing: "Preparing image…",
     imageSaveButton: "Save image",
     imageSaveHint: "Your image is ready. Tap \"Save image\", then choose \"Save Image\" in the share menu.",

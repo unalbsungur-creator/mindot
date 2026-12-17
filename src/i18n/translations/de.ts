@@ -584,7 +584,7 @@ export const de: Dictionary = {
     pdfSaveButton: "PDF speichern",
     pdfSaveHint: "Dein PDF ist bereit. Tippe auf „PDF speichern“ und wähle im Teilen-Menü „In Dateien sichern“.",
     pdfDownloadError: "Das PDF konnte nicht heruntergeladen werden. Bitte versuche es erneut.",
-    downloadImageButton: "Bild herunterladen (PNG)",
+    downloadImageButton: "Bild herunterladen (JPG)",
     imagePreparing: "Bild wird vorbereitet…",
     imageSaveButton: "Bild speichern",
     imageSaveHint: "Dein Bild ist bereit. Tippe auf „Bild speichern“ und wähle im Teilen-Menü „Bild sichern“.",

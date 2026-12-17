@@ -586,7 +586,7 @@ export const tr: Dictionary = {
     pdfSaveButton: "PDF'i kaydet",
     pdfSaveHint: "PDF hazır. \"PDF'i kaydet\"e dokun, ardından paylaşım menüsünden \"Dosyalar'a Kaydet\"i seç.",
     pdfDownloadError: "PDF indirilemedi. Lütfen tekrar dene.",
-    downloadImageButton: "Görsel indir (PNG)",
+    downloadImageButton: "Görsel indir (JPG)",
     imagePreparing: "Görsel hazırlanıyor…",
     imageSaveButton: "Görseli kaydet",
     imageSaveHint: "Görsel hazır. \"Görseli kaydet\"e dokun, ardından paylaşım menüsünden \"Görüntüyü Kaydet\"i seç.",

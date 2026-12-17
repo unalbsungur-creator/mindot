@@ -185,7 +185,7 @@ export function MemoryLibraryContent({ isSignedIn, items, tokenBalance }: Memory
                         {dictionary.adminOrders.viewPdfButton}
                       </Button>
                       <PdfDownloadButton projectId={item.projectId} />
-                      <PdfDownloadButton format="png" projectId={item.projectId} />
+                      <PdfDownloadButton format="jpg" projectId={item.projectId} />
                     </>
                   )}
                 </div>

@@ -12,6 +12,7 @@ import { getPdfBackground, type PdfBackground, type PdfBackgroundPalette } from 
 import { formatPdfDownloadDate } from "../lib/pdfDownloadDate";
 import { layoutPdfDownload, PDF_SLOGAN_LETTER_SPACING_EM, PDF_SLOGAN_LINE_HEIGHT, V2_PAGE_HEIGHT_PT, V2_PAGE_WIDTH_PT } from "../lib/pdfDownloadLayout";
 import type { MemoryProject } from "../types";
+import { pngToJpeg } from "./jpeg";
 import { loadMemorySource } from "./memorySource";
 import { loadPdfBackground } from "./pdfBackground";
 import { buildPdfCardBlock, renderPdfCardImage } from "./pdfCardImage";
@@ -19,7 +20,7 @@ import { layoutPdfSlogan } from "./pdfSlogan";
 import { ensurePdfMeasureFontsLoaded } from "./pdfTextMeasure";
 
 /**
- * A memory's PDF page as a PNG. An unframed project is PDF Download V2 drawn
+ * A memory's PDF page as a JPEG (drawn as a PNG, then re-encoded — jpeg.ts). An unframed project is PDF Download V2 drawn
  * by Satori from the very same parts — background asset, `layoutPdfDownload`
  * geometry, slogan layout, card block, date rule — only the text block is a
  * second drawing of renderer.tsx's `FooterText` (keep the two in step). A
@@ -174,8 +175,8 @@ function FooterText({
 export async function generateMemoryImage(project: MemoryProject, options: { backgroundId?: string | null } = {}): Promise<ArrayBuffer> {
   const { primary, surrounding, frame, language } = await loadMemorySource(project);
   const design = frame ? null : getPdfBackground(options.backgroundId);
-  const input = { primary, surrounding, language, frame: frame?.id ?? null, design: design?.id ?? null };
-  const response = await cachedImageRender(null, "memory-image", input, async () =>
+  const input = { type: "jpg", primary, surrounding, language, frame: frame?.id ?? null, design: design?.id ?? null };
+  const draw = async () =>
     frame
       ? renderShareCard({
           primary,
@@ -184,8 +185,11 @@ export async function generateMemoryImage(project: MemoryProject, options: { bac
           frame,
           slogan: sloganForLanguage(language),
         })
-      : renderUnframedMemoryImage(primary, surrounding, language, design!)
-  );
+      : renderUnframedMemoryImage(primary, surrounding, language, design!);
+  const response = await cachedImageRender(null, "memory-image", input, async () => {
+    const png = await (await draw()).arrayBuffer();
+    return new Response(pngToJpeg(png), { headers: { "Content-Type": "image/jpeg" } });
+  });
   // Buffered here so a render failure is an error response, never half a picture.
   return response.arrayBuffer();
 }

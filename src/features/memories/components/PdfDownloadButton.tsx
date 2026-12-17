@@ -39,7 +39,7 @@ function filenameFrom(response: Response, fallback: string): string {
  * Never prefetched: the render is memory-heavy. `backgroundId` (personal PDF
  * only) picks the design, passed through as `?background=`.
  *
- * `format="png"` is the same button for the same page as a picture; on
+ * `format="jpg"` is the same button for the same page as a picture; on
  * iPhone/iPad the share sheet's "Save Image" puts it in Photos.
  */
 export function PdfDownloadButton({
@@ -50,13 +50,13 @@ export function PdfDownloadButton({
 }: {
   projectId: string;
   backgroundId?: string;
-  format?: "pdf" | "png";
+  format?: "pdf" | "jpg";
   className?: string;
 }) {
   const { dictionary } = useLocale();
   const t = dictionary.memory;
-  const image = format === "png";
-  const contentType = image ? "image/png" : "application/pdf";
+  const image = format === "jpg";
+  const contentType = image ? "image/jpeg" : "application/pdf";
   const label = image
     ? { idle: t.downloadImageButton, preparing: t.imagePreparing, save: t.imageSaveButton, hint: t.imageSaveHint, error: t.imageDownloadError }
     : { idle: dictionary.adminOrders.downloadPdfButton, preparing: t.pdfPreparing, save: t.pdfSaveButton, hint: t.pdfSaveHint, error: t.pdfDownloadError };

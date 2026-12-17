@@ -183,7 +183,7 @@ export function OrderDetailContent({ authorized, order, project, message, custom
               {dictionary.adminOrders.viewPdfButton}
             </Button>
             <Button href={`/api/memories/${project.id}/download`}>{dictionary.adminOrders.downloadPdfButton}</Button>
-            <PdfDownloadButton format="png" projectId={project.id} />
+            <PdfDownloadButton format="jpg" projectId={project.id} />
           </div>
         </section>
       </div>
