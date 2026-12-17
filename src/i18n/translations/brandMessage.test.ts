@@ -95,7 +95,6 @@ describe("MB-01 brand message in all five languages", () => {
 
       it("has every quote string, with the placeholders the UI fills in", () => {
         for (const [key, value] of Object.entries(d.quote)) assert.ok(value.trim().length > 0, `${locale}.quote.${key}`);
-        assert.ok(d.quote.sharedBy.includes("{name}"));
         assert.ok(d.quote.errorAuthorTooLong.includes("{max}"));
         assert.ok(d.quote.moderationProposed.includes("{value}"));
       });

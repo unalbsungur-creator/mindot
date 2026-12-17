@@ -28,6 +28,8 @@ export interface BoardTileMessage {
    * own words.
    */
   isQuote?: boolean;
+  /** "Show the date" — optional like the fields above; absent reads as hidden. */
+  showDate?: boolean;
   quoteAuthor?: string | null;
   position: { x: number; y: number };
   rotation: number;

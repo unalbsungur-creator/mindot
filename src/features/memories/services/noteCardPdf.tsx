@@ -408,7 +408,7 @@ export function MemoryNoteCardPdf({ content: rawContent, authorName, templateId,
     const { height } = estimateMemoryCardSize(templateId, content, width, fontFamily);
     const area = template.contentArea!;
     // The shared card-text rule's size (features/notes/lib/cardText.ts).
-    const cardLayout = layoutCardText({ templateId, content, fontFamily, rows: { main: Boolean(authorName), sharer: false } });
+    const cardLayout = layoutCardText({ templateId, content, fontFamily, rows: { main: Boolean(authorName) } });
     const fontSize = cardLayout.fontSize * (width / BASELINE_WIDTH);
     // Same guaranteed-fit text as the CSS-card branch below: without it a
     // word wider than `contentArea` ran past the box, and react-pdf's own

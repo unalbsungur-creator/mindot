@@ -63,6 +63,7 @@ describe("messages.text_align on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_
       isQuote: false,
       quoteAuthor: null,
       textAlign,
+      showDate: false,
       invitationId: null,
       aiModerationStatus: "review",
       aiModerationProvider: "test",

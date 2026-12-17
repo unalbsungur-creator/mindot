@@ -60,6 +60,7 @@ describe("likes on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TEST_DATABASE_
       templateId: "standard-classic",
       fontFamily: "modern",
       textAlign: "auto",
+      showDate: false,
       isQuote: false,
       quoteAuthor: null,
       invitationId: null,

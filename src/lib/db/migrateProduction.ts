@@ -1,22 +1,23 @@
 /**
- * Guarded production migration — current release: tombstone split
- * (0031_memory_project_message_nullable: memory_projects.message_id may be NULL).
- * Take and verify a Neon restore point first. Uses only an explicit direct
- * production URL; never reads .env.local, and never performs a Shopier refund.
+ * Guarded production migration — current release: the card date setting
+ * (0032_message_show_date: messages.show_date, existing cards true, new
+ * cards false). Take and verify a Neon restore point first. Uses only an
+ * explicit direct production URL; never reads .env.local.
  *
- * Release order: staging 0031 → staging verification → Neon backup branch →
- * production 0031 (this script) → PR merge (code deploy). The migration only
- * drops a NOT NULL, so the previous code keeps working on the migrated
- * database: migrate first, deploy after.
- * Only a known journal state (0024–0030) is accepted as the starting point;
- * an already-applied 0031 is accepted too, so a re-run is a no-op.
+ * Release order: staging backup → staging 0032 → staging verification → Neon
+ * backup branch → production 0032 (this script) → PR merge (code deploy).
+ * The column is additive with a default, so the previous code keeps working
+ * on the migrated database: migrate first, deploy after. Cards the old code
+ * inserts in between get false (no date).
+ * Only a known journal state (0024–0031) is accepted as the starting point;
+ * an already-applied 0032 is accepted too, so a re-run is a no-op.
  */
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 async function main(): Promise<void> {
-const CONFIRMATION = "MINDOT-PRODUCTION-TOMBSTONE-0031";
+const CONFIRMATION = "MINDOT-PRODUCTION-SHOWDATE-0032";
 const PRODUCTION_HOST_PREFIX = "ep-cool-art-b2nhe8o2";
 const ALLOWED_LATEST = new Set([
   "1791809597974", "1791975595810", "1791989814430",
@@ -25,10 +26,12 @@ const ALLOWED_LATEST = new Set([
   "1794096000000",
   // 0030_moderation_alerts (applied 2026-11-09).
   "1794268800000",
-  // 0031_memory_project_message_nullable — already applied: the migrator skips it.
+  // 0031_memory_project_message_nullable (tombstone split, applied 2026-11-28).
   "1794873600000",
+  // 0032_message_show_date — already applied: the migrator skips it.
+  "1794960000000",
 ]);
-const EXPECTED_LATEST = "1794873600000";
+const EXPECTED_LATEST = "1794960000000";
 function fail(message: string): never { throw new Error(message); }
 const urlText = process.env.PRODUCTION_DATABASE_URL?.trim();
 if (!urlText) fail("Set PRODUCTION_DATABASE_URL in the shell; .env.local is never read.");
@@ -82,36 +85,29 @@ try {
   const [counts] = await db`
     SELECT (SELECT count(*)::int FROM public.token_ledger) AS ledger_entries,
            (SELECT count(*)::int FROM public.token_wallets) AS wallets,
-           (SELECT count(*)::int FROM public.memory_projects) AS memory_projects,
-           (SELECT count(*)::int FROM public.messages) AS messages,
-           (SELECT count(*)::int FROM public.users WHERE deleted_at IS NOT NULL) AS tombstones
+           (SELECT count(*)::int FROM public.messages) AS messages
   `;
   console.log(`Verified direct production target ${url.hostname}/${databaseName} (PostgreSQL ${identity.server_version}); ${counts.ledger_entries} ledger entries, ${counts.wallets} wallets reconcile.`);
-  console.log(`Before: ${counts.memory_projects} memory projects, ${counts.messages} messages, ${counts.tombstones} deleted accounts.`);
+  console.log(`Before: ${counts.messages} messages.`);
   await migrate(drizzle(db), { migrationsFolder: "drizzle" });
   const after = await walletLedgerViolations(db);
   if (after !== 0) fail(`After migration, wallet/ledger invariant failed for ${after} account(s).`);
   const [verified] = await db.unsafe(`SELECT max(created_at)::text AS latest FROM "${safeSchema}"."__drizzle_migrations"`);
-  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0031 journal marker.");
+  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0032 journal marker.");
   const [column] = await db`
-    SELECT is_nullable FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'memory_projects' AND column_name = 'message_id'
+    SELECT data_type, is_nullable, column_default FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'show_date'
   `;
-  if (column?.is_nullable !== "YES") fail("memory_projects.message_id is still NOT NULL after the migration.");
-  const [fk] = await db`
-    SELECT count(*)::int AS n FROM information_schema.table_constraints
-    WHERE table_schema = 'public' AND table_name = 'memory_projects' AND constraint_type = 'FOREIGN KEY'
-  `;
-  const [after_] = await db`
-    SELECT (SELECT count(*)::int FROM public.memory_projects) AS memory_projects,
-           (SELECT count(*)::int FROM public.messages) AS messages,
-           (SELECT count(*)::int FROM public.memory_projects WHERE message_id IS NULL) AS unlinked
-  `;
-  if (after_.memory_projects !== counts.memory_projects || after_.messages !== counts.messages) {
-    fail("Row counts changed during the migration.");
+  if (column?.data_type !== "boolean" || column.is_nullable !== "NO" || column.column_default !== "false") {
+    fail("messages.show_date is not boolean NOT NULL DEFAULT false after the migration.");
   }
-  if (after_.unlinked !== 0) fail(`Expected no memory project without a card link right after the migration, found ${after_.unlinked}.`);
-  console.log(`Production migration complete: 0031 applied; memory_projects.message_id is nullable (${fk.n} foreign keys kept); ${after_.memory_projects} memory projects and ${after_.messages} messages untouched; balances reconcile.`);
+  const [after_] = await db`
+    SELECT count(*)::int AS messages, count(*) FILTER (WHERE NOT show_date)::int AS undated FROM public.messages
+  `;
+  if (after_.messages !== counts.messages) fail("Message count changed during the migration.");
+  // A first run dates every existing card; on a re-run, later cards may legitimately be undated.
+  if (latest !== EXPECTED_LATEST && after_.undated !== 0) fail(`Expected every existing card to stay dated, found ${after_.undated} without.`);
+  console.log(`Production migration complete: 0032 applied; ${after_.messages} messages, ${after_.undated} without a date; balances reconcile.`);
 } catch (error) {
   const safeMessage = error instanceof Error ? error.message.replaceAll(urlText, "[redacted connection string]") : "Unknown error";
   console.error(`Production migration failed: ${safeMessage}`);

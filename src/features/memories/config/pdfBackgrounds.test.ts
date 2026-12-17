@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { readImageSize } from "../lib/imageSize";
-import { INSIDE_FOOTER_HEIGHT_PT, insideFooterHeight, layoutPdfDownload, PDF_SLOGAN_EXTRA_LINE_PT, V2_PAGE_HEIGHT_PT, V2_PAGE_WIDTH_PT, type PdfRect } from "../lib/pdfDownloadLayout";
+import { INSIDE_FOOTER_DATE_PT, INSIDE_FOOTER_HEIGHT_PT, insideFooterHeight, layoutPdfDownload, PDF_SLOGAN_EXTRA_LINE_PT, V2_PAGE_HEIGHT_PT, V2_PAGE_WIDTH_PT, type PdfRect } from "../lib/pdfDownloadLayout";
 import {
   DEFAULT_PDF_BACKGROUND_ID,
   getPdfBackground,
@@ -192,4 +192,16 @@ test("the download route rejects a bad ?background= with 400 before auth or any 
   for (const [name, index] of Object.entries({ parse, reject, authCall, lookup, access, render })) assert.ok(index > 0, `${name} not found`);
   assert.ok(parse < reject && reject < authCall && authCall < lookup && lookup < access && access < render);
   assert.doesNotMatch(source, /searchParams\.get\("background"\)(?![)])/, "the raw query value is never used directly");
+});
+
+test("without a date the inside block gives its row back to the card, and every design stays in bounds", () => {
+  assert.equal(insideFooterHeight(1, false), insideFooterHeight(1) - INSIDE_FOOTER_DATE_PT);
+  for (const background of pdfBackgrounds) {
+    const card = { width: 720, height: 960 };
+    const dated = layoutPdfDownload(background, card);
+    const undated = layoutPdfDownload(background, card, { hasDate: false });
+    assert.ok(undated.card.height >= dated.card.height, background.id);
+    assert.ok(within(undated.card, undated.window), background.id);
+    if (undated.footer.placement === "inside") assert.ok(within(undated.footer.box, undated.window), background.id);
+  }
 });

@@ -62,6 +62,7 @@ describe("messages quote attribution on PostgreSQL", { skip: TEST_URL ? false : 
       templateId: "standard-classic",
       fontFamily: "modern",
       textAlign: "auto",
+      showDate: false,
       ...attribution,
       invitationId: null,
       aiModerationStatus: "review",

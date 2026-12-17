@@ -37,6 +37,8 @@ export interface SubmitMessageInput {
   fontFamily?: string;
   /** Optional, like `fontFamily`: an older client sends nothing, and anything outside NOTE_TEXT_ALIGNS is stored as "auto" — the card's own alignment. */
   textAlign?: string;
+  /** "Show the date". Absent (an older client) means hidden, the form's own default. */
+  showDate?: boolean;
   authorName: string;
   isAnonymous: boolean;
   /**
@@ -228,6 +230,7 @@ export async function submitMessageForAuthor(
     templateId: template.id,
     fontFamily,
     textAlign,
+    showDate: params.showDate === true,
     isQuote: attribution.attribution.isQuote,
     quoteAuthor: attribution.attribution.quoteAuthor,
     invitationId,
@@ -245,11 +248,12 @@ export async function submitMessageForAuthor(
 }
 
 export type SubmitRevisionServiceResult =
-  | { ok: true }
+  /** `queued: false`: only the date setting changed — saved at once, nothing to review. */
+  | { ok: true; queued?: false }
   | { ok: false; error: "empty-content" | "too-long" | "forbidden" | QuoteAttributionError };
 
 export interface SubmitRevisionDeps {
-  messages: Pick<MessageRepository, "getById" | "submitRevision">;
+  messages: Pick<MessageRepository, "getById" | "submitRevision" | "setShowDate">;
 }
 
 const defaultRevisionDeps: SubmitRevisionDeps = { messages: messageRepository };
@@ -268,9 +272,20 @@ const defaultRevisionDeps: SubmitRevisionDeps = { messages: messageRepository };
  * quote author waits for a moderator exactly like changed text. A caller
  * that sends no attribution (`isQuote` undefined) proposes the live one
  * unchanged.
+ *
+ * `showDate` is not part of the review: it adds no content, so it is saved
+ * directly; an edit that changes nothing else queues no revision.
  */
 export async function submitMessageRevisionForAuthor(
-  params: { messageId: string; authorId: string; content: string; isQuote?: boolean; quoteAuthor?: string | null; quoteAuthorUnknown?: boolean },
+  params: {
+    messageId: string;
+    authorId: string;
+    content: string;
+    isQuote?: boolean;
+    quoteAuthor?: string | null;
+    quoteAuthorUnknown?: boolean;
+    showDate?: boolean;
+  },
   deps: SubmitRevisionDeps = defaultRevisionDeps
 ): Promise<SubmitRevisionServiceResult> {
   const content = normalizeMessageContent(params.content);
@@ -288,8 +303,17 @@ export async function submitMessageRevisionForAuthor(
     attribution = resolved.attribution;
   }
 
+  const dateChanged = params.showDate !== undefined && params.showDate !== existing.showDate;
+  const saveDate = async () => Boolean(await deps.messages.setShowDate(params.messageId, params.authorId, params.showDate === true));
+  const unchanged =
+    content === normalizeMessageContent(existing.content ?? "") &&
+    attribution.isQuote === Boolean(existing.isQuote) &&
+    attribution.quoteAuthor === (existing.isQuote ? existing.quoteAuthor : null);
+  if (dateChanged && unchanged) return (await saveDate()) ? { ok: true, queued: false } : { ok: false, error: "forbidden" };
+
   const updated = await deps.messages.submitRevision(params.messageId, params.authorId, content, attribution);
   if (!updated) return { ok: false, error: "forbidden" };
+  if (dateChanged) await saveDate();
   return { ok: true };
 }
 

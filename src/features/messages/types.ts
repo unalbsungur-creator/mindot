@@ -17,6 +17,8 @@ export interface Message {
   fontFamily: NoteTextFontFamily;
   /** The writer's alignment, `"auto"` for every message written before it existed. */
   textAlign: NoteTextAlign;
+  /** "Show the date": share images, PDFs and the owner's list print the creation day only when true. */
+  showDate: boolean;
   /** MB-01: a quote rather than the writer's own words — see lib/quoteAttribution.ts. */
   isQuote: boolean;
   /** The quote's author; `null` for own words and for a quote whose author is unknown. */
@@ -87,6 +89,7 @@ export type NewMessageInput = Pick<
   | "textAlign"
   | "isQuote"
   | "quoteAuthor"
+  | "showDate"
   | "invitationId"
   | "aiModerationStatus"
   | "aiModerationProvider"

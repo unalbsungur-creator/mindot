@@ -336,6 +336,12 @@ export interface MessageRepository {
    * The caller (an admin Server Function) has already validated the value.
    */
   setQuoteAuthor(id: string, quoteAuthor: string | null): Promise<Message | null>;
+  /**
+   * The author shows or hides the date on their own published card. Applied at
+   * once, with no review (it adds no content); the WHERE clause (author +
+   * approved) is the boundary.
+   */
+  setShowDate(id: string, authorId: string, value: boolean): Promise<Message | null>;
 }
 
 function toMessage(row: typeof messages.$inferSelect): Message {
@@ -353,6 +359,7 @@ function toMessage(row: typeof messages.$inferSelect): Message {
     textAlign: toNoteTextAlign(row.textAlign),
     isQuote: row.isQuote,
     quoteAuthor: row.isQuote ? row.quoteAuthor : null,
+    showDate: row.showDate,
     invitationId: row.invitationId,
     status: row.status,
     tileX: row.tileX,
@@ -983,6 +990,16 @@ class DrizzleMessageRepository implements MessageRepository {
           eq(messages.isAnonymous, false)
         )
       )
+      .returning();
+    return row ? toMessage(row) : null;
+  }
+
+  async setShowDate(id: string, authorId: string, value: boolean): Promise<Message | null> {
+    const db = getDb();
+    const [row] = await db
+      .update(messages)
+      .set({ showDate: value, updatedAt: new Date() })
+      .where(and(eq(messages.id, id), eq(messages.authorId, authorId), eq(messages.status, "approved")))
       .returning();
     return row ? toMessage(row) : null;
   }

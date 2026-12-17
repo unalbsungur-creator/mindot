@@ -26,6 +26,7 @@ import {
   toQuoteAttributionInput,
   type QuoteAttributionDraft,
 } from "./QuoteAttributionFields";
+import { ShowDateField } from "./ShowDateField";
 
 interface WriteThoughtFormProps {
   invitationToken?: string;
@@ -101,6 +102,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   const [isAnonymous, setIsAnonymous] = useState(true);
   // MB-01 "Bu söz kimin?": no default — the writer picks own words or a quote.
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(EMPTY_QUOTE_ATTRIBUTION);
+  const [showDate, setShowDate] = useState(false);
   const [language, setLanguage] = useState<Locale>(locale);
   const [consentChecked, setConsentChecked] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -149,6 +151,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     setIsAnonymous(draft.isAnonymous);
     setAttribution(draft.attribution ?? EMPTY_QUOTE_ATTRIBUTION);
     setDisplayName(draft.displayName);
+    setShowDate(draft.showDate === true);
     setLanguage(draft.language);
     // Only honored if it's still the current consent wording — a bumped
     // CONTENT_CONSENT_VERSION means the writer must re-confirm under the
@@ -177,12 +180,13 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       isAnonymous,
       attribution,
       displayName,
+      showDate,
       language,
       invitationToken,
       consentAccepted: consentChecked,
       consentVersion: CONTENT_CONSENT_VERSION,
     });
-  }, [sessionUser, content, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, language, consentChecked, invitationToken]);
+  }, [sessionUser, content, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
 
   // The football disc ignores the choice (always centered); "auto" draws left everywhere else.
   const selectedIsFootball = getNoteTemplate(templateId).shape === "football";
@@ -270,6 +274,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         templateId,
         fontFamily,
         textAlign,
+        showDate,
         authorName: displayName,
         isAnonymous,
         ...toQuoteAttributionInput(attribution),
@@ -283,6 +288,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         setContent("");
         // The next thought is asked again — a quote's author never carries over.
         setAttribution(EMPTY_QUOTE_ATTRIBUTION);
+        setShowDate(false);
       }
     });
   }
@@ -498,6 +504,17 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
             </div>
           )}
         </fieldset>
+
+        <ShowDateField
+          id="show-date"
+          checked={showDate}
+          onChange={(next) => {
+            markEdited();
+            setShowDate(next);
+          }}
+          label={dictionary.write.showDateLabel}
+          hint={dictionary.write.showDateHint}
+        />
 
         <div className="flex flex-col gap-2">
           <label htmlFor="language" className="text-sm font-medium text-navy">

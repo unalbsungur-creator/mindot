@@ -60,6 +60,7 @@ describe("homepage card queries on PostgreSQL", { skip: TEST_URL ? false : "TOKE
       templateId: "standard-classic",
       fontFamily: "modern",
       textAlign: "auto",
+      showDate: false,
       isQuote: false,
       quoteAuthor: null,
       invitationId: null,

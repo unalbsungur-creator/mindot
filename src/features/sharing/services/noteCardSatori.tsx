@@ -41,7 +41,6 @@ import {
   fitBylineLine,
   HEART_TEXT_BOX,
   layoutCardText,
-  SHARER_SCALE,
   type CardBylineRows,
   type CardTextLayout,
 } from "@/features/notes/lib/cardText";
@@ -129,10 +128,9 @@ export interface MemoryNoteCardInput {
   content: string;
   authorName: string | null;
   /**
-   * MB-01: a quote's byline — "— {quote author}" in place of the author
-   * line, and a smaller "shared by" line under it — already worded in the
-   * note's language (`quoteBylineLines`). Absent/`null`: own words, the
-   * single "— {authorName}" line exactly as before.
+   * MB-01: a quote's byline — "— {quote author}" in place of the sharer's
+   * line — already worded in the note's language (`quoteBylineLines`).
+   * Absent/`null`: own words, the single "— {authorName}" line.
    */
   quote?: QuoteBylineLines | null;
   templateId: string;
@@ -165,9 +163,7 @@ export function estimateMemoryCardSize(
   templateId: string,
   rawContent: string,
   width: number,
-  fontFamily: NoteTextFontFamily,
-  /** MB-01: a quote's extra "shared by" line under the author line. */
-  hasQuoteByline = false
+  fontFamily: NoteTextFontFamily
 ): { width: number; height: number } {
   const template = getNoteTemplate(templateId);
   const content = noteDisplayContent(templateId, rawContent);
@@ -184,9 +180,9 @@ export function estimateMemoryCardSize(
   if (template.shape === "heart") return { width, height: Math.round(width * 1.25) };
 
   // A growing card: padding + the message's real lines (lib/cardText.ts) + the gap and the signature.
-  const layout = layoutCardText({ templateId, content, fontFamily, rows: { main: true, sharer: hasQuoteByline } });
+  const layout = layoutCardText({ templateId, content, fontFamily, rows: { main: true } });
   const px = layout.geometry.bylinePx;
-  let height = 32 + layout.textHeight + 12 + px * BYLINE_LINE_HEIGHT + (hasQuoteByline ? px * SHARER_SCALE * BYLINE_LINE_HEIGHT : 0);
+  let height = 32 + layout.textHeight + 12 + px * BYLINE_LINE_HEIGHT;
   if (template.shape === "polaroid") height += 32 + 96 - 16 + 4; // pb-8 shape padding + the top photo block, same accounting as features/notes/lib/footprint.ts
   return { width, height: Math.round(height * scale) };
 }
@@ -208,15 +204,15 @@ function scaledHeartPath(width: number, height: number): string {
   return `path('${scaleHeartPathData(width, height)}')`;
 }
 
-/** The signature rows a card draws: a main line ("— name", or a quote's "— author") and a quote's "shared by" line. */
+/** The signature row a card draws: "— name", or a quote's "— author". */
 function bylineRowsFor(authorName: string | null, quote?: QuoteBylineLines | null): CardBylineRows {
-  return quote ? { main: Boolean(quote.authorLine), sharer: Boolean(quote.sharedByLine) } : { main: Boolean(authorName), sharer: false };
+  return { main: Boolean(quote ? quote.authorLine : authorName) };
 }
 
 /**
- * The card's signature (lib/cardText.ts): one line each, at the card's fixed
- * signature size, shrunk to 80% and then cut with "…" if it doesn't fit;
- * a quote's "shared by" line smaller still. `scale` = render width / 176.
+ * The card's signature (lib/cardText.ts): one line, at the card's fixed
+ * signature size, shrunk to 80% and then cut with "…" if it doesn't fit.
+ * `scale` = render width / 176.
  */
 function SignatureSatori({
   authorName,
@@ -238,11 +234,7 @@ function SignatureSatori({
   const px = layout.geometry.bylinePx;
   const mainText = quote ? quote.authorLine : authorName ? `— ${authorName}` : null;
   const main = mainText ? fitBylineLine(mainText, px, maxWidth) : null;
-  const sharer = quote?.sharedByLine ? fitBylineLine(quote.sharedByLine, px * SHARER_SCALE, maxWidth) : null;
-  if (!main && !sharer) return null;
-  const line = (fit: { text: string; px: number }, extra?: Record<string, number>) => (
-    <span style={{ display: "flex", fontSize: fit.px * scale, lineHeight: BYLINE_LINE_HEIGHT, whiteSpace: "nowrap", ...align, ...extra }}>{fit.text}</span>
-  );
+  if (!main) return null;
   return (
     <div
       style={{
@@ -254,8 +246,7 @@ function SignatureSatori({
         ...(align.textAlign ? { textAlign: align.textAlign } : {}),
       }}
     >
-      {main && line(main)}
-      {sharer && line(sharer, { opacity: 0.85 })}
+      <span style={{ display: "flex", fontSize: main.px * scale, lineHeight: BYLINE_LINE_HEIGHT, whiteSpace: "nowrap", ...align }}>{main.text}</span>
     </div>
   );
 }
@@ -459,7 +450,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
   const template = getNoteTemplate(templateId);
   // The text as drawn (lib/displayContent.ts) — the same rule Note.tsx applies.
   const content = noteDisplayContent(templateId, rawContent);
-  const { height } = estimateMemoryCardSize(templateId, content, width, fontFamily, Boolean(quote?.sharedByLine));
+  const { height } = estimateMemoryCardSize(templateId, content, width, fontFamily);
   const alignStyle = textAlignStyle(effectiveTextAlign(textAlign, template.shape));
   const scale = width / BASELINE_WIDTH;
   // The one card-text rule (features/notes/lib/cardText.ts), as Note.tsx

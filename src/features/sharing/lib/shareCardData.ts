@@ -1,5 +1,6 @@
 import type { BoardTileMessage } from "@/features/board/types";
 import { matchBrowserLocale } from "@/i18n/config";
+import { formatCardDate } from "@/features/notes/lib/cardDate";
 import { quoteBylineLines } from "@/features/notes/lib/quoteByline";
 import { getDictionary } from "@/i18n/translations";
 import type { ShareCardNote } from "../services/shareCardRenderer";
@@ -13,25 +14,13 @@ export function toShareCardNote(message: BoardTileMessage): ShareCardNote {
     textAlign: message.textAlign,
     // MB-01: worded in the note's own language, like the slogan — a share card travels with the note.
     quote: message.isQuote
-      ? quoteBylineLines(message.quoteAuthor, message.author?.displayName ?? null, getDictionary(matchBrowserLocale(message.language)).quote)
+      ? quoteBylineLines(message.quoteAuthor, getDictionary(matchBrowserLocale(message.language)).quote)
       : null,
     authorName: message.author?.displayName ?? null,
-    date: formatMemoryDate(message.createdAt),
+    // The writer's "Show the date" choice: off means no output gets a date at all.
+    date: message.showDate ? formatCardDate(message.createdAt) : null,
+    createdAt: message.showDate ? message.createdAt : null,
   };
-}
-
-/**
- * `DD.MM.YYYY` from an already-real, already-public `createdAt` — the
- * Memory Print's one small metadata line (see CLAUDE.md's "Premium Memory
- * Print" notes: date only, never a time/UUID/template id/moderation
- * detail). Deliberately not locale-formatted (`toLocaleDateString`) —
- * this is a fixed, unambiguous print convention, not interface text, and
- * a share card is generated once and travels with the note regardless of
- * who later views it.
- */
-function formatMemoryDate(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split("-");
-  return `${day}.${month}.${year}`;
 }
 
 /** The brand slogan already used on the board (`boardPage.slogan`), in the note's own written language rather than the viewer's — a share card is generated once and travels with the note. */

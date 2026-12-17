@@ -257,7 +257,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
   // and the PDF: the signature is reserved at the bottom of a fixed box, the
   // message gets the largest size that fits the rest (within the card's
   // bounds), already broken into lines; every size is `cqw` of the card.
-  const bylineRows = { main: !note.isQuote || note.quoteAuthor !== "", sharer: Boolean(note.isQuote && note.authorName !== "") };
+  const bylineRows = { main: !note.isQuote || note.quoteAuthor !== "" };
   const textLayout = layoutCardText({ templateId: note.templateId, content, fontFamily, rows: bylineRows });
   const textStyle: CSSProperties = { fontSize: cardCqw(textLayout.fontSize), lineHeight: textLayout.lineHeight };
   const textLines = textLayout.lines.join("\n");

@@ -96,8 +96,8 @@ export interface PdfDownloadDocumentProps {
   card: { png: Buffer; width: number; height: number };
   /** The brand slogan in the note's language (`boardPage.slogan`, e.g. "AKLINDA KALMASIN."). */
   slogan: string;
-  /** The generation date, already formatted (lib/pdfDownloadDate.ts), e.g. "<D> EKİM <YYYY>" in Turkish. */
-  date: string;
+  /** The card's creation date, already formatted (lib/pdfDownloadDate.ts), e.g. "<D> EKİM <YYYY>" in Turkish; `null` when the writer keeps it hidden. */
+  date: string | null;
   /** The canonical domain as printed, e.g. "MIND-OT.COM". */
   domain: string;
 }
@@ -105,7 +105,7 @@ export interface PdfDownloadDocumentProps {
 export function PdfDownloadDocument({ design, background, card, slogan, date, domain }: PdfDownloadDocumentProps) {
   const { palette } = design;
   const sloganLayout = layoutPdfSlogan(design, slogan);
-  const layout = layoutPdfDownload(design, card, { sloganLines: sloganLayout.lines.length });
+  const layout = layoutPdfDownload(design, card, { sloganLines: sloganLayout.lines.length, hasDate: Boolean(date) });
 
   return (
     <Document title="MINDOT" author="MINDOT">
@@ -178,7 +178,7 @@ function FooterText({
 }: {
   palette: PdfBackgroundPalette;
   slogan: SloganLayout;
-  date: string;
+  date: string | null;
   domain?: string;
   style: { left: number; top: number; width: number; height?: number };
 }) {
@@ -213,7 +213,9 @@ function FooterText({
         <Circle cx={75} cy={3} r={3} fill={palette.ornament} />
         <Rect x={84} y={2.7} width={66} height={0.6} fill={palette.mist} fillOpacity={0.35} />
       </Svg>
-      <Text style={{ marginTop: 14, fontFamily: PDF_FONT_FAMILY, fontSize: 7.5, letterSpacing: 2.2, color: palette.mist, opacity: 0.8 }}>{date}</Text>
+      {date && (
+        <Text style={{ marginTop: 14, fontFamily: PDF_FONT_FAMILY, fontSize: 7.5, letterSpacing: 2.2, color: palette.mist, opacity: 0.8 }}>{date}</Text>
+      )}
       {domain && (
         <Text style={{ marginTop: 12, fontFamily: PDF_FONT_FAMILY, fontSize: 6.5, letterSpacing: 2.6, color: palette.mist, opacity: 0.7 }}>{domain}</Text>
       )}
