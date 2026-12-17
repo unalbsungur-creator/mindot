@@ -46,8 +46,16 @@ function paperColorFor(templateId: string): string {
   return PDF_PAPER_COLORS[getNoteTemplate(templateId).paper] ?? PDF_PAPER_COLORS.white;
 }
 
-export async function renderPdfCardImage(primary: ShareCardNote, surrounding: ShareCardNote[]): Promise<PdfCardImage> {
-  const cardWidth = PDF_CARD_RENDER_WIDTH;
+/**
+ * The card block's element tree and size. `scale` 1 is the PDF's raster; the
+ * image download draws the same block larger (everything here is
+ * proportional), so it stays sharp at its higher resolution.
+ */
+export async function buildPdfCardBlock(primary: ShareCardNote, surrounding: ShareCardNote[], scale = 1) {
+  const cardWidth = Math.round(PDF_CARD_RENDER_WIDTH * scale);
+  const gap = SURROUNDING_GAP * scale;
+  const chipHeight = SURROUNDING_CHIP_HEIGHT * scale;
+  const blockGap = BLOCK_GAP * scale;
   const { height: cardHeight } = estimateMemoryCardSize(primary.templateId, primary.content, cardWidth, primary.fontFamily);
   const neighbours = surrounding.slice(0, MAX_SURROUNDING);
   const rows: ShareCardNote[][] = [];
@@ -56,8 +64,8 @@ export async function renderPdfCardImage(primary: ShareCardNote, surrounding: Sh
   // Wider than the card only when there is a neighbour row to lay out — a lone
   // card gets a canvas exactly its own width, so it can fill the page's frame.
   const width = rows.length > 0 ? Math.round(cardWidth * 1.3) : cardWidth;
-  const chipWidth = (width - (SURROUNDING_PER_ROW - 1) * SURROUNDING_GAP) / SURROUNDING_PER_ROW;
-  const rowsHeight = rows.length > 0 ? BLOCK_GAP + rows.length * SURROUNDING_CHIP_HEIGHT + (rows.length - 1) * SURROUNDING_GAP : 0;
+  const chipWidth = (width - (SURROUNDING_PER_ROW - 1) * gap) / SURROUNDING_PER_ROW;
+  const rowsHeight = rows.length > 0 ? blockGap + rows.length * chipHeight + (rows.length - 1) * gap : 0;
   const height = cardHeight + rowsHeight;
 
   const template = getNoteTemplate(primary.templateId);
@@ -82,8 +90,7 @@ export async function renderPdfCardImage(primary: ShareCardNote, surrounding: Sh
     />
   );
 
-  const image = new ImageResponse(
-    (
+  const element = (
       <div style={{ width, height, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: SHARE_FONT_FAMILY }}>
         {backing ? (
           <div style={{ position: "relative", display: "flex", width: cardWidth, height: cardHeight }}>
@@ -94,24 +101,24 @@ export async function renderPdfCardImage(primary: ShareCardNote, surrounding: Sh
           card
         )}
         {rows.length > 0 && (
-          <div style={{ display: "flex", flexDirection: "column", gap: SURROUNDING_GAP, marginTop: BLOCK_GAP, width }}>
+          <div style={{ display: "flex", flexDirection: "column", gap, marginTop: blockGap, width }}>
             {rows.map((row, rowIndex) => (
-              <div key={rowIndex} style={{ display: "flex", gap: SURROUNDING_GAP, justifyContent: "center" }}>
+              <div key={rowIndex} style={{ display: "flex", gap, justifyContent: "center" }}>
                 {row.map((note, noteIndex) => (
                   <div
                     key={noteIndex}
                     style={{
                       display: "flex",
                       width: chipWidth,
-                      height: SURROUNDING_CHIP_HEIGHT,
+                      height: chipHeight,
                       overflow: "hidden",
                       background: paperColorFor(note.templateId),
-                      borderRadius: 10,
-                      padding: 18,
+                      borderRadius: 10 * scale,
+                      padding: 18 * scale,
                       opacity: 0.9,
                     }}
                   >
-                    <span style={{ fontSize: 20, lineHeight: 1.35, color: PDF_COLORS.ink }}>{truncate(note.content, SURROUNDING_EXCERPT_CHARS)}</span>
+                    <span style={{ fontSize: 20 * scale, lineHeight: 1.35, color: PDF_COLORS.ink }}>{truncate(note.content, SURROUNDING_EXCERPT_CHARS)}</span>
                   </div>
                 ))}
               </div>
@@ -119,9 +126,13 @@ export async function renderPdfCardImage(primary: ShareCardNote, surrounding: Sh
           </div>
         )}
       </div>
-    ),
-    { width, height, fonts }
   );
 
+  return { element, width, height, fonts };
+}
+
+export async function renderPdfCardImage(primary: ShareCardNote, surrounding: ShareCardNote[], scale = 1): Promise<PdfCardImage> {
+  const { element, width, height, fonts } = await buildPdfCardBlock(primary, surrounding, scale);
+  const image = new ImageResponse(element, { width, height, fonts });
   return { png: Buffer.from(await image.arrayBuffer()), width, height };
 }

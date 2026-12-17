@@ -1,23 +1,22 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { matchBrowserLocale } from "@/i18n/config";
 import { PRODUCTION_SITE_URL } from "@/lib/siteConfig";
-import { getPublicMessageById } from "@/features/board/repository";
 import { getShareFormat } from "@/features/sharing/config/shareFormats";
 import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
-import { sloganForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
+import { sloganForLanguage } from "@/features/sharing/lib/shareCardData";
 import { renderShareCard, type ShareCardNote } from "@/features/sharing/services/shareCardRenderer";
-import { getFrameTemplate, type FrameTemplate } from "../config/frameTemplates";
+import type { FrameTemplate } from "../config/frameTemplates";
 import { getPdfBackground, type PdfBackground } from "../config/pdfBackgrounds";
-import { resolveCaptureRegion } from "../lib/captureRegion";
 import { formatPdfDownloadDate } from "../lib/pdfDownloadDate";
 import type { MemoryProject } from "../types";
 import { ensurePdfFontsRegistered, ensurePdfYogaWasmUrlConfigured } from "./fonts";
+import { loadMemorySource, MemoryPdfSourceUnavailableError } from "./memorySource";
 import { loadPdfBackground } from "./pdfBackground";
 import { ensurePdfMeasureFontsLoaded } from "./pdfTextMeasure";
 import { renderPdfCardImage } from "./pdfCardImage";
 import { MemoryPdfDocument, PdfDownloadDocument } from "./renderer";
 
-export class MemoryPdfSourceUnavailableError extends Error {}
+export { MemoryPdfSourceUnavailableError };
 
 /**
  * The PDF's raster size: the Share "print" composition at half its master
@@ -59,11 +58,7 @@ const PDF_RENDER_HEIGHT = 1800;
  * card content and author visibility agree.
  */
 export async function generateMemoryPdf(project: MemoryProject, options: { backgroundId?: string | null } = {}): Promise<Buffer> {
-  // A deleted account's retained project has no card link (migration 0031): there is nothing to draw.
-  const message = project.messageId ? await getPublicMessageById(project.messageId) : null;
-  if (!message) {
-    throw new MemoryPdfSourceUnavailableError("Source message is no longer public.");
-  }
+  const { primary, surrounding, frame, language } = await loadMemorySource(project);
 
   // Still required before the first `renderToBuffer()` call below — the
   // PDF page/image layout itself goes through @react-pdf/layout's Yoga
@@ -72,19 +67,9 @@ export async function generateMemoryPdf(project: MemoryProject, options: { backg
   // #2/#5) for why this can't be skipped in a Worker runtime.
   await Promise.all([ensurePdfYogaWasmUrlConfigured(), ensurePdfFontsRegistered(), ensurePdfMeasureFontsLoaded()]);
 
-  const region = await resolveCaptureRegion(message, project.captureMode);
-  // Same "no frame chosen" behavior as the Share memory route
-  // (api/share/memory/[projectId]/[formatId]/route.ts) — a personal_pdf/
-  // physical_gift project never sets frameTemplateId, and previously this
-  // defaulted to "classic-paper" here only, which is exactly the kind of
-  // PDF-only divergence from Share this fix exists to eliminate.
-  const frame = project.frameTemplateId ? getFrameTemplate(project.frameTemplateId) : null;
-
-  const primary = toShareCardNote(region.primary);
-  const surrounding = region.surrounding.map(toShareCardNote);
   return frame
-    ? renderFramedMemoryPdf(primary, surrounding, frame, message.language)
-    : renderUnframedMemoryPdf(primary, surrounding, message.language, getPdfBackground(options.backgroundId));
+    ? renderFramedMemoryPdf(primary, surrounding, frame, language)
+    : renderUnframedMemoryPdf(primary, surrounding, language, getPdfBackground(options.backgroundId));
 }
 
 /**

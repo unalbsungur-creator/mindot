@@ -20,6 +20,7 @@ const SEPARATE = new Set([
   "src/app/admin/orders/[orderNumber]/page.test.tsx",
   "src/app/tokens/page.test.tsx",
   "src/features/memories/captureMode.test.tsx",
+  "src/features/memories/imageDownload.test.tsx",
   "src/features/profile/memoryLibrary.test.tsx",
   "src/features/profile/publicWallLinks.test.tsx",
   "src/features/profile/wallConsent.test.tsx",

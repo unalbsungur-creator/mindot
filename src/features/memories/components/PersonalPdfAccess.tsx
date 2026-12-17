@@ -116,6 +116,7 @@ export function PersonalPdfAccess({
           </Button>
           {/* Keyed by design: a file already prepared (iPhone's "Save PDF" step) belongs to the previous design. */}
           <PdfDownloadButton key={backgroundId} projectId={projectId} backgroundId={backgroundId} />
+          <PdfDownloadButton key={`jpg-${backgroundId}`} format="jpg" projectId={projectId} backgroundId={backgroundId} />
         </div>
         <p className="text-xs text-ink-soft">{balanceLabel}</p>
       </div>

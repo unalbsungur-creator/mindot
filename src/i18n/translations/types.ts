@@ -640,6 +640,11 @@ export interface Dictionary {
     pdfSaveButton: string;
     pdfSaveHint: string;
     pdfDownloadError: string;
+    downloadImageButton: string;
+    imagePreparing: string;
+    imageSaveButton: string;
+    imageSaveHint: string;
+    imageDownloadError: string;
     pdfUnlockButton: string;
     pdfUnlockRequired: string;
     /** Link to /tokens under pdfUnlockRequired — only while locked, with the source available and a zero balance. */

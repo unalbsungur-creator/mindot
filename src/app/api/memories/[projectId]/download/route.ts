@@ -4,7 +4,9 @@ import { parsePdfBackgroundParam } from "@/features/memories/config/pdfBackgroun
 import { memoryRepository } from "@/features/memories/repository";
 import { checkMemoryOutputAccess } from "@/features/memories/services/outputAccess";
 import { requireAdmin } from "@/features/auth/requireAdmin";
-import { generateMemoryPdf, MemoryPdfSourceUnavailableError } from "@/features/memories/services/pdf";
+import { generateMemoryImage } from "@/features/memories/services/memoryImage";
+import { MemoryPdfSourceUnavailableError } from "@/features/memories/services/memorySource";
+import { generateMemoryPdf } from "@/features/memories/services/pdf";
 
 /**
  * The only way to read a memory PDF — never a static file URL, and the
@@ -18,6 +20,10 @@ import { generateMemoryPdf, MemoryPdfSourceUnavailableError } from "@/features/m
  *     access code for THIS project for "digital_frame", and never for
  *     "physical_gift" or any unknown type. Admins bypass it.
  * See "Digital download security" in CLAUDE.md.
+ *
+ * `?format=jpg` returns the same page as a picture (services/memoryImage.tsx)
+ * behind exactly the same checks — the entitlement that opens the PDF opens
+ * the image, and neither spends anything here. Any other value → 400.
  *
  * `?disposition=inline` renders in-browser (the admin order detail page's
  * "view PDF") instead of forcing a download — same authorization, same
@@ -54,6 +60,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
     return NextResponse.json({ error: "invalid-background" }, { status: 400 });
   }
   const { backgroundId } = background;
+  const format = searchParams.get("format") ?? "pdf";
+  if (format !== "pdf" && format !== "jpg") {
+    return NextResponse.json({ error: "invalid-format" }, { status: 400 });
+  }
 
   const session = await auth();
   if (!session?.user?.id) {
@@ -77,11 +87,12 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
   }
 
   try {
-    const pdf = await generateMemoryPdf(project, { backgroundId });
-    return new NextResponse(new Uint8Array(pdf), {
+    const body =
+      format === "jpg" ? await generateMemoryImage(project, { backgroundId }) : new Uint8Array(await generateMemoryPdf(project, { backgroundId }));
+    return new NextResponse(body, {
       headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="mindot-memory-${project.id.slice(0, 8)}.pdf"`,
+        "Content-Type": format === "jpg" ? "image/jpeg" : "application/pdf",
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="mindot-memory-${project.id.slice(0, 8)}.${format}"`,
         "Cache-Control": "private, no-store",
       },
     });

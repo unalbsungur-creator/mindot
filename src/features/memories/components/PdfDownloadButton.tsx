@@ -38,10 +38,28 @@ function filenameFrom(response: Response, fallback: string): string {
  * then kept and a second tap on "Save PDF" opens the sheet with a fresh one.
  * Never prefetched: the render is memory-heavy. `backgroundId` (personal PDF
  * only) picks the design, passed through as `?background=`.
+ *
+ * `format="jpg"` is the same button for the same page as a picture; on
+ * iPhone/iPad the share sheet's "Save Image" puts it in Photos.
  */
-export function PdfDownloadButton({ projectId, backgroundId, className }: { projectId: string; backgroundId?: string; className?: string }) {
+export function PdfDownloadButton({
+  projectId,
+  backgroundId,
+  format = "pdf",
+  className,
+}: {
+  projectId: string;
+  backgroundId?: string;
+  format?: "pdf" | "jpg";
+  className?: string;
+}) {
   const { dictionary } = useLocale();
   const t = dictionary.memory;
+  const image = format === "jpg";
+  const contentType = image ? "image/jpeg" : "application/pdf";
+  const label = image
+    ? { idle: t.downloadImageButton, preparing: t.imagePreparing, save: t.imageSaveButton, hint: t.imageSaveHint, error: t.imageDownloadError }
+    : { idle: dictionary.adminOrders.downloadPdfButton, preparing: t.pdfPreparing, save: t.pdfSaveButton, hint: t.pdfSaveHint, error: t.pdfDownloadError };
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState(false);
   const busyRef = useRef(false);
@@ -75,15 +93,15 @@ export function PdfDownloadButton({ projectId, backgroundId, className }: { proj
     busyRef.current = true;
     setPhase("preparing");
     try {
-      const response = await fetch(memoryPdfUrl(projectId, { backgroundId }), { cache: "no-store", credentials: "same-origin" });
-      if (!response.ok || !(response.headers.get("content-type") ?? "").startsWith("application/pdf")) {
+      const response = await fetch(memoryPdfUrl(projectId, { backgroundId, format }), { cache: "no-store", credentials: "same-origin" });
+      if (!response.ok || !(response.headers.get("content-type") ?? "").startsWith(contentType)) {
         setError(true);
         setPhase("idle");
         return;
       }
       const blob = await response.blob();
-      const file = new File([blob], filenameFrom(response, `mindot-memory-${projectId.slice(0, 8)}.pdf`), {
-        type: "application/pdf",
+      const file = new File([blob], filenameFrom(response, `mindot-memory-${projectId.slice(0, 8)}.${format}`), {
+        type: contentType,
       });
 
       if (isAppleTouchDevice()) {
@@ -103,18 +121,14 @@ export function PdfDownloadButton({ projectId, backgroundId, className }: { proj
 
   return (
     <span className={cn("inline-flex flex-col items-start gap-1", className)}>
-      <Button type="button" size="sm" onClick={handleClick} disabled={phase === "preparing"} aria-busy={phase === "preparing"}>
-        {phase === "preparing"
-          ? t.pdfPreparing
-          : phase === "ready"
-            ? t.pdfSaveButton
-            : dictionary.adminOrders.downloadPdfButton}
+      <Button type="button" size="sm" variant={image ? "ghost" : undefined} onClick={handleClick} disabled={phase === "preparing"} aria-busy={phase === "preparing"}>
+        {phase === "preparing" ? label.preparing : phase === "ready" ? label.save : label.idle}
       </Button>
       <span role="status" aria-live="polite" className="text-xs">
         {error ? (
-          <span className="text-red-600">{t.pdfDownloadError}</span>
+          <span className="text-red-600">{label.error}</span>
         ) : phase === "ready" ? (
-          <span className="max-w-xs text-ink-soft">{t.pdfSaveHint}</span>
+          <span className="max-w-xs text-ink-soft">{label.hint}</span>
         ) : null}
       </span>
     </span>
