@@ -3,6 +3,7 @@ import { matchBrowserLocale } from "@/i18n/config";
 import { PRODUCTION_SITE_URL } from "@/lib/siteConfig";
 import { getPublicMessageById } from "@/features/board/repository";
 import { getShareFormat } from "@/features/sharing/config/shareFormats";
+import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { sloganForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
 import { renderShareCard, type ShareCardNote } from "@/features/sharing/services/shareCardRenderer";
 import { getFrameTemplate, type FrameTemplate } from "../config/frameTemplates";
@@ -110,7 +111,7 @@ export async function renderUnframedMemoryPdf(
       background={background}
       card={card}
       slogan={sloganForLanguage(language)}
-      date={primary.createdAt ? formatPdfDownloadDate(new Date(primary.createdAt), locale, "UTC") : null}
+      date={primary.createdAt ? formatPdfDownloadDate(new Date(primary.createdAt), locale, CARD_DATE_TIME_ZONE) : null}
       domain={new URL(PRODUCTION_SITE_URL).host.toUpperCase()}
     />
   );

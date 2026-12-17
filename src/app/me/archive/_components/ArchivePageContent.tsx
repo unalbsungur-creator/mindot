@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { getNoteTemplate } from "@/features/notes/config/templates";
+import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { Note } from "@/features/notes/components/Note";
 import { templateDisplayName } from "@/features/notes/lib/templateDisplayName";
 import {
@@ -175,7 +176,7 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                     )}
                     <span className="text-xs text-ink-soft">{templateDisplayName(template, dictionary)}</span>
                   </div>
-                  {message.showDate && <span className="text-xs text-ink-soft">{new Date(message.createdAt).toLocaleDateString()}</span>}
+                  {message.showDate && <span className="text-xs text-ink-soft">{new Date(message.createdAt).toLocaleDateString(undefined, { timeZone: CARD_DATE_TIME_ZONE })}</span>}
                   {!hasPendingRevision && message.revisionRejectionReason && (
                     <p className="text-xs text-ink-soft">{dictionary.archive.editRejectedNotice}</p>
                   )}
