@@ -67,6 +67,27 @@ export const PDF_BACKGROUND_SIZE = { width: 1024, height: 1536 } as const;
 const BRAND_ORANGE = "#ff6a00";
 const NIGHT_PALETTE: PdfBackgroundPalette = { page: "#001e3c", ink: "#f7f3ea", accent: BRAND_ORANGE, ornament: BRAND_ORANGE, mist: "#cfe1e8" };
 
+/** The orange of the logo and of the slogan's last word on the pattern designs. */
+const PATTERN_ORANGE = "#f2761e";
+
+/**
+ * A design whose master is a plain pattern: scripts/generate-pdf-backgrounds.mjs
+ * composes the logo and one shared frame onto it, so all of them have the same
+ * geometry (dashed border x 214–810, y 390–1208; outer frame bottom 1222).
+ */
+function patternDesign(id: string, name: string, palette: Omit<PdfBackgroundPalette, "accent">): PdfBackground {
+  return {
+    id,
+    name,
+    asset: `/images/pdf/web/${id}.jpg`,
+    assetFormat: "jpg",
+    thumbnail: `/images/pdf/thumbs/${id}.webp`,
+    cardWindow: { x: 218, y: 394, width: 588, height: 810 },
+    footer: { placement: "inside" },
+    palette: { ...palette, accent: PATTERN_ORANGE },
+  };
+}
+
 export const pdfBackgrounds: readonly PdfBackground[] = [
   {
     // The original V2 artwork, unchanged — the default, so a download without
@@ -137,6 +158,12 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     footer: { placement: "inside" },
     palette: { page: "#e9e4f7", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#c99a3c", mist: "#4b5470" },
   },
+  patternDesign("ebru", "Ebru Marbling", { page: "#F6F0E4", ink: "#0E2E50", ornament: "#B8913A", mist: "#7A6440" }),
+  patternDesign("gece-gogu", "Night Sky", { page: "#1C1240", ink: "#F4EDE0", ornament: "#C9A55A", mist: "#C9B996" }),
+  patternDesign("suluboya", "Watercolor Blossom", { page: "#FFFDF9", ink: "#5A3A42", ornament: "#C99A8E", mist: "#9A7268" }),
+  patternDesign("eski-mektup", "Old Letter", { page: "#EBDDBE", ink: "#3A2A18", ornament: "#8B6A3E", mist: "#5A4228" }),
+  patternDesign("cini", "Iznik Tile", { page: "#FBF8F1", ink: "#1F4E9C", ornament: "#1F4E9C", mist: "#3E5A8A" }),
+  patternDesign("akdeniz", "Mediterranean", { page: "#F7F4EC", ink: "#0E4A63", ornament: "#2B8FA3", mist: "#3C7486" }),
 ];
 
 export const DEFAULT_PDF_BACKGROUND_ID = "classic";
