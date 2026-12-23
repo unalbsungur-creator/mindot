@@ -15,16 +15,22 @@ import {
 
 const publicFile = (pathname: string) => path.join(process.cwd(), "public", pathname);
 
-/** The five designer backgrounds added for V1, by catalog id → name and untouched master file. */
+/** The designer backgrounds beyond the default, by catalog id → name and untouched master file. */
 const NEW_DESIGNS: Record<string, { name: string; master: string }> = {
   neon: { name: "MINDOT Neon", master: "/images/pdf/mindot-neon.png" },
   "ivory-gold": { name: "Ivory Gold", master: "/images/pdf/mindot-ivory-gold.png" },
   "noir-silver": { name: "Noir Silver", master: "/images/pdf/mindot-noir-silver.png" },
   botanical: { name: "Botanical", master: "/images/pdf/mindot-botanical.png" },
   "soft-gradient": { name: "Soft Gradient", master: "/images/pdf/mindot-soft-gradient.png" },
+  ebru: { name: "Ebru Marbling", master: "/images/pdf/mindot-ebru.jpg" },
+  "gece-gogu": { name: "Night Sky", master: "/images/pdf/mindot-gece-gogu.jpg" },
+  suluboya: { name: "Watercolor Blossom", master: "/images/pdf/mindot-suluboya.jpg" },
+  "eski-mektup": { name: "Old Letter", master: "/images/pdf/mindot-eski-mektup.jpg" },
+  cini: { name: "Iznik Tile", master: "/images/pdf/mindot-cini.jpg" },
+  akdeniz: { name: "Mediterranean", master: "/images/pdf/mindot-akdeniz.jpg" },
 };
 
-test("the catalog lists the default design plus the five new ones, each id once", () => {
+test("the catalog lists the default design plus the other designs, each id once", () => {
   const ids = pdfBackgrounds.map((background) => background.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(new Set(ids), new Set([DEFAULT_PDF_BACKGROUND_ID, ...Object.keys(NEW_DESIGNS)]));
@@ -152,7 +158,7 @@ test("a design keeps the card readable — the window never shrinks a lone card 
   }
 });
 
-test("the six designs, by id and picker name, each with its own artwork", () => {
+test("the twelve designs, in picker order, by id and picker name, each with its own artwork", () => {
   assert.deepEqual(
     pdfBackgrounds.map((background) => [background.id, background.name]),
     [
@@ -162,9 +168,15 @@ test("the six designs, by id and picker name, each with its own artwork", () => 
       ["noir-silver", "Noir Silver"],
       ["botanical", "Botanical"],
       ["soft-gradient", "Soft Gradient"],
+      ["ebru", "Ebru Marbling"],
+      ["gece-gogu", "Night Sky"],
+      ["suluboya", "Watercolor Blossom"],
+      ["eski-mektup", "Old Letter"],
+      ["cini", "Iznik Tile"],
+      ["akdeniz", "Mediterranean"],
     ]
   );
-  assert.equal(new Set(pdfBackgrounds.map((background) => background.asset)).size, 6);
+  assert.equal(new Set(pdfBackgrounds.map((background) => background.asset)).size, 12);
   for (const background of pdfBackgrounds) assert.equal(getPdfBackground(background.id), background);
 });
 
