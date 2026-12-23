@@ -30,6 +30,8 @@ interface PersonalPdfAccessProps {
   onUnlocked: (projectId: string, balance: number) => void;
   onBalanceChange: (balance: number) => void;
   className?: string;
+  /** Lay the design picker out across the whole column (see PdfBackgroundPicker). */
+  widePicker?: boolean;
 }
 
 const unlockErrorMessage = (dictionary: Dictionary): Record<UnlockMemoryPdfError, string> => ({
@@ -64,6 +66,7 @@ export function PersonalPdfAccess({
   onUnlocked,
   onBalanceChange,
   className,
+  widePicker = false,
 }: PersonalPdfAccessProps) {
   const { dictionary } = useLocale();
   const t = dictionary.memory;
@@ -71,7 +74,7 @@ export function PersonalPdfAccess({
   const [error, setError] = useState<UnlockMemoryPdfError | null>(null);
   const [isPending, startTransition] = useTransition();
   const [backgroundId, setBackgroundId] = useState(DEFAULT_PDF_BACKGROUND_ID);
-  const picker = <PdfBackgroundPicker value={backgroundId} onChange={setBackgroundId} />;
+  const picker = <PdfBackgroundPicker value={backgroundId} onChange={setBackgroundId} wide={widePicker} />;
 
   const balanceLabel = t.pdfTokenBalance.replace("{count}", String(balance));
 
