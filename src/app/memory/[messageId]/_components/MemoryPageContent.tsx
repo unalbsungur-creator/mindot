@@ -263,7 +263,7 @@ function OutcomePanel({
 
 function PersonalPdfPanel({ project, pdfAccess }: { project: MemoryProject; pdfAccess: PdfAccessState }) {
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
+    <div className="flex w-full flex-col items-center gap-3 text-center">
       <PersonalPdfAccess
         projectId={project.id}
         unlocked={pdfAccess.unlockedIds.has(project.id)}
@@ -273,7 +273,8 @@ function PersonalPdfPanel({ project, pdfAccess }: { project: MemoryProject; pdfA
         sourceAvailable
         onUnlocked={pdfAccess.onUnlocked}
         onBalanceChange={pdfAccess.onBalanceChange}
-        className="items-center"
+        className="w-full items-center"
+        widePicker
       />
       <MemoryShareSection projectId={project.id} />
     </div>

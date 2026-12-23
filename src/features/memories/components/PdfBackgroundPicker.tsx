@@ -15,17 +15,25 @@ export function PdfBackgroundPicker({
   value,
   onChange,
   className,
+  wide = false,
 }: {
   value: string;
   onChange: (id: string) => void;
   className?: string;
+  /** Use the whole width of the column: 4 designs a row on tablets, 6 on desktop. For a page whose column is wide enough for that. */
+  wide?: boolean;
 }) {
   const { dictionary } = useLocale();
   const t = dictionary.memory;
   return (
-    <fieldset className={cn("flex w-full max-w-sm flex-col gap-2", className)}>
+    <fieldset className={cn("flex w-full min-w-0 flex-col gap-2", !wide && "max-w-sm", className)}>
       <legend className="text-sm font-medium text-navy">{t.pdfBackgroundHeading}</legend>
-      <div role="radiogroup" aria-label={t.pdfBackgroundHeading} className="grid grid-cols-3 gap-2">
+      {/* Equal rows: a name that wraps to two lines must not leave one row of tiles taller than the others. */}
+      <div
+        role="radiogroup"
+        aria-label={t.pdfBackgroundHeading}
+        className={cn("grid auto-rows-fr grid-cols-3 gap-2", wide && "sm:grid-cols-4 lg:grid-cols-6")}
+      >
         {pdfBackgrounds.map((background) => {
           const selected = background.id === value;
           return (
