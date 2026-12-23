@@ -397,7 +397,11 @@ export const noteTemplates: NoteTemplate[] = [
     // Clean rectangle confirmed by direct pixel inspection (row/column
     // "paper color" purity scan + visual debug-box verification) — clear of
     // the corner heart clusters, floral sprigs, and the top-right ribbon tag.
-    contentArea: { top: "30%", left: "18%", width: "64%", height: "42%" },
+    // The bottom-left cluster reaches x 20% from y 62% and x 29% from y 68%, and
+    // a small heart sits at x 17–20% y 31–35%: the box starts right of both and
+    // ends above the lower one, so neither the first letter nor the signature
+    // (bottom-left of the box) is drawn over artwork.
+    contentArea: { top: "32%", left: "23%", width: "61%", height: "35%" },
   },
   {
     id: "mothers-day-bloom",

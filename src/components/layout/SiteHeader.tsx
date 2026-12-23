@@ -196,40 +196,16 @@ export function SiteHeader() {
             // session.user.role === "admin" itself regardless of whether
             // this link is visible. See /api/session/summary.
             //
-            // A separate, tighter text chip below `sm:` — the same padded
-            // `Button` used at `sm:` and up doesn't fit a ~375-390px header
-            // alongside the notification bell/avatar/language switcher
-            // (EPIC 053 first tried an icon-only glyph here, but a real
-            // admin tester didn't recognize an unlabeled icon as the
-            // "Yönetim" entry point; this keeps the word itself legible at
-            // every width instead). Verified to add zero horizontal
-            // overflow at 375px and 390px against the current nav/right
-            // cluster; the full button returns at `sm:` and up.
-            <>
-              <Link
-                href="/admin"
-                aria-label={dictionary.nav.admin}
-                title={dictionary.nav.admin}
-                className="flex h-9 shrink-0 items-center rounded-full border border-white/15 px-1 text-[10px] font-semibold leading-none text-white/80 transition-colors hover:border-orange/50 hover:text-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange sm:hidden"
-              >
+            // Below `sm:` the link lives in the second row instead: next to
+            // the bell, avatar and language switcher it pushed a 375px header
+            // past the screen (17px in Turkish, 31px in German). The wrapper
+            // does the hiding because Button's own `inline-flex` would win
+            // over a `hidden` passed to it.
+            <span className="hidden sm:inline-flex">
+              <Button href="/admin" variant="outline" size="sm">
                 {dictionary.nav.admin}
-              </Link>
-              {/*
-               * EPIC 053: hides via a wrapper, not a `hidden` className
-               * passed straight to Button — Button's own `base` constant
-               * already bakes in an unconditional `inline-flex`, and a
-               * same-specificity, unprefixed `hidden` utility next to it
-               * loses the CSS source-order tie-break (a well-known
-               * Tailwind gotcha), so it silently never actually hid.
-               * Confirmed live before this fix: both the icon link and
-               * the full button rendered simultaneously at 390px.
-               */}
-              <span className="hidden sm:inline-flex">
-                <Button href="/admin" variant="outline" size="sm">
-                  {dictionary.nav.admin}
-                </Button>
-              </span>
-            </>
+              </Button>
+            </span>
           )}
           {/* EPIC 023: visible only once a signed-in session is known — same gate as the /me avatar link right after it. */}
           {user && <NotificationBell />}
@@ -262,6 +238,13 @@ export function SiteHeader() {
         <Button href="/tokens" variant="outline" size="sm">
           {dictionary.nav.buyTokens}
         </Button>
+        {user?.isAdmin && (
+          <span className="inline-flex sm:hidden">
+            <Button href="/admin" variant="outline" size="sm">
+              {dictionary.nav.admin}
+            </Button>
+          </span>
+        )}
       </div>
     </header>
   );
