@@ -239,7 +239,7 @@ export const de: Dictionary = {
     securityCheckError: "Bitte schließe die Sicherheitsprüfung ab und versuche es erneut.",
   },
   moderation: {
-    title: "Moderationswarteschlange",
+    title: "Moderations\u00ADwarteschlange",
     subtitle: "Eingereichte Gedanken prüfen, bevor sie der Wand beitreten.",
     pendingHeading: "Ausstehend",
     approvedHeading: "Veröffentlicht",
