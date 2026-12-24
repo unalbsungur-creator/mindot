@@ -159,8 +159,8 @@ function FooterText({
         <div style={{ width: 6 * S, height: 6 * S, borderRadius: 3 * S, backgroundColor: palette.ornament }} />
         <div style={rule} />
       </div>
-      {date && <div style={{ display: "flex", marginTop: 14 * S, fontSize: 7.5 * S, letterSpacing: 2.2 * S, color: palette.mist, opacity: 0.8 }}>{date}</div>}
-      {domain && <div style={{ display: "flex", marginTop: 12 * S, fontSize: 6.5 * S, letterSpacing: 2.6 * S, color: palette.mist, opacity: 0.7 }}>{domain}</div>}
+      {date && <div style={{ display: "flex", marginTop: 14 * S, fontSize: 7.5 * S, letterSpacing: 2.2 * S, color: palette.footerText ?? palette.mist, opacity: palette.footerText ? 1 : 0.8 }}>{date}</div>}
+      {domain && <div style={{ display: "flex", marginTop: 12 * S, fontSize: 6.5 * S, letterSpacing: 2.6 * S, color: palette.footerText ?? palette.mist, opacity: palette.footerText ? 1 : 0.7 }}>{domain}</div>}
     </div>
   );
 }

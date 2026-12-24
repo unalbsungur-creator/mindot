@@ -214,10 +214,10 @@ function FooterText({
         <Rect x={84} y={2.7} width={66} height={0.6} fill={palette.mist} fillOpacity={0.35} />
       </Svg>
       {date && (
-        <Text style={{ marginTop: 14, fontFamily: PDF_FONT_FAMILY, fontSize: 7.5, letterSpacing: 2.2, color: palette.mist, opacity: 0.8 }}>{date}</Text>
+        <Text style={{ marginTop: 14, fontFamily: PDF_FONT_FAMILY, fontSize: 7.5, letterSpacing: 2.2, color: palette.footerText ?? palette.mist, opacity: palette.footerText ? 1 : 0.8 }}>{date}</Text>
       )}
       {domain && (
-        <Text style={{ marginTop: 12, fontFamily: PDF_FONT_FAMILY, fontSize: 6.5, letterSpacing: 2.6, color: palette.mist, opacity: 0.7 }}>{domain}</Text>
+        <Text style={{ marginTop: 12, fontFamily: PDF_FONT_FAMILY, fontSize: 6.5, letterSpacing: 2.6, color: palette.footerText ?? palette.mist, opacity: palette.footerText ? 1 : 0.7 }}>{domain}</Text>
       )}
     </View>
   );
