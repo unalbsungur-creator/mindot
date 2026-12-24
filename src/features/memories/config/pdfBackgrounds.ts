@@ -25,6 +25,11 @@ export interface PdfBackgroundPalette {
   ornament: string;
   /** Date, hairline rules and domain. */
   mist: string;
+  /**
+   * Date and domain in this color at full strength, where the usual softened
+   * `mist` is too faint to read. The hairlines keep `mist`.
+   */
+  footerText?: string;
 }
 
 export interface PdfBackgroundRect {
@@ -159,7 +164,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     palette: { page: "#e9e4f7", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#c99a3c", mist: "#4b5470" },
   },
   patternDesign("ebru", "Ebru Marbling", { page: "#F6F0E4", ink: "#0E2E50", ornament: "#B8913A", mist: "#7A6440" }),
-  patternDesign("gece-gogu", "Night Sky", { page: "#1C1240", ink: "#F4EDE0", ornament: "#C9A55A", mist: "#C9B996" }),
+  patternDesign("gece-gogu", "Night Sky", { page: "#1C1240", ink: "#F4EDE0", ornament: "#C9A55A", mist: "#C9B996", footerText: "#E6DCC6" }),
   patternDesign("suluboya", "Watercolor Blossom", { page: "#FFFDF9", ink: "#5A3A42", ornament: "#C99A8E", mist: "#9A7268" }),
   patternDesign("eski-mektup", "Old Letter", { page: "#EBDDBE", ink: "#3A2A18", ornament: "#8B6A3E", mist: "#5A4228" }),
   patternDesign("cini", "Iznik Tile", { page: "#FBF8F1", ink: "#1F4E9C", ornament: "#1F4E9C", mist: "#3E5A8A" }),
