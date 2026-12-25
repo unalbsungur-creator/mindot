@@ -107,7 +107,13 @@ async function scenario({ browser, device, touch, slug }, { base, secret, sql, u
   const dialog = page.locator("dialog[open]");
   const exists = async (key) => (await sql`select 1 from messages where id = ${`${userId}-${key}`} and content <> ''`).length === 1;
   const shots = process.env.E2E_SHOTS;
-  const shot = async (step) => shots && (await page.screenshot({ path: `${shots}/${slug}-${step}.png` }));
+  const taken = new Set();
+  // The first time only: a later pass over the same step must not replace it.
+  const shot = async (step) => {
+    if (!shots || taken.has(step)) return;
+    taken.add(step);
+    await page.screenshot({ path: `${shots}/${slug}-${step}.png` });
+  };
   const chooseDelete = async (key) => {
     await act(card(key).locator("summary"));
     if (key === "pending") await shot("1-menu");
