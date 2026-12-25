@@ -196,6 +196,13 @@ describe("account deletion on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TES
     await sql`insert into mobile_sessions (id, user_id, refresh_token_hash, platform, expires_at)
       values (${othersSession}, ${other}, ${uid("h")}, 'ios', ${expires})`;
 
+    // The 90-day trail of a card the target deleted (removed with the account), and
+    // another person's (kept) — deleted_card_traces.user_id.
+    for (const writer of [target, other]) {
+      const emptied = await createMessage(third, "archived");
+      await sql`insert into deleted_card_traces (message_id, user_id, status_before, reported) values (${emptied}, ${writer}, 'rejected', false)`;
+    }
+
     return {
       target, other, third, othersMessage, published, unpublished, rejectedReported, pendingNotified, othersLike,
       filedReport, reviewedReport, othersNotification, draftProject, orderedProject, orderId, unlockedProject,
@@ -209,7 +216,7 @@ describe("account deletion on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TES
     const { target } = await seedAccount();
     const missing = Object.entries(await referencesTo(target)).filter(([, n]) => n === 0).map(([fk]) => fk);
     assert.deepEqual(missing, [], "extend seedAccount for a new foreign key to users.id (and check deleteAccount handles it)");
-    assert.equal((await userForeignKeys()).length, 24);
+    assert.equal((await userForeignKeys()).length, 25);
   });
 
   it("deletes or re-points every reference, removing the account and leaving other people's rows alone", async () => {
