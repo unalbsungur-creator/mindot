@@ -122,39 +122,29 @@ describe("new memory projects", () => {
   });
 });
 
-describe("memory wizard", () => {
+describe("memory page", () => {
   const render = () =>
     renderToStaticMarkup(
       <LocaleProvider>
-        <MemoryPageContent
-          messageId={message.id}
-          message={message}
-          isSignedIn
-          existingProjects={[]}
-          tokenBalance={0}
-          purchaseLinks={{ shoppierProductUrl: null, dilekkutumUrl: null }}
-        />
+        <MemoryPageContent messageId={message.id} message={message} isSignedIn existingProjects={[]} purchaseLinks={{ shoppierProductUrl: null, dilekkutumUrl: null }} />
       </LocaleProvider>
     );
 
-  it("opens on the preview step, without the capture choice", () => {
+  it("offers the one create button, with no save step or capture choice", () => {
     const html = render();
-    assert.ok(html.includes(escapeHtml(dictionary.memory.step4Heading)), "preview heading");
-    assert.ok(html.includes(escapeHtml(dictionary.memory.createButton)), "create button");
+    assert.ok(html.includes(`>${escapeHtml(dictionary.memory.createPdfImageButton)}</button>`), "create button");
     assert.ok(!html.includes(escapeHtml(dictionary.memory.captureSurrounding)), "no 'note + surrounding wall' card");
     assert.ok(!html.includes(escapeHtml(dictionary.memory.step2Heading)), "no capture step heading");
-    assert.ok(!html.includes('role="radio"'), "no option cards");
   });
 
-  it("has no back button when there is no project list to return to", () => {
-    assert.ok(!render().includes(`>${escapeHtml(dictionary.memory.backButton)}<`));
+  it("creates nothing just by being shown", () => {
+    render();
+    assert.deepEqual(calls.created, []);
   });
 
-  it("creates its project with the note_only capture", () => {
-    // The click itself needs a DOM, which this suite doesn't have; the call site is checked instead.
-    const source = readFileSync("src/app/memory/[messageId]/_components/MemoryPageContent.tsx", "utf8");
+  it("the automatic project is stored with the note_only capture", () => {
+    const source = readFileSync("src/features/memories/repository.ts", "utf8");
     assert.match(source, /captureMode: NEW_MEMORY_PROJECT_CAPTURE_MODE,/);
-    assert.doesNotMatch(source, /note_with_surrounding/);
   });
 });
 

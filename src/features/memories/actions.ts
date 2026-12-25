@@ -85,6 +85,33 @@ export async function createMemoryProject(input: CreateMemoryProjectInput): Prom
   return { ok: true, data: project };
 }
 
+export interface OpenCardPdfResult {
+  ok: boolean;
+  error?: "auth-required" | "message-not-eligible";
+  data?: { projectId: string; unlocked: boolean; balance: number };
+}
+
+/**
+ * "Create PDF / Image" on a card: quietly makes (or reuses) the card's
+ * personal-PDF project and reports where its unlock stands. Free — nothing
+ * here spends a Token; paying stays in `unlockMemoryPdf`. Only a currently
+ * public card can be opened, the same rule `createMemoryProject` and the
+ * renderers apply.
+ */
+export async function openCardPdf(messageId: string): Promise<OpenCardPdfResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: "auth-required" };
+  const userId = session.user.id;
+
+  const message = typeof messageId === "string" ? await getPublicMessageById(messageId) : null;
+  if (!message) return { ok: false, error: "message-not-eligible" };
+
+  const project = await memoryRepository.findOrCreatePersonalPdf(userId, message.id);
+  const unlock = await memoryPdfUnlockRepository.getByProjectId(project.id);
+  const balance = await tokenRepository.getBalance(userId);
+  return { ok: true, data: { projectId: project.id, unlocked: unlock?.userId === userId, balance } };
+}
+
 async function requireProjectOwner(memoryProjectId: string) {
   const session = await auth();
   if (!session?.user?.id) return { error: "auth-required" as const };

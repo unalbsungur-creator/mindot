@@ -1,6 +1,7 @@
 import { auth } from "@/features/auth/auth";
 import { blockRepository } from "@/features/blocks/repository";
-import { memoryRepository, physicalOrderRepository } from "@/features/memories/repository";
+import { getDilekkutumUrl } from "@/features/memories/config/dilekkutum";
+import { physicalOrderRepository } from "@/features/memories/repository";
 import { messageRepository } from "@/features/messages/repository";
 import { wallVisibilityState } from "@/features/profile/lib/wallConsent";
 import { getPersonalWallByUserId } from "@/features/profile/repository";
@@ -17,11 +18,12 @@ export default async function MePage() {
   }
 
   const userId = session.user.id;
-  const [publicId, wallNotes, memoryProjects, physicalOrders] = await Promise.all([
+  // The physical-order count only exists while that flow is on sale.
+  const physicalAvailable = getDilekkutumUrl() !== null;
+  const [publicId, wallNotes, physicalOrders] = await Promise.all([
     userRepository.ensurePublicId(userId),
     getPersonalWallByUserId(userId),
-    memoryRepository.listByCreator(userId),
-    physicalOrderRepository.listByCreator(userId),
+    physicalAvailable ? physicalOrderRepository.listByCreator(userId) : Promise.resolve([]),
   ]);
 
   // Sequential, not folded into the Promise.all above: two more
@@ -43,9 +45,7 @@ export default async function MePage() {
         publicId,
         wallNotes,
         thoughtsCount: wallNotes.length,
-        memoriesCount: memoryProjects.length,
-        digitalCount: memoryProjects.filter((project) => project.outputType === "digital_frame").length,
-        physicalCount: physicalOrders.length,
+        physicalCount: physicalAvailable ? physicalOrders.length : null,
         wallState: user ? wallVisibilityState(user) : "off",
         publicWallDescription: user?.publicWallDescription ?? null,
         // The user's own address, for the account-deletion confirmation

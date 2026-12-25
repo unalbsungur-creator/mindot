@@ -23,9 +23,8 @@ interface MeData {
   publicId: string;
   wallNotes: PersonalWallNote[];
   thoughtsCount: number;
-  memoriesCount: number;
-  digitalCount: number;
-  physicalCount: number;
+  /** Null while physical orders aren't offered — the counter is then left out. */
+  physicalCount: number | null;
   /** "consent-required": turned on before (or under an older) consent — closed to visitors until accepted. */
   wallState: WallVisibilityState;
   publicWallDescription: string | null;
@@ -65,9 +64,7 @@ export function MePageContent({ isSignedIn, data }: MePageContentProps) {
   const publicPath = `/u/${data.publicId}`;
   const stats = [
     `${data.thoughtsCount} ${dictionary.profile.thoughtsLabel}`,
-    `${data.memoriesCount} ${dictionary.profile.memoriesLabel}`,
-    `${data.digitalCount} ${dictionary.profile.digitalLabel}`,
-    `${data.physicalCount} ${dictionary.profile.physicalLabel}`,
+    ...(data.physicalCount === null ? [] : [`${data.physicalCount} ${dictionary.profile.physicalLabel}`]),
   ];
   const activitySummary = [
     { count: data.totalWrittenCount, label: dictionary.profile.totalWrittenLabel },
@@ -97,11 +94,8 @@ export function MePageContent({ isSignedIn, data }: MePageContentProps) {
       </div>
 
       <nav aria-label={dictionary.profile.pageTitle} className="flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-ink-soft">
-        <Link href="/me/archive" className="hover:text-navy">
-          {dictionary.profile.archiveLinkLabel}
-        </Link>
-        <Link href="/me/memories" className="hover:text-navy">
-          {dictionary.profile.memoriesLinkLabel}
+        <Link href="/me/cards" className="hover:text-navy">
+          {dictionary.profile.myCardsLinkLabel}
         </Link>
         <SignOutButton redirectTo="/" />
       </nav>

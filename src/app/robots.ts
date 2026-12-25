@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     return {
         rules: {
             userAgent: "*",
-            allow: ["/", "/about", "/board", "/u/", "/privacy", "/terms", "/community-guidelines"],
+            allow: ["/", "/about", "/how-it-works", "/board", "/u/", "/privacy", "/terms", "/community-guidelines"],
             // "/me" (no trailing slash) is deliberate, not an inconsistency:
             // robots.txt disallow rules are literal-string prefix matches, so
             // "/me" already covers "/me", "/me/", "/me/archive", and

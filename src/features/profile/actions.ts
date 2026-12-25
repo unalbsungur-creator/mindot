@@ -75,7 +75,7 @@ export async function setMessageWallVisibility(messageId: string, show: boolean)
   const updated = await messageRepository.setShowOnPersonalWall(messageId, session.user.id, show);
   if (!updated) return { ok: false, error: "forbidden" };
 
-  revalidatePath("/me/archive");
+  revalidatePath("/me/cards");
   revalidatePath("/me");
   return { ok: true };
 }
@@ -116,6 +116,6 @@ export async function submitMessageRevision(
   const queued = result.queued !== false;
   // MN-01: an edit request joined the review queue — alert the admins after the response (never affects this result).
   if (queued) scheduleModerationAlert();
-  revalidatePath("/me/archive");
+  revalidatePath("/me/cards");
   return { ok: true, data: { queued } };
 }

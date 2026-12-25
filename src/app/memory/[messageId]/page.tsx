@@ -9,11 +9,9 @@ import { matchBrowserLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/translations";
 import {
   digitalAccessCodeRepository,
-  memoryPdfUnlockRepository,
   memoryRepository,
   physicalOrderRepository,
 } from "@/features/memories/repository";
-import { tokenRepository } from "@/features/tokens/repository";
 import { MemoryPageContent, type ExistingProjectView } from "./_components/MemoryPageContent";
 
 // Depends on runtime DB state and per-user session — never prerendered.
@@ -52,16 +50,18 @@ export default async function MemoryPage({ params }: PageProps<"/memory/[message
   const [session, message] = await Promise.all([auth(), getPublicMessageById(messageId)]);
   // User blocking: a direct link to a note by someone the viewer blocked
   // shows a notice instead — the note (and any keepsake flow for it) is
-  // never rendered. Existing projects stay reachable from /me/memories.
+  // never rendered. Existing projects stay reachable from /me/cards.
   if (session?.user?.id && message && (await isMessageAuthorBlockedBy(messageId, session.user.id))) {
     return <BlockedNoteNotice />;
   }
 
   let existingProjects: ExistingProjectView[] = [];
-  let tokenBalance = 0;
   if (session?.user?.id) {
-    tokenBalance = await tokenRepository.getBalance(session.user.id);
-    const mine = (await memoryRepository.listByCreator(session.user.id)).filter((p) => p.messageId === messageId);
+    // Digital frames and physical orders only: the personal PDF is opened by
+    // its own button, which finds (or makes) the project on click.
+    const mine = (await memoryRepository.listByCreator(session.user.id)).filter(
+      (p) => p.messageId === messageId && p.outputType !== "personal_pdf"
+    );
 
     // Access/order state is re-derived from the database on every visit —
     // never trusted from client memory — so a user who redeemed a code
@@ -71,16 +71,10 @@ export default async function MemoryPage({ params }: PageProps<"/memory/[message
       mine.map(async (project) => {
         if (project.outputType === "digital_frame") {
           const redeemed = await digitalAccessCodeRepository.getRedeemedForProject(project.id);
-          return { project, accessGranted: redeemed !== null, physicalOrder: null, pdfUnlocked: false };
+          return { project, accessGranted: redeemed !== null, physicalOrder: null };
         }
-        if (project.outputType === "physical_gift") {
-          const order = await physicalOrderRepository.getByMemoryProjectId(project.id);
-          return { project, accessGranted: false, physicalOrder: order, pdfUnlocked: false };
-        }
-        // personal_pdf: any unlock source (token, legacy_grandfathered, …) opens the download.
-        const unlock = await memoryPdfUnlockRepository.getByProjectId(project.id);
-        // Same condition the download route enforces.
-        return { project, accessGranted: true, physicalOrder: null, pdfUnlocked: unlock?.userId === project.createdBy };
+        const order = await physicalOrderRepository.getByMemoryProjectId(project.id);
+        return { project, accessGranted: false, physicalOrder: order };
       })
     );
   }
@@ -91,7 +85,6 @@ export default async function MemoryPage({ params }: PageProps<"/memory/[message
       message={message}
       isSignedIn={!!session?.user?.id}
       existingProjects={existingProjects}
-      tokenBalance={tokenBalance}
       // Only the two public storefront links, read on the server per request.
       purchaseLinks={{ shoppierProductUrl: getShoppierProductUrl(), dilekkutumUrl: getDilekkutumUrl() }}
     />

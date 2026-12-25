@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { WriteThoughtForm } from "@/features/messages/components/WriteThoughtForm";
 import { useLocale } from "@/i18n/LocaleProvider";
@@ -28,6 +29,9 @@ export function WritePageContent({ sessionUser, isSuspended = false }: WritePage
         <p className="text-ink-soft">{dictionary.write.subtitle}</p>
         {/* MB-01: the invitation directly above the form. */}
         <p className="text-balance font-display text-lg text-orange-ink">{dictionary.write.invitation}</p>
+        <Link href="/how-it-works#write" className="text-xs font-medium text-orange-ink underline underline-offset-2 hover:text-navy">
+          {dictionary.nav.howItWorks}
+        </Link>
       </div>
       <div className="mx-auto max-w-3xl">
         <WriteThoughtForm sessionUser={sessionUser} isSuspended={isSuspended} />

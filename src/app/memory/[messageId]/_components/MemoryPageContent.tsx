@@ -6,15 +6,9 @@ import { SignInOptions } from "@/components/auth/SignInOptions";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import type { PublicMessageDetail } from "@/features/board/types";
-import {
-  createMemoryProject,
-  createPhysicalOrder,
-  redeemAccessCode,
-  type MemoryActionError,
-} from "@/features/memories/actions";
-import { PersonalPdfAccess } from "@/features/memories/components/PersonalPdfAccess";
-import { NEW_MEMORY_PROJECT_CAPTURE_MODE } from "@/features/memories/lib/outputPolicy";
-import type { MemoryOutputType, MemoryProject, PhysicalOrder } from "@/features/memories/types";
+import { redeemAccessCode, type MemoryActionError } from "@/features/memories/actions";
+import { CreateCardPdf } from "@/features/memories/components/CreateCardPdf";
+import type { MemoryProject, PhysicalOrder } from "@/features/memories/types";
 import { Note } from "@/features/notes/components/Note";
 import type { NoteData } from "@/features/notes/types";
 import { ShareCardPicker } from "@/features/sharing/components/ShareCardPicker";
@@ -27,17 +21,14 @@ export interface ExistingProjectView {
   /** Re-derived from the database on every page load — never trusted from client memory. */
   accessGranted: boolean;
   physicalOrder: PhysicalOrder | null;
-  /** personal_pdf only: whether a memory_pdf_unlocks row exists for it (any source). Re-derived per page load. */
-  pdfUnlocked: boolean;
 }
 
 interface MemoryPageContentProps {
   messageId: string;
   message: PublicMessageDetail | null;
   isSignedIn: boolean;
+  /** This user's digital-frame / physical-gift projects for the card. */
   existingProjects: ExistingProjectView[];
-  /** The signed-in user's token wallet balance, read server-side (0 when signed out). */
-  tokenBalance: number;
   /** Read by the server page — never env in this client component. */
   purchaseLinks: PurchaseLinks;
 }
@@ -47,16 +38,6 @@ export interface PurchaseLinks {
   shoppierProductUrl: string | null;
   dilekkutumUrl: string | null;
 }
-
-/** Page-wide PDF unlock state, so every personal_pdf panel shares one balance. */
-interface PdfAccessState {
-  balance: number;
-  unlockedIds: ReadonlySet<string>;
-  onUnlocked: (projectId: string, balance: number) => void;
-  onBalanceChange: (balance: number) => void;
-}
-
-type Step = "preview" | "result";
 
 const errorMessage = (dictionary: Dictionary): Record<MemoryActionError, string> => ({
   "auth-required": dictionary.write.signInRequired,
@@ -73,38 +54,8 @@ const errorMessage = (dictionary: Dictionary): Record<MemoryActionError, string>
   "invalid-code": dictionary.memory.redeemError,
 });
 
-export function MemoryPageContent({ messageId, message, isSignedIn, existingProjects, tokenBalance, purchaseLinks }: MemoryPageContentProps) {
+export function MemoryPageContent({ messageId, message, isSignedIn, existingProjects, purchaseLinks }: MemoryPageContentProps) {
   const { dictionary } = useLocale();
-
-  const [balance, setBalance] = useState(tokenBalance);
-  const [unlockedIds, setUnlockedIds] = useState<ReadonlySet<string>>(
-    () => new Set(existingProjects.filter((view) => view.pdfUnlocked).map((view) => view.project.id))
-  );
-  const pdfAccess: PdfAccessState = {
-    balance,
-    unlockedIds,
-    onUnlocked: (projectId, nextBalance) => {
-      setUnlockedIds((previous) => new Set(previous).add(projectId));
-      setBalance(nextBalance);
-    },
-    onBalanceChange: setBalance,
-  };
-
-  const [showWizard, setShowWizard] = useState(existingProjects.length === 0);
-  // The wizard starts at the preview: the capture step ("note only" vs
-  // "note + surrounding wall") is gone, every new project is note_only.
-  const [step, setStep] = useState<Step>("preview");
-  // No format-selection step anymore (see the "capture" step's Continue
-  // button) — the free wizard only ever produces a visually-shareable
-  // project, so nothing ever sets this beyond its initial value. Kept as
-  // `useState` (rather than a plain const) so `handleCreate`'s existing
-  // `outputType === "physical_gift"`/`"digital_frame"` checks keep
-  // comparing against the full `MemoryOutputType` union instead of a
-  // narrowed literal.
-  const [outputType] = useState<MemoryOutputType>("personal_pdf");
-  const [isPending, startTransition] = useTransition();
-  const [createError, setCreateError] = useState<MemoryActionError | null>(null);
-  const [newProject, setNewProject] = useState<ExistingProjectView | null>(null);
 
   if (!message) {
     return (
@@ -133,34 +84,6 @@ export function MemoryPageContent({ messageId, message, isSignedIn, existingProj
     language: message.language,
   };
 
-  function handleCreate() {
-    setCreateError(null);
-    startTransition(async () => {
-      const result = await createMemoryProject({
-        messageId,
-        captureMode: NEW_MEMORY_PROJECT_CAPTURE_MODE,
-        outputType,
-      });
-      if (!result.ok || !result.data) {
-        setCreateError(result.error ?? "not-found");
-        return;
-      }
-
-      let physicalOrder: PhysicalOrder | null = null;
-      // EPIC 053: never mint a real order number (or send anyone toward the
-      // real DilekKutum storefront) while the pre-launch commercial phase
-      // isn't active — same "unset env var means not live yet" fail-safe
-      // the Shoppier link already uses for the digital path below.
-      if (outputType === "physical_gift" && purchaseLinks.dilekkutumUrl) {
-        const orderResult = await createPhysicalOrder(result.data.id);
-        if (orderResult.ok && orderResult.data) physicalOrder = orderResult.data;
-      }
-
-      setNewProject({ project: result.data, accessGranted: outputType !== "digital_frame", physicalOrder, pdfUnlocked: false });
-      setStep("result");
-    });
-  }
-
   if (!isSignedIn) {
     return (
       <div className="flex min-h-page-panel items-center justify-center py-16">
@@ -175,109 +98,28 @@ export function MemoryPageContent({ messageId, message, isSignedIn, existingProj
   }
 
   return (
-    <PageContainer className="mx-auto flex max-w-3xl flex-col gap-8 py-16">
+    <PageContainer className="mx-auto flex max-w-3xl flex-col items-center gap-8 py-16">
       <h1 className="text-center font-display text-3xl font-medium text-navy sm:text-4xl">
         {dictionary.memory.pageTitle}
       </h1>
 
-      <div className="flex justify-center">
-        <Note note={previewNote} variant="static" />
-      </div>
+      <Note note={previewNote} variant="static" />
 
-      {existingProjects.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="font-display text-xl font-medium text-navy">{dictionary.memory.existingProjectsHeading}</h2>
-          {existingProjects.map((view) => (
-            <OutcomePanel key={view.project.id} view={view} pdfAccess={pdfAccess} purchaseLinks={purchaseLinks} />
-          ))}
-          {!showWizard && (
-            <Button variant="ghost" onClick={() => setShowWizard(true)}>
-              {dictionary.memory.startAnotherButton}
-            </Button>
+      <CreateCardPdf messageId={messageId} className="flex flex-col items-center" extra={(projectId) => <MemoryShareSection projectId={projectId} />} />
+
+      {existingProjects.map((view) => (
+        <section key={view.project.id} className="flex w-full flex-col items-center gap-4 rounded-lg border border-border bg-surface p-6">
+          {view.project.outputType === "digital_frame" && (
+            <DigitalAccessPanel project={view.project} initiallyGranted={view.accessGranted} shoppierProductUrl={purchaseLinks.shoppierProductUrl} />
           )}
+          {view.project.outputType === "physical_gift" && <PhysicalOrderPanel order={view.physicalOrder} dilekkutumUrl={purchaseLinks.dilekkutumUrl} />}
         </section>
-      )}
+      ))}
 
-      {showWizard && (
-        <>
-          {step === "preview" && (
-            <section className="flex flex-col items-center gap-4">
-              <h2 className="font-display text-xl font-medium text-navy">{dictionary.memory.step4Heading}</h2>
-              <p className="max-w-md text-center text-sm text-ink-soft">{dictionary.memory.previewDisclaimer}</p>
-              {createError && <p className="text-sm text-red-600">{errorMessage(dictionary)[createError]}</p>}
-              <div className="flex gap-2">
-                {/* The first step now — "back" only exists when there's a project list to return to. */}
-                {existingProjects.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setCreateError(null);
-                      setShowWizard(false);
-                    }}
-                  >
-                    {dictionary.memory.backButton}
-                  </Button>
-                )}
-                <Button onClick={handleCreate} disabled={isPending}>
-                  {isPending ? dictionary.memory.creating : dictionary.memory.createButton}
-                </Button>
-              </div>
-            </section>
-          )}
-
-          {step === "result" && newProject && (
-            <section className="rounded-lg border border-border bg-surface p-8">
-              <OutcomePanel view={newProject} pdfAccess={pdfAccess} purchaseLinks={purchaseLinks} />
-            </section>
-          )}
-        </>
-      )}
-    </PageContainer>
-  );
-}
-
-function OutcomePanel({
-  view,
-  pdfAccess,
-  purchaseLinks,
-}: {
-  view: ExistingProjectView;
-  pdfAccess: PdfAccessState;
-  purchaseLinks: PurchaseLinks;
-}) {
-  const { dictionary } = useLocale();
-  const { project } = view;
-  return (
-    <div className="flex flex-col items-center gap-4">
-      {project.outputType === "personal_pdf" && <PersonalPdfPanel project={project} pdfAccess={pdfAccess} />}
-      {project.outputType === "digital_frame" && (
-        <DigitalAccessPanel project={project} initiallyGranted={view.accessGranted} shoppierProductUrl={purchaseLinks.shoppierProductUrl} />
-      )}
-      {project.outputType === "physical_gift" && <PhysicalOrderPanel order={view.physicalOrder} dilekkutumUrl={purchaseLinks.dilekkutumUrl} />}
-      <Link href="/me/memories" className="text-sm font-medium text-ink-soft hover:text-navy">
-        {dictionary.profile.memoriesLinkLabel}
+      <Link href="/me/cards" className="text-sm font-medium text-ink-soft hover:text-navy">
+        {dictionary.profile.myCardsLinkLabel}
       </Link>
-    </div>
-  );
-}
-
-function PersonalPdfPanel({ project, pdfAccess }: { project: MemoryProject; pdfAccess: PdfAccessState }) {
-  return (
-    <div className="flex w-full flex-col items-center gap-3 text-center">
-      <PersonalPdfAccess
-        projectId={project.id}
-        unlocked={pdfAccess.unlockedIds.has(project.id)}
-        balance={pdfAccess.balance}
-        // Panels only render once the page's own getPublicMessageById
-        // returned the message (see the early "not eligible" return above).
-        sourceAvailable
-        onUnlocked={pdfAccess.onUnlocked}
-        onBalanceChange={pdfAccess.onBalanceChange}
-        className="w-full items-center"
-        widePicker
-      />
-      <MemoryShareSection projectId={project.id} />
-    </div>
+    </PageContainer>
   );
 }
 

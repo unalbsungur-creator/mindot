@@ -2,6 +2,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { digitalAccessCodes, memoryPdfUnlocks, memoryProjects, physicalOrders } from "@/lib/db/schema";
 import { generateAccessCode, generateOrderNumber, normalizeCode } from "./lib/identifiers";
+import { NEW_MEMORY_PROJECT_CAPTURE_MODE } from "./lib/outputPolicy";
+import { pickReusableProject } from "./lib/reuseProject";
 import type {
   DigitalAccessCode,
   MemoryPdfUnlock,
@@ -21,6 +23,13 @@ export interface MemoryRepository {
   create(input: NewMemoryProjectInput): Promise<MemoryProject>;
   getById(id: string): Promise<MemoryProject | null>;
   listByCreator(userId: string): Promise<MemoryProject[]>;
+  /**
+   * The card's personal-PDF project for this user, created (unframed,
+   * note_only) only when none can be reused — see lib/reuseProject.ts.
+   * Concurrent calls for the same user and card can't create two: they queue
+   * on a transaction-scoped advisory lock.
+   */
+  findOrCreatePersonalPdf(userId: string, messageId: string): Promise<MemoryProject>;
 }
 
 function toMemoryProject(row: typeof memoryProjects.$inferSelect): MemoryProject {
@@ -62,6 +71,38 @@ class DrizzleMemoryRepository implements MemoryRepository {
       .where(eq(memoryProjects.createdBy, userId))
       .orderBy(desc(memoryProjects.createdAt));
     return rows.map(toMemoryProject);
+  }
+
+  async findOrCreatePersonalPdf(userId: string, messageId: string): Promise<MemoryProject> {
+    const db = getDb();
+    return db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`card-pdf:${userId}:${messageId}`}, 0))`);
+      const rows = await tx
+        .select({ project: memoryProjects, unlockUserId: memoryPdfUnlocks.userId })
+        .from(memoryProjects)
+        .leftJoin(memoryPdfUnlocks, eq(memoryPdfUnlocks.memoryProjectId, memoryProjects.id))
+        .where(and(eq(memoryProjects.createdBy, userId), eq(memoryProjects.messageId, messageId)));
+      const unlocked = new Set(rows.filter((row) => row.unlockUserId === userId).map((row) => row.project.id));
+      const existing = pickReusableProject(rows.map((row) => toMemoryProject(row.project)), unlocked);
+      if (existing) return existing;
+
+      const now = new Date();
+      const [row] = await tx
+        .insert(memoryProjects)
+        .values({
+          id: crypto.randomUUID(),
+          messageId,
+          createdBy: userId,
+          captureMode: NEW_MEMORY_PROJECT_CAPTURE_MODE,
+          outputType: "personal_pdf",
+          frameTemplateId: null,
+          status: "draft",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      return toMemoryProject(row);
+    });
   }
 }
 

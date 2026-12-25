@@ -6,6 +6,15 @@ const nextConfig: NextConfig = {
   // hardening headers (incl. the CSP, enforced outside `next dev`) on every
   // route — values and rationale in src/lib/securityHeaders.ts.
   poweredByHeader: false,
+  // "Arşiv" and "Anılar" became one page (My Cards). Old bookmarks and the
+  // links stored on past notifications keep working; query strings carry over.
+  async redirects() {
+    return [
+      { source: "/me/archive", destination: "/me/cards", permanent: false },
+      { source: "/me/memories", destination: "/me/cards", permanent: false },
+      { source: "/nasil-kullanilir", destination: "/how-it-works", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders(process.env.NODE_ENV) }];
   },

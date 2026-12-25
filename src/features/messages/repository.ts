@@ -6,7 +6,7 @@ import { estimateNoteFootprint } from "@/features/notes/lib/footprint";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
 import { CONTENT_CONSENT_VERSION } from "./consent";
 import type { QuoteAttribution } from "./lib/quoteAttribution";
-import type { Message, NewMessageInput } from "./types";
+import type { Message, MessageStatus, NewMessageInput } from "./types";
 
 /** The ai_* fields of one pre-screen result (features/moderation ModerationResult). */
 export interface PrescreenRecord {
@@ -214,7 +214,7 @@ export interface MessageRepository {
    */
   listByAuthor(
     authorId: string,
-    options?: { range?: { from?: Date; to?: Date }; limit?: number; offset?: number; keyword?: string }
+    options?: { range?: { from?: Date; to?: Date }; limit?: number; offset?: number; keyword?: string; status?: MessageStatus }
   ): Promise<Message[]>;
   /**
    * One author's PUBLIC messages only — filtered in the query itself
@@ -240,7 +240,7 @@ export interface MessageRepository {
    * (and the pagination it drives) always matches what `listByAuthor`
    * actually returns for that same keyword.
    */
-  countByAuthorInRange(authorId: string, range?: { from?: Date; to?: Date }, keyword?: string): Promise<number>;
+  countByAuthorInRange(authorId: string, range?: { from?: Date; to?: Date }, keyword?: string, status?: MessageStatus): Promise<number>;
   /**
    * EPIC 024: total messages matching exactly `listPublicByAuthor`'s own
    * filter (author + approved + named + wall-visible + optional range) —
@@ -883,13 +883,14 @@ class DrizzleMessageRepository implements MessageRepository {
 
   async listByAuthor(
     authorId: string,
-    options?: { range?: { from?: Date; to?: Date }; limit?: number; offset?: number; keyword?: string }
+    options?: { range?: { from?: Date; to?: Date }; limit?: number; offset?: number; keyword?: string; status?: MessageStatus }
   ): Promise<Message[]> {
     const db = getDb();
     const conditions = [eq(messages.authorId, authorId)];
     if (options?.range?.from) conditions.push(gte(messages.createdAt, options.range.from));
     if (options?.range?.to) conditions.push(lte(messages.createdAt, options.range.to));
     if (options?.keyword) conditions.push(ilike(messages.content, `%${turkishSearchKeyword(options.keyword)}%`));
+    if (options?.status) conditions.push(eq(messages.status, options.status));
 
     const rows = await db
       .select()
@@ -945,12 +946,13 @@ class DrizzleMessageRepository implements MessageRepository {
     return rows.map(toMessage);
   }
 
-  async countByAuthorInRange(authorId: string, range?: { from?: Date; to?: Date }, keyword?: string): Promise<number> {
+  async countByAuthorInRange(authorId: string, range?: { from?: Date; to?: Date }, keyword?: string, status?: MessageStatus): Promise<number> {
     const db = getDb();
     const conditions = [eq(messages.authorId, authorId)];
     if (range?.from) conditions.push(gte(messages.createdAt, range.from));
     if (range?.to) conditions.push(lte(messages.createdAt, range.to));
     if (keyword) conditions.push(ilike(messages.content, `%${turkishSearchKeyword(keyword)}%`));
+    if (status) conditions.push(eq(messages.status, status));
 
     const [row] = await db
       .select({ count: sql<number>`count(*)::int` })

@@ -64,7 +64,25 @@ export type PublicWallResult =
   | { status: "blocked"; profile: PublicProfile }
   | { status: "ok"; profile: PublicProfile; description: string | null; notes: PersonalWallNote[]; total: number };
 
-export type ArchiveMessageState = "pending" | "published" | "not_published";
+/** "hidden": an admin took a published card off public view (status "archived"). */
+export type ArchiveMessageState = "pending" | "published" | "hidden" | "not_published";
+
+/** A keepsake bought or ordered for a card, shown with that card on "My Cards". */
+export interface CardKeepsake {
+  projectId: string;
+  outputType: "digital_frame" | "physical_gift";
+  /** digital_frame only: a redeemed access code opens its downloads. */
+  granted: boolean;
+  physicalOrder: { orderNumber: string; status: string } | null;
+}
+
+/** Someone else's card the user made a memory project for. */
+export interface SavedCard {
+  messageId: string;
+  /** Null when the card is no longer public — nothing can be generated then. */
+  note: Pick<ArchiveMessage, "content" | "templateId" | "fontFamily" | "textAlign" | "isQuote" | "quoteAuthor" | "language"> | null;
+  keepsakes: CardKeepsake[];
+}
 
 /**
  * One message in the owner's own private archive — every status, for
@@ -87,8 +105,8 @@ export interface ArchiveMessage {
   isAnonymous: boolean;
   createdAt: string;
   state: ArchiveMessageState;
-  /** Set when this same user already started a Memory Project for this message. */
-  memoryProjectId: string | null;
+  /** Digital-frame / physical-gift projects for this card (usually none). */
+  keepsakes: CardKeepsake[];
   /** EPIC 011: this message's own personal-wall curation flag — only meaningful (and only ever toggleable) when `state === "published"` and `isAnonymous === false`. */
   showOnPersonalWall: boolean;
   /** Board tile coordinates, for a "view on board" deep link — only present once published. */
@@ -115,34 +133,4 @@ export interface TimeRange {
 export interface ArchivePage {
   items: ArchiveMessage[];
   total: number;
-}
-
-export type DigitalStatus = "not_applicable" | "waiting" | "granted";
-
-/**
- * One row in the personal Memory Project library — composes
- * MemoryProject + its source message + its digital/physical fulfilment
- * state into one view-ready shape, so the page component stays a plain
- * renderer. See "Memory Project library" in CLAUDE.md.
- */
-export interface MemoryLibraryItem {
-  projectId: string;
-  /** null only for a deleted account's retained project (migration 0031). */
-  messageId: string | null;
-  noteContent: string | null;
-  noteTemplateId: string | null;
-  /** EPIC — Kart Yazı Tipi Seçenekleri: the writer's own text typeface — rendering metadata, same privacy tier as `noteTemplateId`. */
-  noteFontFamily: NoteTextFontFamily | null;
-  noteTextAlign: NoteTextAlign | null;
-  noteLanguage: string | null;
-  captureMode: "note_only" | "note_with_surrounding";
-  outputType: "personal_pdf" | "digital_frame" | "physical_gift";
-  frameName: string | null;
-  createdAt: string;
-  digitalStatus: DigitalStatus;
-  /** personal_pdf only: a memory_pdf_unlocks row exists for it (any source). Always false for other output types. */
-  pdfUnlocked: boolean;
-  /** The source message is still public (approved, fully placed) — the same check PDF generation enforces. */
-  sourceAvailable: boolean;
-  physicalOrder: { orderNumber: string; status: string } | null;
 }

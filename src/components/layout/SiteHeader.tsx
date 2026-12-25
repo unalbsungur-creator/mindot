@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { DotCtaButton } from "@/components/ui/DotCtaButton";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { cn } from "@/lib/cn";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { PageContainer } from "./PageContainer";
 
@@ -25,6 +26,9 @@ type HeaderUser = { name: string | null; image: string | null; isAdmin: boolean 
 function shouldShowHomeButton(pathname: string): boolean {
   return pathname !== "/";
 }
+
+const GUIDE_LINK_CLASS =
+  "items-center text-sm font-semibold text-white/85 transition-colors hover:text-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange min-[1440px]:min-h-11 min-[1440px]:text-lg";
 
 function HomeIcon({ className }: { className?: string }) {
   return (
@@ -174,6 +178,12 @@ export function SiteHeader() {
           >
             {dictionary.nav.about}
           </Link>
+          {/* Next to "About" only where the bar has room for it (measured with
+              the longest label, a signed-in admin and the two CTAs); narrower
+              screens get it in the second row. */}
+          <Link href="/how-it-works" className={cn("hidden whitespace-nowrap min-[1440px]:inline-flex", GUIDE_LINK_CLASS)}>
+            {dictionary.nav.howItWorks}
+          </Link>
         </nav>
 
         <div className="hidden flex-1 items-center justify-center gap-3 lg:flex">
@@ -233,11 +243,17 @@ export function SiteHeader() {
           of squeezing into the main bar next to nav + the right cluster.
           "Buy Tokens" joins it here (wrapping if needed), not the main bar,
           which is already measured tight at 375–390px. */}
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-white/10 py-2.5 pl-[max(1rem,var(--safe-left))] pr-[max(1rem,var(--safe-right))] lg:hidden">
-        <DotCtaButton href="/write">{dictionary.nav.writeThought}</DotCtaButton>
-        <Button href="/tokens" variant="outline" size="sm">
-          {dictionary.nav.buyTokens}
-        </Button>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-white/10 py-2.5 pl-[max(1rem,var(--safe-left))] pr-[max(1rem,var(--safe-right))] lg:py-1 min-[1440px]:hidden">
+        {/* From lg the two CTAs sit in the main bar; this row keeps only the guide link. */}
+        <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:hidden">
+          <DotCtaButton href="/write">{dictionary.nav.writeThought}</DotCtaButton>
+          <Button href="/tokens" variant="outline" size="sm">
+            {dictionary.nav.buyTokens}
+          </Button>
+        </span>
+        <Link href="/how-it-works" className={cn("inline-flex", GUIDE_LINK_CLASS)}>
+          {dictionary.nav.howItWorks}
+        </Link>
         {user?.isAdmin && (
           <span className="inline-flex sm:hidden">
             <Button href="/admin" variant="outline" size="sm">

@@ -56,7 +56,7 @@ export async function notifyMessageRejected(message: Message): Promise<void> {
     recipientUserId: message.authorId,
     type: "message_rejected",
     messageId: message.id,
-    targetUrl: "/me/archive",
+    targetUrl: "/me/cards",
   });
 }
 
