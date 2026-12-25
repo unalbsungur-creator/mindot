@@ -1,21 +1,42 @@
 import { messagePlacementPoint } from "@/features/board/lib/worldGeometry";
 import { blockRepository } from "@/features/blocks/repository";
 import { getPublicMessageById } from "@/features/board/repository";
-import { getFrameTemplate } from "@/features/memories/config/frameTemplates";
 import {
   digitalAccessCodeRepository,
-  memoryPdfUnlockRepository,
   memoryRepository,
   physicalOrderRepository,
 } from "@/features/memories/repository";
 import { messageRepository } from "@/features/messages/repository";
-import type { Message } from "@/features/messages/types";
+import type { Message, MessageStatus } from "@/features/messages/types";
+import type { MemoryProject } from "@/features/memories/types";
 import { userRepository } from "@/features/users/repository";
 import type { User } from "@/features/users/types";
 import { isPublicWallEligible } from "./lib/wallConsent";
-import type { ArchiveMessage, ArchivePage, MemoryLibraryItem, PersonalWallNote, PublicProfile, PublicWallResult, TimeRange } from "./types";
+import type {
+  ArchiveMessage,
+  ArchiveMessageState,
+  ArchivePage,
+  CardKeepsake,
+  PersonalWallNote,
+  PublicProfile,
+  PublicWallResult,
+  SavedCard,
+  TimeRange,
+} from "./types";
 
 const PERSONAL_WALL_LIMIT = 60;
+const STATE_BY_STATUS: Record<MessageStatus, ArchiveMessageState> = {
+  pending: "pending",
+  approved: "published",
+  archived: "hidden",
+  rejected: "not_published",
+};
+const STATUS_BY_STATE: Record<ArchiveMessageState, MessageStatus> = {
+  pending: "pending",
+  published: "approved",
+  hidden: "archived",
+  not_published: "rejected",
+};
 const ARCHIVE_LIMIT = 60;
 
 function toPersonalWallNote(message: Message): PersonalWallNote {
@@ -163,8 +184,10 @@ export async function getPrivateArchive(
   userId: string,
   range?: TimeRange,
   page?: { limit: number; offset: number },
-  keyword?: string
+  keyword?: string,
+  state?: ArchiveMessageState
 ): Promise<ArchivePage> {
+  const status = state ? STATUS_BY_STATE[state] : undefined;
   // Sequential, not Promise.all: independent single-row-set queries on one
   // user's own data — negligible latency difference either way, and
   // sequential avoids any risk of connection-pool contention on whatever
@@ -174,11 +197,10 @@ export async function getPrivateArchive(
     limit: page?.limit ?? ARCHIVE_LIMIT,
     offset: page?.offset ?? 0,
     keyword,
+    status,
   });
-  const total = await messageRepository.countByAuthorInRange(userId, range, keyword);
-  const memoryProjects = await memoryRepository.listByCreator(userId);
-
-  const memoryProjectIdByMessageId = new Map(memoryProjects.map((project) => [project.messageId, project.id]));
+  const total = await messageRepository.countByAuthorInRange(userId, range, keyword, status);
+  const keepsakes = await listKeepsakes(await memoryRepository.listByCreator(userId));
 
   const items: ArchiveMessage[] = messages.map((message) => ({
     id: message.id,
@@ -192,8 +214,8 @@ export async function getPrivateArchive(
     language: message.language,
     isAnonymous: message.isAnonymous,
     createdAt: message.createdAt,
-    state: message.status === "pending" ? "pending" : message.status === "approved" ? "published" : "not_published",
-    memoryProjectId: memoryProjectIdByMessageId.get(message.id) ?? null,
+    state: STATE_BY_STATUS[message.status],
+    keepsakes: keepsakes.get(message.id) ?? [],
     tile: message.tileX !== null && message.tileY !== null ? { x: message.tileX, y: message.tileY } : null,
     boardPoint: messagePlacementPoint(
       message.tileX !== null && message.tileY !== null ? { x: message.tileX, y: message.tileY } : null,
@@ -208,53 +230,58 @@ export async function getPrivateArchive(
 }
 
 /**
- * The owner's Memory Project library — combines EPIC 009 sections 6-8
- * (project list, digital access history, physical order history) into
- * one list, since they're fundamentally the same data (a MemoryProject),
- * just with per-outputType detail. Fetches detail per project in a plain
- * loop rather than a batched join: a user's own project count is small
- * (single/low-double digits in practice), so this is the same
- * intentionally-acceptable small-volume pattern `/memory/[messageId]`
- * already uses for `existingProjects` — see CLAUDE.md's "Performance
- * decisions" for EPIC 009.
+ * The user's digital-frame and physical-gift projects, grouped by card. A
+ * personal PDF needs no entry here: its button finds its own project on
+ * click (memories/actions.ts `openCardPdf`). Sequential per project, like the
+ * other small single-user reads above.
  */
-export async function getMemoryLibrary(userId: string): Promise<MemoryLibraryItem[]> {
-  const projects = await memoryRepository.listByCreator(userId);
-
-  const items: MemoryLibraryItem[] = [];
-  // Sequential across projects (and within each project) rather than
-  // Promise.all: a user's own project count is small in practice (see the
-  // doc comment above), and sequential avoids any risk of connection-pool
-  // contention — the same reasoning as getPrivateArchive above.
+async function listKeepsakes(projects: MemoryProject[]): Promise<Map<string, CardKeepsake[]>> {
+  const byMessageId = new Map<string, CardKeepsake[]>();
   for (const project of projects) {
-    const message = project.messageId ? await getPublicMessageById(project.messageId) : null;
-    const physicalOrder =
+    if (!project.messageId) continue;
+    const list = byMessageId.get(project.messageId) ?? [];
+    byMessageId.set(project.messageId, list);
+    if (project.outputType === "personal_pdf") continue;
+    const granted =
+      project.outputType === "digital_frame" && (await digitalAccessCodeRepository.hasRedeemedCodeForProject(project.id));
+    const order =
       project.outputType === "physical_gift" ? await physicalOrderRepository.getByMemoryProjectId(project.id) : null;
-    const digitalGranted =
-      project.outputType === "digital_frame" ? await digitalAccessCodeRepository.hasRedeemedCodeForProject(project.id) : null;
-    // Same condition the download route enforces for personal_pdf.
-    const pdfUnlock =
-      project.outputType === "personal_pdf" ? await memoryPdfUnlockRepository.getByProjectId(project.id) : null;
-
-    items.push({
+    list.push({
       projectId: project.id,
-      messageId: project.messageId,
-      noteContent: message?.content ?? null,
-      noteTemplateId: message?.templateId ?? null,
-      noteFontFamily: message?.fontFamily ?? null,
-      noteTextAlign: message?.textAlign ?? null,
-      noteLanguage: message?.language ?? null,
-      captureMode: project.captureMode,
       outputType: project.outputType,
-      frameName: project.frameTemplateId ? getFrameTemplate(project.frameTemplateId).name : null,
-      createdAt: project.createdAt,
-      digitalStatus: project.outputType !== "digital_frame" ? "not_applicable" : digitalGranted ? "granted" : "waiting",
-      pdfUnlocked: pdfUnlock?.userId === project.createdBy,
-      // Already fetched above via getPublicMessageById — no extra query.
-      sourceAvailable: message !== null,
-      physicalOrder: physicalOrder ? { orderNumber: physicalOrder.orderNumber, status: physicalOrder.status } : null,
+      granted,
+      physicalOrder: order ? { orderNumber: order.orderNumber, status: order.status } : null,
     });
   }
+  return byMessageId;
+}
 
-  return items;
+/**
+ * Cards other people wrote that this user made a memory project for — kept
+ * reachable (with anything already paid for) under the user's own cards.
+ */
+export async function getSavedCards(userId: string): Promise<SavedCard[]> {
+  const keepsakes = await listKeepsakes(await memoryRepository.listByCreator(userId));
+  const cards: SavedCard[] = [];
+  for (const [messageId, list] of keepsakes) {
+    const stored = await messageRepository.getById(messageId);
+    if (!stored || stored.authorId === userId) continue;
+    const message = await getPublicMessageById(messageId);
+    cards.push({
+      messageId,
+      note: message
+        ? {
+            content: message.content,
+            templateId: message.templateId,
+            fontFamily: message.fontFamily,
+            textAlign: message.textAlign ?? "auto",
+            isQuote: message.isQuote ?? false,
+            quoteAuthor: message.quoteAuthor ?? null,
+            language: message.language,
+          }
+        : null,
+      keepsakes: list,
+    });
+  }
+  return cards;
 }

@@ -2,11 +2,14 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { SignInOptions } from "@/components/auth/SignInOptions";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CreateCardPdf } from "@/features/memories/components/CreateCardPdf";
+import { PdfDownloadButton } from "@/features/memories/components/PdfDownloadButton";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { Note } from "@/features/notes/components/Note";
@@ -21,17 +24,20 @@ import {
 } from "@/features/messages/components/QuoteAttributionFields";
 import { ShowDateField } from "@/features/messages/components/ShowDateField";
 import { maxMessageLength } from "@/features/messages/lib/messageLength";
-import { setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
+import { deleteMyCard, setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
 import { ArchiveSearchFilter } from "@/features/profile/components/ArchiveSearchFilter";
 import { TimeRangeFilter } from "@/features/profile/components/TimeRangeFilter";
-import type { ArchiveMessage } from "@/features/profile/types";
+import { CARD_STATES } from "@/features/profile/lib/cardState";
+import type { ArchiveMessage, CardKeepsake, SavedCard } from "@/features/profile/types";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
 import { cn } from "@/lib/cn";
 
-interface ArchivePageContentProps {
+interface MyCardsContentProps {
   isSignedIn: boolean;
   messages: ArchiveMessage[];
+  /** Other people's cards the user saved — only passed on the unfiltered first page. */
+  savedCards: SavedCard[];
   page: number;
   totalPages: number;
 }
@@ -54,6 +60,7 @@ function stateLabel(dictionary: Dictionary, state: ArchiveMessage["state"]): str
   return {
     pending: dictionary.archive.statePending,
     published: dictionary.archive.statePublished,
+    hidden: dictionary.archive.stateHidden,
     not_published: dictionary.archive.stateNotPublished,
   }[state];
 }
@@ -63,12 +70,21 @@ function boardLinkFor(point: { x: number; y: number }): string {
   return `/board?x=${Math.round(point.x)}&y=${Math.round(point.y)}&z=1`;
 }
 
-export function ArchivePageContent({ isSignedIn, messages: initialMessages, page, totalPages }: ArchivePageContentProps) {
-  const { dictionary } = useLocale();
+export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCards, page, totalPages }: MyCardsContentProps) {
+  const { dictionary, locale } = useLocale();
   const searchParams = useSearchParams();
   const hasDateFilter = searchParams.has("from") || searchParams.has("to");
+  const router = useRouter();
+
+  function removeCard(id: string) {
+    setMessages((current) => current.filter((message) => message.id !== id));
+    // Counts and paging come from the server.
+    router.refresh();
+  }
+
   const hasSearch = (searchParams.get("q") ?? "").trim().length > 0;
-  const hasFilter = hasDateFilter || hasSearch;
+  const activeState = CARD_STATES.find((state) => state === searchParams.get("status"));
+  const hasFilter = hasDateFilter || hasSearch || activeState !== undefined;
   const [messages, setMessages] = useState(initialMessages);
   // `messages` is local state (not read straight from the prop) so
   // WallVisibilityToggle/EditMessageAction can apply an optimistic update
@@ -90,34 +106,56 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
       <div className="flex min-h-page-panel items-center justify-center py-16">
         <PageContainer className="mx-auto flex max-w-md flex-col items-center gap-6 text-center">
           <h1 className="font-display text-2xl font-medium text-navy">{dictionary.archive.pageTitle}</h1>
-          <SignInOptions redirectTo="/me/archive" />
+          <SignInOptions redirectTo="/me/cards" />
         </PageContainer>
       </div>
     );
   }
 
   return (
-    <PageContainer className="mx-auto flex max-w-2xl flex-col gap-8 py-16">
+    <PageContainer className="mx-auto flex max-w-5xl flex-col gap-8 py-16">
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="font-display text-2xl font-medium text-navy">{dictionary.archive.pageTitle}</h1>
         <p className="text-sm text-ink-soft">{dictionary.archive.subtitle}</p>
+        <Link href="/how-it-works#my-cards" className="text-xs font-medium text-orange-ink underline underline-offset-2 hover:text-navy">
+          {dictionary.nav.howItWorks}
+        </Link>
       </div>
 
-      <TimeRangeFilter />
-      <ArchiveSearchFilter />
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+        <nav aria-label={dictionary.archive.filterLabel} className="flex flex-wrap justify-center gap-2">
+          {[undefined, ...CARD_STATES].map((state) => (
+            <Link
+              key={state ?? "all"}
+              href={statusHref(searchParams, state)}
+              aria-current={state === activeState ? "page" : undefined}
+              className={cn(
+                "rounded-pill border px-4 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange",
+                state === activeState ? "border-navy bg-navy text-white" : "border-border bg-surface text-ink-soft hover:border-navy/40 hover:text-navy"
+              )}
+            >
+              {state ? stateLabel(dictionary, state) : dictionary.archive.filterAll}
+            </Link>
+          ))}
+        </nav>
+        <TimeRangeFilter />
+        <ArchiveSearchFilter />
+      </div>
 
       {messages.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <p className="text-sm text-ink-soft">
             {hasSearch
               ? dictionary.archive.emptyMessageSearch
-              : hasDateFilter
-                ? dictionary.archive.emptyMessage
-                : dictionary.archive.emptyMessageAllTime}
+              : activeState
+                ? dictionary.archive.emptyMessageState
+                : hasDateFilter
+                  ? dictionary.archive.emptyMessage
+                  : dictionary.archive.emptyMessageAllTime}
           </p>
           {hasFilter ? (
-            <Link href="/me/archive" className="text-sm font-medium text-ink-soft hover:text-navy">
-              {dictionary.archive.allTime}
+            <Link href="/me/cards" className="text-sm font-medium text-ink-soft hover:text-navy">
+              {dictionary.archive.showAllAction}
             </Link>
           ) : (
             <Link href="/write" className="text-sm font-medium text-ink-soft hover:text-navy">
@@ -126,15 +164,16 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
           )}
         </div>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {messages.map((message) => {
             const template = getNoteTemplate(message.templateId);
             const eligibleForWall = message.state === "published" && !message.isAnonymous;
             const hasPendingRevision = message.pendingContent !== null;
             const editEligible = message.state === "published" && !hasPendingRevision;
             return (
-              <li key={message.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center">
-                <div className="flex justify-center sm:shrink-0">
+              <li key={message.id} className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+                <CardMenu messageId={message.id} onDeleted={() => removeCard(message.id)} />
+                <div className="flex justify-center px-6">
                   <Note
                     variant="static"
                     note={{
@@ -154,14 +193,14 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                     }}
                   />
                 </div>
-                <div className="flex flex-1 flex-col gap-2">
+                <div className="flex flex-1 flex-col justify-end gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       className={cn(
                         "normal-case",
                         message.state === "published" && "border-navy/20 bg-navy/5 text-navy",
                         message.state === "pending" && "border-orange/30 bg-orange-tint/60 text-orange-ink",
-                        message.state === "not_published" && "border-border bg-canvas text-ink-soft"
+                        (message.state === "hidden" || message.state === "not_published") && "border-border bg-canvas text-ink-soft"
                       )}
                     >
                       {stateLabel(dictionary, message.state)}
@@ -174,33 +213,32 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                         {dictionary.archive.editPendingBadge}
                       </Badge>
                     )}
-                    <span className="text-xs text-ink-soft">{templateDisplayName(template, dictionary)}</span>
                   </div>
-                  {message.showDate && <span className="text-xs text-ink-soft">{new Date(message.createdAt).toLocaleDateString(undefined, { timeZone: CARD_DATE_TIME_ZONE })}</span>}
+                  <span className="text-xs text-ink-soft">
+                    {/* A fixed time zone and locale-independent server render: no hydration mismatch. */}
+                    {formatCardDate(message.createdAt, locale)} · {templateDisplayName(template, dictionary)}
+                  </span>
                   {!hasPendingRevision && message.revisionRejectionReason && (
                     <p className="text-xs text-ink-soft">{dictionary.archive.editRejectedNotice}</p>
                   )}
+                  {message.state === "published" ? (
+                    <CreateCardPdf messageId={message.id} />
+                  ) : (
+                    <p className="text-xs text-ink-soft">
+                      {message.state === "pending" ? dictionary.archive.pdfAfterPublishHint : dictionary.archive.pdfUnavailableHint}
+                    </p>
+                  )}
+                  <KeepsakeList keepsakes={message.keepsakes} messageId={message.id} sourceAvailable={message.state === "published"} />
                   <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
-                    {message.boardPoint && (
+                    {message.boardPoint && message.state === "published" && (
                       <Link href={boardLinkFor(message.boardPoint)} className="text-ink-soft hover:text-navy">
                         {dictionary.archive.viewOnBoardAction}
                       </Link>
                     )}
                     {message.state === "published" && (
-                      <>
-                        {message.memoryProjectId ? (
-                          <Link href={`/memory/${message.id}`} className="text-ink-soft hover:text-navy">
-                            {dictionary.archive.viewMemoryAction}
-                          </Link>
-                        ) : (
-                          <Link href={`/memory/${message.id}`} className="text-ink-soft hover:text-navy">
-                            {dictionary.memory.preserveAction}
-                          </Link>
-                        )}
-                        <Link href={`/share/${message.id}`} className="text-ink-soft hover:text-navy">
-                          {dictionary.share.shareAction}
-                        </Link>
-                      </>
+                      <Link href={`/share/${message.id}`} className="text-ink-soft hover:text-navy">
+                        {dictionary.share.shareAction}
+                      </Link>
                     )}
                     {eligibleForWall && (
                       <WallVisibilityToggle
@@ -227,9 +265,7 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
                         onSubmitted={(newContent) =>
                           setMessages((current) =>
                             current.map((m) =>
-                              m.id === message.id
-                                ? { ...m, pendingContent: newContent, revisionRejectionReason: null }
-                                : m
+                              m.id === message.id ? { ...m, pendingContent: newContent, revisionRejectionReason: null } : m
                             )
                           )
                         }
@@ -250,7 +286,7 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
       {totalPages > 1 && (
         <nav aria-label={dictionary.archive.pageTitle} className="flex items-center justify-between gap-4 pt-2 text-sm">
           {page > 1 ? (
-            <Link href={pageHref("/me/archive", searchParams, page - 1)} className="font-medium text-navy hover:text-orange">
+            <Link href={pageHref("/me/cards", searchParams, page - 1)} className="font-medium text-navy hover:text-orange">
               {dictionary.notifications.paginationPrev}
             </Link>
           ) : (
@@ -260,7 +296,7 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
             {dictionary.notifications.paginationLabel.replace("{page}", String(page)).replace("{total}", String(totalPages))}
           </span>
           {page < totalPages ? (
-            <Link href={pageHref("/me/archive", searchParams, page + 1)} className="font-medium text-navy hover:text-orange">
+            <Link href={pageHref("/me/cards", searchParams, page + 1)} className="font-medium text-navy hover:text-orange">
               {dictionary.notifications.paginationNext}
             </Link>
           ) : (
@@ -268,8 +304,189 @@ export function ArchivePageContent({ isSignedIn, messages: initialMessages, page
           )}
         </nav>
       )}
+
+      {savedCards.length > 0 && (
+        <section className="flex flex-col gap-4 border-t border-border pt-8">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <h2 className="font-display text-xl font-medium text-navy">{dictionary.archive.savedHeading}</h2>
+            <p className="text-sm text-ink-soft">{dictionary.archive.savedSubtitle}</p>
+          </div>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {savedCards.map((card) => (
+              <li key={card.messageId} className="flex min-w-0 flex-col justify-end gap-3 rounded-lg border border-border bg-surface p-4">
+                {card.note ? (
+                  <div className="flex justify-center">
+                    <Note
+                      variant="static"
+                      note={{
+                        ...card.note,
+                        id: card.messageId,
+                        authorName: "",
+                        authorImage: null,
+                        size: "sm",
+                        rotation: 0,
+                        position: { top: "0%", left: "0%" },
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-ink-soft">{dictionary.memory.notEligibleTitle}</p>
+                )}
+                {card.note && <CreateCardPdf messageId={card.messageId} />}
+                <KeepsakeList keepsakes={card.keepsakes} messageId={card.messageId} sourceAvailable={card.note !== null} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </PageContainer>
   );
+}
+
+/** The support address inside a sentence, as a mail link. */
+function SupportText({ text }: { text: string }) {
+  const address = "destek@mind-ot.com";
+  const [before, after = ""] = text.split(address);
+  return (
+    <>
+      {before}
+      <a href={`mailto:${address}`} className="font-medium underline">
+        {address}
+      </a>
+      {after}
+    </>
+  );
+}
+
+/** The card's "⋯" menu. "Delete" is only ever offered on the user's own cards. */
+function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () => void }) {
+  const { dictionary } = useLocale();
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [failure, setFailure] = useState<"order" | "other" | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function handleDelete() {
+    setFailure(null);
+    startTransition(async () => {
+      const result = await deleteMyCard(messageId).catch(() => ({ ok: false, error: undefined }));
+      setConfirming(false);
+      if (result.ok) onDeleted();
+      else setFailure(result.error === "order-in-progress" ? "order" : "other");
+    });
+  }
+
+  return (
+    <>
+      <details
+        ref={menuRef}
+        className="absolute right-2 top-2 z-10"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}
+      >
+        <summary
+          aria-label={dictionary.archive.cardMenuLabel}
+          className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-lg text-ink-soft hover:bg-canvas hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange [&::-webkit-details-marker]:hidden"
+        >
+          ⋯
+        </summary>
+        <div className="absolute right-0 top-10 min-w-32 rounded-md border border-border bg-surface p-1 shadow-card">
+          <button
+            type="button"
+            onClick={() => {
+              if (menuRef.current) menuRef.current.open = false;
+              setConfirming(true);
+            }}
+            className="w-full rounded px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-canvas"
+          >
+            {dictionary.archive.deleteAction}
+          </button>
+        </div>
+      </details>
+      {failure && (
+        <p role="alert" className="mr-9 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+          {failure === "order" ? <SupportText text={dictionary.archive.deleteOrderBlocked} /> : dictionary.archive.deleteError}
+        </p>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          open
+          title={dictionary.archive.deleteConfirmTitle}
+          body={dictionary.archive.deleteConfirmBody}
+          cancelLabel={dictionary.archive.deleteCancel}
+          confirmLabel={dictionary.archive.deleteConfirmAction}
+          confirmDisabled={isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={handleDelete}
+        />
+      )}
+    </>
+  );
+}
+
+/** Digital frames and physical orders already made for a card — only ever shown when there are some. */
+function KeepsakeList({ keepsakes, messageId, sourceAvailable }: { keepsakes: CardKeepsake[]; messageId: string; sourceAvailable: boolean }) {
+  const { dictionary } = useLocale();
+  if (keepsakes.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-2 border-t border-border pt-2 text-xs text-ink-soft">
+      {keepsakes.map((keepsake) => (
+        <li key={keepsake.projectId} className="flex flex-col items-start gap-1">
+          <span className="font-medium text-navy">
+            {keepsake.outputType === "digital_frame" ? dictionary.memory.outputDigitalFrame : dictionary.memory.outputPhysicalGift}
+          </span>
+          {keepsake.physicalOrder && (
+            <span>
+              <span className="font-mono">{keepsake.physicalOrder.orderNumber}</span> · {physicalStatusLabel(dictionary, keepsake.physicalOrder.status)}
+            </span>
+          )}
+          {keepsake.outputType === "digital_frame" &&
+            sourceAvailable &&
+            (keepsake.granted ? (
+              <span className="flex flex-wrap items-start gap-2">
+                <PdfDownloadButton projectId={keepsake.projectId} />
+                <PdfDownloadButton format="jpg" projectId={keepsake.projectId} />
+              </span>
+            ) : (
+              // The access code is entered on the card's own page.
+              <Link href={`/memory/${messageId}`} className="font-medium text-orange-ink hover:underline">
+                {dictionary.memory.redeemButton}
+              </Link>
+            ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function physicalStatusLabel(dictionary: Dictionary, status: string): string {
+  const labels: Record<string, string> = {
+    pending: dictionary.adminOrders.statusPending,
+    awaiting_dilekkutum_order: dictionary.adminOrders.statusAwaitingDilekkutum,
+    matched: dictionary.adminOrders.statusMatched,
+    in_production: dictionary.adminOrders.statusInProduction,
+    packaged: dictionary.adminOrders.statusPackaged,
+    shipped: dictionary.adminOrders.statusShipped,
+    completed: dictionary.adminOrders.statusCompleted,
+    cancelled: dictionary.adminOrders.statusCancelled,
+  };
+  return labels[status] ?? status;
+}
+
+/** Date in the card's one time zone, written the reader's way. */
+function formatCardDate(createdAt: string, locale: string): string {
+  return new Date(createdAt).toLocaleDateString(locale, { timeZone: CARD_DATE_TIME_ZONE });
+}
+
+/** Keeps search/date, restarts at page 1. */
+function statusHref(searchParams: URLSearchParams, state: ArchiveMessage["state"] | undefined): string {
+  const next = new URLSearchParams(searchParams);
+  next.delete("page");
+  if (state) next.set("status", state);
+  else next.delete("status");
+  const qs = next.toString();
+  return qs ? `/me/cards?${qs}` : "/me/cards";
 }
 
 function WallVisibilityToggle({

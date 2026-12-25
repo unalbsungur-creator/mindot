@@ -16,9 +16,9 @@ import { getAppUrl } from "@/lib/env";
 export default function sitemap(): MetadataRoute.Sitemap {
     if (isStaging()) return [];
     const origin = getAppUrl();
-    return ["/", "/about", "/board", "/privacy", "/terms", "/community-guidelines"].map((path) => ({
+    return ["/", "/about", "/how-it-works", "/board", "/privacy", "/terms", "/community-guidelines"].map((path) => ({
         url: new URL(path, origin).toString(),
         changeFrequency: path === "/board" ? "daily" : "monthly",
-        priority: path === "/" ? 1 : path === "/board" ? 0.9 : path === "/about" ? 0.6 : 0.4,
+        priority: path === "/" ? 1 : path === "/board" ? 0.9 : path === "/about" || path === "/how-it-works" ? 0.6 : 0.4,
     }));
 }

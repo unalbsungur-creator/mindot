@@ -1,6 +1,6 @@
 /**
- * The Shopier crediting commitment (B9, decided 2026-10-15) as pure rules:
- * Tokens are credited within 24 continuous hours (not business days) of the
+ * The Shopier crediting commitment (B9, decided 2026-10-15; 48 h since 2026-12-25) as pure rules:
+ * Tokens are credited within 48 continuous hours (not business days) of the
  * payment being confirmed on Shopier, and an admin reminder is due once 12
  * hours have passed with the order still uncredited.
  *
@@ -15,7 +15,7 @@
 const HOUR_MS = 60 * 60 * 1000;
 
 /** Hours from payment confirmation to the latest crediting time (continuous hours). */
-export const CREDIT_DEADLINE_HOURS = 24;
+export const CREDIT_DEADLINE_HOURS = 48;
 /** Hours from payment confirmation after which an uncredited order needs an admin reminder. */
 export const ADMIN_REMINDER_AFTER_HOURS = 12;
 
@@ -31,7 +31,7 @@ export interface PendingShopierOrder {
 
 const isValid = (d: Date | null): d is Date => d instanceof Date && !Number.isNaN(d.getTime());
 
-/** The latest crediting time: confirmation + 24 h (e.g. confirmed 15 Oct 23:00 → due 16 Oct 23:00). */
+/** The latest crediting time: confirmation + 48 h (e.g. confirmed 15 Oct 23:00 → due 17 Oct 23:00). */
 export function creditDeadline(paymentConfirmedAt: Date): Date {
   if (!isValid(paymentConfirmedAt)) throw new RangeError("paymentConfirmedAt must be a valid Date");
   return new Date(paymentConfirmedAt.getTime() + CREDIT_DEADLINE_HOURS * HOUR_MS);
@@ -43,7 +43,7 @@ export function shouldSendAdminReminder(order: PendingShopierOrder, now: Date): 
   return now.getTime() - order.paymentConfirmedAt.getTime() >= ADMIN_REMINDER_AFTER_HOURS * HOUR_MS;
 }
 
-/** True once the 24 h commitment has passed for a confirmed, still uncredited order (the deadline instant itself is still on time). */
+/** True once the 48 h commitment has passed for a confirmed, still uncredited order (the deadline instant itself is still on time). */
 export function isCreditOverdue(order: PendingShopierOrder, now: Date): boolean {
   if (!isValid(order.paymentConfirmedAt) || order.creditedAt !== null) return false;
   return now.getTime() > creditDeadline(order.paymentConfirmedAt).getTime();

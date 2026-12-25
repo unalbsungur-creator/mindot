@@ -1,4 +1,4 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { messageReports } from "@/lib/db/schema";
 import { messageRepository } from "@/features/messages/repository";
@@ -138,6 +138,20 @@ class DrizzleReportRepository implements ReportRepository {
 }
 
 export const reportRepository: ReportRepository = new DrizzleReportRepository();
+
+/**
+ * Reports closed because the author deleted the card: resolved with no
+ * reviewer (features/messages/deletion). Newest first; no text, no author.
+ */
+export async function listReportsClosedByDeletion(limit = 20): Promise<{ id: string; reason: MessageReport["reason"]; closedAt: string }[]> {
+  const rows = await getDb()
+    .select({ id: messageReports.id, reason: messageReports.reason, reviewedAt: messageReports.reviewedAt, createdAt: messageReports.createdAt })
+    .from(messageReports)
+    .where(and(eq(messageReports.status, "resolved"), isNull(messageReports.reviewedBy)))
+    .orderBy(desc(messageReports.reviewedAt))
+    .limit(limit);
+  return rows.map((row) => ({ id: row.id, reason: row.reason, closedAt: (row.reviewedAt ?? row.createdAt).toISOString() }));
+}
 
 /**
  * The admin queue's one read path — combines open reports with just enough

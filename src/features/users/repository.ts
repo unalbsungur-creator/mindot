@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, notExists, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import {
+  deletedCardTraces,
   appleSignInTokens,
   digitalAccessCodes,
   invitations,
@@ -563,6 +564,8 @@ class DrizzleUserRepository implements UserRepository {
           )
         );
 
+      // The 90-day trail of cards this account deleted goes with the account.
+      await tx.delete(deletedCardTraces).where(eq(deletedCardTraces.userId, userId));
       await tx.delete(notifications).where(eq(notifications.recipientUserId, userId));
       // Every client's row (web and iOS) — no per-client filter on purpose.
       await tx.delete(appleSignInTokens).where(eq(appleSignInTokens.userId, userId));

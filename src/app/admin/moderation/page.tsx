@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/features/auth/requireAdmin";
 import { messageRepository } from "@/features/messages/repository";
+import { listDeletedCardTraces } from "@/features/messages/traces";
 import { userRepository } from "@/features/users/repository";
 import { ModerationPageContent } from "./_components/ModerationPageContent";
 
@@ -45,8 +46,11 @@ export default async function ModerationPage() {
     moderators.map((moderator) => [moderator.id, moderator.name ?? moderator.email])
   );
 
+  const deletedTraces = authorized ? await listDeletedCardTraces() : [];
+
   return (
     <ModerationPageContent
+      deletedTraces={deletedTraces}
       authorized={authorized}
       pending={pending}
       approved={approved}

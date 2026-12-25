@@ -13,6 +13,7 @@ export interface Dictionary {
     login: string;
     /** Secondary CTA to /tokens — header and homepage hero. */
     buyTokens: string;
+    howItWorks: string;
   };
   hero: {
     /** MB-01: the fixed slogan — "AKLINDA KALMASIN." and its own translation per locale, never rephrased. */
@@ -270,6 +271,10 @@ export interface Dictionary {
     securityCheckError: string;
   };
   moderation: {
+    deletedByUserHeading: string;
+    deletedByUserNote: string;
+    deletedReportedLabel: string;
+    deletedModeratedLabel: string;
     title: string;
     subtitle: string;
     pendingHeading: string;
@@ -377,6 +382,8 @@ export interface Dictionary {
   };
   /** EPIC 012: the admin report queue at /admin/reports. */
   reportsAdmin: {
+    closedByDeletionHeading: string;
+    cardDeletedByUser: string;
     title: string;
     subtitle: string;
     emptyQueue: string;
@@ -403,6 +410,7 @@ export interface Dictionary {
   };
   /** EPIC 013: the admin user management surface at /admin/users. Reuses `moderation.status*` for message-count labels rather than translating pending/approved/rejected/archived a second time. */
   usersAdmin: {
+    deletedCardsLabel: string;
     title: string;
     subtitle: string;
     roleUser: string;
@@ -575,7 +583,6 @@ export interface Dictionary {
     footerReason: string;
   };
   memory: {
-    preserveAction: string;
     pageTitle: string;
     notEligibleTitle: string;
     notEligibleBody: string;
@@ -592,11 +599,7 @@ export interface Dictionary {
     outputPhysicalGift: string;
     outputPhysicalGiftHint: string;
     frameLabel: string;
-    step4Heading: string;
-    previewDisclaimer: string;
     continueButton: string;
-    backButton: string;
-    createButton: string;
     creating: string;
     createError: string;
     downloadReadyTitle: string;
@@ -629,8 +632,6 @@ export interface Dictionary {
     accessNotPurchased: string;
     accessCodeAvailable: string;
     accessGranted: string;
-    existingProjectsHeading: string;
-    startAnotherButton: string;
     /** Personal PDF Token unlock (1 PDF = 1 Token). `pdfTokenBalance` takes {count}. */
     pdfPriceNote: string;
     pdfTokenBalance: string;
@@ -667,6 +668,8 @@ export interface Dictionary {
      * `write.templateNames`.
      */
     frameNames: Record<string, string>;
+    createPdfImageButton: string;
+    closeButton: string;
   };
   adminAccessCodes: {
     title: string;
@@ -914,15 +917,11 @@ export interface Dictionary {
     pageTitle: string;
     subtitle: string;
     thoughtsLabel: string;
-    memoriesLabel: string;
-    digitalLabel: string;
     physicalLabel: string;
     wallHeading: string;
     publicWallLabel: string;
     copyLinkButton: string;
     copied: string;
-    archiveLinkLabel: string;
-    memoriesLinkLabel: string;
     wallEmptyMessage: string;
     totalWrittenLabel: string;
     wallVisibilityLabel: string;
@@ -946,8 +945,17 @@ export interface Dictionary {
     wallConsentRequiredNotice: string;
     wallConsentRequiredAction: string;
     wallConsentError: string;
+    myCardsLinkLabel: string;
   };
   archive: {
+    deleteOrderBlocked: string;
+    cardMenuLabel: string;
+    deleteAction: string;
+    deleteConfirmTitle: string;
+    deleteConfirmBody: string;
+    deleteCancel: string;
+    deleteConfirmAction: string;
+    deleteError: string;
     pageTitle: string;
     subtitle: string;
     allTime: string;
@@ -972,7 +980,6 @@ export interface Dictionary {
     statePublished: string;
     stateNotPublished: string;
     viewOnBoardAction: string;
-    viewMemoryAction: string;
     addToWallAction: string;
     removeFromWallAction: string;
     /** EPIC: Published Note Edit + Re-approval — a published note's own "Düzenle" flow, kept separate from `moderation`'s admin-facing revision vocabulary above even though they describe the same underlying state, since these are the *author's* words for it. */
@@ -990,6 +997,15 @@ export interface Dictionary {
     editErrorEmpty: string;
     editErrorTooLong: string;
     editErrorGeneric: string;
+    filterAll: string;
+    filterLabel: string;
+    stateHidden: string;
+    emptyMessageState: string;
+    showAllAction: string;
+    pdfAfterPublishHint: string;
+    pdfUnavailableHint: string;
+    savedHeading: string;
+    savedSubtitle: string;
   };
   publicWall: {
     notFoundTitle: string;
@@ -1023,15 +1039,17 @@ export interface Dictionary {
     /** Support line under the manual-crediting notice; `{email}` is rendered as a mailto link. */
     supportHint: string;
   };
-  memoryLibrary: {
-    pageTitle: string;
-    subtitle: string;
-    emptyMessage: string;
-    digitalNoProduct: string;
-    digitalWaiting: string;
-    digitalGranted: string;
-    physicalNoOrder: string;
-    viewProjectAction: string;
+  /** The /how-it-works page. Section ids are the same in every locale: they are the page's anchors. */
+  guide: {
+    aboutSentence: string;
+    aboutLinkLabel: string;
+    intro: string;
+    tocLabel: string;
+    packagesLabel: string;
+    privacyLinkLabel: string;
+    faqTitle: string;
+    sections: { id: string; title: string; paragraphs: string[]; steps: string[] }[];
+    faq: { question: string; answer: string }[];
   };
   onboarding: {
     reopenLabel: string;

@@ -159,14 +159,14 @@ export async function approveMessageRevision(id: string): Promise<ModerationResu
   revalidatePath("/admin/moderation");
   await invalidatePublicCaches(updated);
   revalidatePath("/board");
-  revalidatePath("/me/archive");
+  revalidatePath("/me/cards");
   return { ok: true, message: updated, moderatorName: admin.name ?? admin.email ?? undefined };
 }
 
 /**
  * The reject counterpart — `content` is never touched, only the
  * `pending*`/`revision*` bookkeeping. Reuses `notifyMessageRejected`
- * as-is (its "/me/archive" target is exactly where a rejected revision's
+ * as-is (its "/me/cards" target is exactly where a rejected revision's
  * status is visible too).
  */
 export async function rejectMessageRevision(id: string, reason?: string): Promise<ModerationResult> {
@@ -184,7 +184,7 @@ export async function rejectMessageRevision(id: string, reason?: string): Promis
 
   revalidatePath("/admin/moderation");
   await invalidatePublicCaches(updated);
-  revalidatePath("/me/archive");
+  revalidatePath("/me/cards");
   return { ok: true, message: updated, moderatorName: admin.name ?? admin.email ?? undefined };
 }
 

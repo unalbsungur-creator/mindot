@@ -357,7 +357,7 @@ ownership invariants below hold at the data layer, not just in the UI.
 - [ ] Select anonymous sharing (the default) — preview hides name/photo
 - [ ] Select named sharing — preview shows name/photo
 - [ ] Submit — confirm the pending-state success message, with a next action (write another / view archive), not a dead end
-- [ ] Confirm the new thought appears in `/me/archive` as "Pending review"
+- [ ] Confirm the new thought appears in `/me/cards` as "Pending review"
 
 **D. Moderation**
 
@@ -381,8 +381,8 @@ ownership invariants below hold at the data layer, not just in the UI.
 
 - [ ] `/me` loads (signed in) and shows your display name/avatar
 - [ ] Activity counts (thoughts written, published, pending review) reflect real data
-- [ ] `/me/archive` lists your own messages in every state (pending/published/not published)
-- [ ] `/me/memories` lists your own Memory Projects
+- [ ] `/me/cards` lists your own cards in every state (published/in review/hidden/not published), with the status filter; `/me/cards` and `/me/cards` redirect there
+- [ ] "Create PDF / Image" on a published card opens the design picker without a separate save step; pressing it again reuses the same project
 - [ ] The wall visibility toggle and description field in `/me` are present and clearly labeled
 
 **G. Personal wall**
@@ -392,7 +392,7 @@ ownership invariants below hold at the data layer, not just in the UI.
 - [ ] A wall with zero eligible notes shows a distinct "waiting for its first thought" empty state, not an error
 - [ ] A named approved note you haven't excluded appears on your wall
 - [ ] An anonymous note of yours never appears on your wall, regardless of wall visibility
-- [ ] "Remove from personal wall" in `/me/archive` removes a note from your wall without touching the board
+- [ ] "Remove from personal wall" in `/me/cards` removes a note from your wall without touching the board
 - [ ] "Add to personal wall" restores it
 - [ ] The public wall link in `/me` is copyable and correct
 - [ ] "Share my wall" is only offered while the wall is enabled and has content
@@ -405,7 +405,7 @@ ownership invariants below hold at the data layer, not just in the UI.
 - [ ] Create the project
 - [ ] For a digital frame project, select a frame template — every template renders
 - [ ] Download the PDF and confirm it opens
-- [ ] View the PDF inline (admin order detail's "View PDF," or `/me/memories`)
+- [ ] View the PDF inline (admin order detail's "View PDF," or `/me/cards`)
 - [ ] Turkish/German/French/Spanish diacritics render correctly in the PDF (already confirmed programmatically this EPIC — see the Final Report; re-confirm visually if content changes)
 
 **I. Digital product flow**
@@ -424,7 +424,7 @@ ownership invariants below hold at the data layer, not just in the UI.
 - [ ] The order-number-entry instructions for DilekKutum are visible and clear
 - [ ] The "choose your box and packaging" handoff link is present
 - [ ] As admin, find the order in `/admin/orders` by its number
-- [ ] Admin can update its status, and the change is reflected back to the buyer's `/me/memories`
+- [ ] Admin can update its status, and the change is reflected back to the buyer's `/me/cards`
 
 **K. Admin**
 
@@ -452,7 +452,7 @@ No real payment, ever: Tokens are credited by hand after a Shopier order is chec
 - [ ] The same order for another account, or for another package: "already used on <date> for <user>", nothing credited
 - [ ] A different buyer email without manual review: "emails don't match", nothing credited; tick manual review without a reason: "give a reason", nothing credited; with a reason: credited, and the ledger note says `email: manual review — …` without the buyer email
 - [ ] Invalid order number (`ab`, `12/34`), invalid email, unknown package: a clear error, nothing credited; double-clicking "Record" credits once
-- [ ] PDF panel (`/memory/[id]` or `/me/memories`, a locked personal PDF): with 0 Tokens a "Buy Tokens" link to `/tokens` under the explanation; with ≥ 1 Token the unlock button and no link; once unlocked, or for a source that's no longer public, no link
+- [ ] PDF panel (`/memory/[id]` or `/me/cards`, a locked personal PDF): with 0 Tokens a "Buy Tokens" link to `/tokens` under the explanation; with ≥ 1 Token the unlock button and no link; once unlocked, or for a source that's no longer public, no link
 - [ ] After the tests, the test account's balance equals the sum of its ledger entries in `/admin/tokens`
 
 **Resilience (any section)**

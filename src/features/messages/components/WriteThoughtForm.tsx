@@ -299,7 +299,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         <h2 className="font-display text-2xl font-medium text-navy">{dictionary.write.successTitle}</h2>
         <p className="text-ink-soft">{dictionary.write.successBody}</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Button href="/me/archive">{dictionary.write.viewMyThoughtsAction}</Button>
+          <Button href="/me/cards">{dictionary.write.viewMyThoughtsAction}</Button>
           <Button variant="ghost" onClick={() => setOutcome(null)}>
             {dictionary.write.writeAnotherButton}
           </Button>

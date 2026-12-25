@@ -39,6 +39,7 @@ export function SiteFooter() {
                 actions. Confirmed via a real rendered screenshot, not
                 assumed. */}
             <Link href="/about" className="text-ink-soft hover:text-navy">{dictionary.nav.about}</Link>
+            <Link href="/how-it-works" className="text-ink-soft hover:text-navy">{dictionary.nav.howItWorks}</Link>
             <OnboardingReopenButton className="text-ink-soft hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange focus-visible:rounded-sm" />
           </nav>
           {socialEntries.length > 0 && (

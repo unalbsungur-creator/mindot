@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { auth } from "@/features/auth/auth";
 import { getPublicMessageById, isMessageAuthorBlockedBy } from "@/features/board/repository";
 import { BlockedNoteNotice } from "@/features/blocks/components/BlockedNoteNotice";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function SharePage({ params }: PageProps<"/share/[messageId]">) {
   const { messageId } = await params;
   const [session, message] = await Promise.all([auth(), getPublicMessageById(messageId)]);
+  // Deleted, never published or taken down: the link is simply gone (404).
+  if (!message) notFound();
   // User blocking: a note by someone the viewer blocked isn't shown via a
   // direct link either (the public share-card image itself stays public).
   if (session?.user?.id && message && (await isMessageAuthorBlockedBy(messageId, session.user.id))) {

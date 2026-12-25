@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/features/auth/requireAdmin";
-import { getOpenReportQueue } from "@/features/reports/repository";
+import { getOpenReportQueue, listReportsClosedByDeletion } from "@/features/reports/repository";
 import { ReportsPageContent } from "./_components/ReportsPageContent";
 
 export default async function ReportsPage() {
@@ -13,5 +13,7 @@ export default async function ReportsPage() {
   // admin status independently regardless of what a client sends.
   const items = authorized ? await getOpenReportQueue() : [];
 
-  return <ReportsPageContent authorized={authorized} items={items} currentUserId={adminUser?.id ?? null} />;
+  const closedByDeletion = authorized ? await listReportsClosedByDeletion() : [];
+
+  return <ReportsPageContent authorized={authorized} closedByDeletion={closedByDeletion} items={items} currentUserId={adminUser?.id ?? null} />;
 }

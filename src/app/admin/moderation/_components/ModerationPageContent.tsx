@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { ModerationQueue } from "@/features/messages/components/ModerationQueue";
+import type { DeletedCardTrace } from "@/features/messages/traces";
 import type { Message } from "@/features/messages/types";
 import { useLocale } from "@/i18n/LocaleProvider";
 
@@ -15,6 +17,7 @@ interface ModerationPageContentProps {
   pendingRevisions: Message[];
   /** EPIC 014: moderatedBy user id -> display name (or email fallback), resolved server-side. */
   moderatorNameById: Record<string, string>;
+  deletedTraces: DeletedCardTrace[];
 }
 
 export function ModerationPageContent({
@@ -25,8 +28,9 @@ export function ModerationPageContent({
   rejected,
   pendingRevisions,
   moderatorNameById,
+  deletedTraces,
 }: ModerationPageContentProps) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
 
   if (!authorized) {
     return (
@@ -60,6 +64,36 @@ export function ModerationPageContent({
         pendingRevisions={pendingRevisions}
         moderatorNameById={moderatorNameById}
       />
+      {deletedTraces.length > 0 && (
+        <section className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 border-t border-border pt-6">
+          <h2 className="font-display text-lg font-medium text-navy">{dictionary.moderation.deletedByUserHeading}</h2>
+          <p className="text-xs text-ink-soft">{dictionary.moderation.deletedByUserNote}</p>
+          <ul className="flex flex-col gap-2 text-sm text-ink-soft">
+            {deletedTraces.map((trace) => (
+              <li key={trace.messageId} className="rounded-lg border border-border bg-surface p-3">
+                <span className="font-medium text-navy">
+                  {trace.reported ? dictionary.moderation.deletedReportedLabel : dictionary.moderation.deletedModeratedLabel}
+                </span>
+                {" · "}
+                {
+                  {
+                    pending: dictionary.moderation.statusPending,
+                    approved: dictionary.moderation.statusApproved,
+                    rejected: dictionary.moderation.statusRejected,
+                    archived: dictionary.moderation.statusArchived,
+                  }[trace.statusBefore]
+                }
+                {" · "}
+                {new Date(trace.deletedAt).toLocaleDateString(locale, { timeZone: "Europe/Istanbul" })}
+                {" · "}
+                <Link href={`/admin/users?highlight=${encodeURIComponent(trace.userId)}`} className="font-medium text-orange-ink hover:underline">
+                  {trace.userName ?? trace.userEmail}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </PageContainer>
   );
 }
