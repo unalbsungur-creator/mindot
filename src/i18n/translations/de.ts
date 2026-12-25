@@ -336,6 +336,8 @@ export const de: Dictionary = {
     errorGeneric: "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   },
   reportsAdmin: {
+    closedByDeletionHeading: "Vom Verfasser gelöschte Karten",
+    cardDeletedByUser: "Karte vom Nutzer gelöscht",
     title: "Meldungen",
     subtitle: "Von Nutzern gemeldete Gedanken.",
     emptyQueue: "Keine offenen Meldungen.",
@@ -873,6 +875,13 @@ export const de: Dictionary = {
     myCardsLinkLabel: "Meine Karten",
   },
   archive: {
+    cardMenuLabel: "Kartenmenü",
+    deleteAction: "Löschen",
+    deleteConfirmTitle: "Karte löschen",
+    deleteConfirmBody: "Möchtest du diese Karte wirklich löschen? Sie wird von der Wand, von deiner persönlichen Wand und aus ihrem Teilen-Link entfernt. Das kann nicht rückgängig gemacht werden. Für diese Karte ausgegebene Tokens werden nicht erstattet.",
+    deleteCancel: "Abbrechen",
+    deleteConfirmAction: "Karte löschen",
+    deleteError: "Die Karte konnte nicht gelöscht werden. Bitte versuche es erneut.",
     pageTitle: "Meine Karten",
     subtitle: "Alle Karten, die du geschrieben hast, die neueste zuerst.",
     allTime: "Gesamter Zeitraum",
@@ -946,10 +955,12 @@ export const de: Dictionary = {
       "Deine Bestellung und Zahlung werden geprüft.",
       "Die Tokens werden deinem MINDOT-Konto manuell gutgeschrieben.",
     ],
-    manualNotice: "Die Gutschrift erfolgt nicht automatisch: Deine Bestellung wird geprüft, und die Tokens werden spätestens 24 Stunden nach der Bestätigung der Zahlung bei Shopier gutgeschrieben.",
+    manualNotice: "Die Gutschrift erfolgt nicht automatisch: Deine Bestellung wird geprüft, und die Tokens werden spätestens 48 Stunden nach der Bestätigung der Zahlung bei Shopier gutgeschrieben.",
     supportHint: "Bei Fragen zu Bestellung, Zahlung oder Token-Gutschrift schreib uns mit deiner Bestellnummer an {email}.",
   },
   guide: {
+    aboutSentence: "Wie Mindot entstanden ist, kannst du auf der {link} nachlesen.",
+    aboutLinkLabel: "Über-uns-Seite",
     intro: "Vom Schreiben einer Karte bis zum Drucken ihres PDFs — alles in MINDOT, kurz erklärt.",
     tocLabel: "Inhalt",
     packagesLabel: "Aktuelle Token-Pakete",
@@ -1003,7 +1014,7 @@ export const de: Dictionary = {
         id: "wall",
         title: "Die Wand und Likes",
         paragraphs: [
-          "Auf der Seite „Wand“ kannst du ziehen, die Pfeiltasten oder WASD nutzen und zoomen. Du kannst nach Wörtern suchen und nach Datum und Sprache filtern.",
+          "Auf der Seite „Wand“ kannst du dich durch Ziehen mit der Maus oder mit den Pfeiltasten deiner Tastatur bewegen und hinein- und herauszoomen. Du kannst nach Wörtern suchen und nach Datum und Sprache filtern.",
           "Karten, die dir gefallen, kannst du liken; dafür musst du angemeldet sein. Mit „Teilen“ machst du aus einer Karte ein kostenloses Bild für Freunde.",
         ],
         steps: [],
@@ -1028,6 +1039,7 @@ export const de: Dictionary = {
         paragraphs: [
           "Die Seite „Meine Karten“ im Profil zeigt alle deine Karten mit ihrem Status. Jede veröffentlichte Karte hat die Schaltfläche „PDF / Bild erstellen“.",
           "Das PDF ist eine Seite im Format 8×12 Zoll (etwa 20×30 cm) für den Druck; nimm es, wenn du drucken willst. Das JPG ist dieselbe Seite als Bild (1728×2592 Pixel), praktischer fürs Handy und zum Teilen.",
+          "Unter Meine Karten kannst du eine Karte über „Löschen“ im Kartenmenü löschen. Das Löschen kann nicht rückgängig gemacht werden, und ein Token, mit dem du diese Karte freigeschaltet hast, wird nicht erstattet.",
         ],
         steps: [
           "Klick auf „PDF / Bild erstellen“.",
@@ -1042,7 +1054,7 @@ export const de: Dictionary = {
         paragraphs: [
           "Mit Tokens schaltest du PDF und Bild einer Karte frei. Schreiben, Erkunden und Liken brauchen keine Tokens.",
           "Wenn du zum ersten Mal von der Teilen-Seite einer veröffentlichten Karte über das Teilen-Menü deines Geräts teilst, bekommst du einmal pro Konto 2 Tokens.",
-          "Gekauft wird über Shopier, die Gutschrift läuft nicht automatisch: Deine Zahlung wird geprüft und die Tokens werden innerhalb von 24 Stunden von Hand gutgeschrieben.",
+          "Gekauft wird über Shopier, die Gutschrift läuft nicht automatisch: Deine Zahlung wird geprüft und die Tokens werden innerhalb von 48 Stunden von Hand gutgeschrieben.",
         ],
         steps: [
           "Wähle auf der Seite „Tokens kaufen“ ein Paket (du musst angemeldet sein).",
@@ -1080,7 +1092,7 @@ export const de: Dictionary = {
         title: "Konto löschen",
         paragraphs: [
           "Unten in deinem Profil kannst du unter „Konto löschen“ dein Konto dauerhaft löschen. Du gibst zur Bestätigung deine E-Mail-Adresse ein; das lässt sich nicht rückgängig machen.",
-          "Unveröffentlichte Karten werden gelöscht. Bereits veröffentlichte bleiben ohne deinen Namen anonym an der Wand. Restliche Tokens sind nicht mehr nutzbar.",
+          "Unveröffentlichte Karten werden gelöscht. Bereits veröffentlichte bleiben ohne deinen Namen anonym an der Wand. Wir empfehlen dir, ungenutzte Tokens zu verwenden, bevor du dein Konto löschst.",
         ],
         steps: [],
       },
@@ -1104,7 +1116,7 @@ export const de: Dictionary = {
     faq: [
       { question: "Warum ist meine Karte nicht an der Wand?", answer: "Wahrscheinlich wird sie noch geprüft. Schau in „Meine Karten“ auf den Status: „Wird geprüft“ wartet auf Freigabe; „Nicht veröffentlicht“ oder „Ausgeblendet“ wird an der Wand nicht gezeigt." },
       { question: "Wie drucke ich das PDF?", answer: "Lade das PDF herunter und gib es an einen Druckdienst oder deinen Drucker. Die Seite hat das Format 8×12 Zoll (etwa 20×30 cm). Auf anderem Papier wie A4 wähle „an Seite anpassen“; dann bleiben Ränder." },
-      { question: "Kann ich meine Karte löschen?", answer: "Eine Schaltfläche zum Löschen einzelner Karten gibt es derzeit nicht. Du kannst eine veröffentlichte Karte von deiner persönlichen Wand nehmen; an der großen Wand bleibt sie. Soll sie entfernt werden, schreib an destek@mind-ot.com." },
+      { question: "Kann ich meine Karte löschen?", answer: "Ja. Wähle unter Meine Karten im Kartenmenü „Löschen“ und bestätige. Die Karte wird von der Wand, von deiner persönlichen Wand und aus ihrem Teilen-Link entfernt. Das kann nicht rückgängig gemacht werden, und der für diese Karte ausgegebene Token wird nicht erstattet." },
       { question: "Kann ich eine veröffentlichte Karte ändern?", answer: "Ja. Klick in „Meine Karten“ auf „Bearbeiten“. Die alte Fassung bleibt sichtbar, bis die neue freigegeben ist." },
       { question: "Zahle ich für dieselbe Karte noch einmal einen Token?", answer: "Nein. Ist eine Karte freigeschaltet, kannst du PDF und Bild beliebig oft laden, auch mit einem anderen Design." },
       { question: "Kann ich schreiben, ohne meinen Namen zu zeigen?", answer: "Ja. Voreingestellt ist „Unsigniert lassen“. Anmelden musst du dich trotzdem." },
@@ -1233,7 +1245,7 @@ export const de: Dictionary = {
       },
       {
         title: "Tokens kaufen (Shopier)",
-        body: "Sofern angeboten, können Token-Pakete über Shopier gekauft werden. Die Zahlung erfolgt bei Shopier und unterliegt zusätzlich den Bedingungen von Shopier. Tokens werden nicht automatisch gutgeschrieben; nach Prüfung von Bestellung und Zahlung schreibt ein Administrator sie Ihrem Konto innerhalb von 24 Stunden nach Zahlungsbestätigung gut. Für eine Rückerstattung wenden Sie sich mit Ihrer Shopier-Bestellnummer an destek@mind-ot.com. Anfragen werden nach geltendem Recht und den jeweils gültigen Erstattungsbedingungen geprüft. Eine Erstattung erfolgt nach Möglichkeit über die beim Kauf verwendete Zahlungsmethode. Verwenden Sie für die Bestellung die E-Mail-Adresse Ihres MINDOT-Kontos; bei Abweichungen ist eine manuelle Prüfung erforderlich. Jede Bestellung wird nur einmal gutgeschrieben. Die Token-Pakete werden von Ünal Büyüksungur verkauft, der MINDOT als natürliche Person betreibt.",
+        body: "Sofern angeboten, können Token-Pakete über Shopier gekauft werden. Die Zahlung erfolgt bei Shopier und unterliegt zusätzlich den Bedingungen von Shopier. Tokens werden nicht automatisch gutgeschrieben; nach Prüfung von Bestellung und Zahlung schreibt ein Administrator sie Ihrem Konto innerhalb von 48 Stunden nach Zahlungsbestätigung gut. Für eine Rückerstattung wenden Sie sich mit Ihrer Shopier-Bestellnummer an destek@mind-ot.com. Anfragen werden nach geltendem Recht und den jeweils gültigen Erstattungsbedingungen geprüft. Eine Erstattung erfolgt nach Möglichkeit über die beim Kauf verwendete Zahlungsmethode. Verwenden Sie für die Bestellung die E-Mail-Adresse Ihres MINDOT-Kontos; bei Abweichungen ist eine manuelle Prüfung erforderlich. Jede Bestellung wird nur einmal gutgeschrieben. Die Token-Pakete werden von Ünal Büyüksungur verkauft, der MINDOT als natürliche Person betreibt.",
         // LEGAL REVIEW REQUIRED: draft for Token Al V1 (manual Shopier purchases) — the purchase, 24-hour crediting and refund-request wording, the right of withdrawal for digital content, and the seller identity/contact details for distance sales need legal review before release.
         // REFUND POLICY NOT FINAL: do not publish a usage threshold until product/legal approval and implementation are complete.
       },

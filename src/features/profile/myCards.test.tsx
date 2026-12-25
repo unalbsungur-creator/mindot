@@ -19,7 +19,7 @@ before(async () => {
   });
   mock.module("@/features/auth/auth", { namedExports: { auth: async () => null, signIn: async () => {}, signOut: async () => {} } });
   mock.module("@/features/memories/actions", { namedExports: { openCardPdf: async () => ({ ok: false }), unlockMemoryPdf: async () => ({ ok: false }) } });
-  mock.module("@/features/profile/actions", { namedExports: { setMessageWallVisibility: async () => ({}), submitMessageRevision: async () => ({}) } });
+  mock.module("@/features/profile/actions", { namedExports: { setMessageWallVisibility: async () => ({}), deleteMyCard: async () => ({ ok: false }), submitMessageRevision: async () => ({}) } });
   ({ MyCardsContent } = await import("@/app/me/cards/_components/MyCardsContent"));
 });
 
@@ -81,6 +81,13 @@ describe("My Cards", () => {
   it("shows a paid digital frame's downloads with its card", () => {
     const html = render([card({ keepsakes: [{ projectId: "p", outputType: "digital_frame", granted: true, physicalOrder: null }] })]);
     assert.ok(html.includes(escapeHtml(dictionary.adminOrders.downloadPdfButton)));
+  });
+
+  it("offers delete on each of the user's own cards, in every state, and not on saved ones", () => {
+    const menu = `aria-label="${escapeHtml(dictionary.archive.cardMenuLabel)}"`;
+    const own = (["published", "pending", "hidden", "not_published"] as const).map((state) => card({ id: state, state }));
+    const html = render(own, [{ messageId: "other", note: null, keepsakes: [] }]);
+    assert.equal(html.split(menu).length - 1, 4);
   });
 
   it("lists other people's saved cards separately, without a button once unpublished", () => {

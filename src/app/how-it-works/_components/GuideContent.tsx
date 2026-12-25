@@ -64,6 +64,15 @@ export function GuideContent({ packages }: { packages: { id: string; tokens: num
               ))}
             </ol>
           )}
+          {section.id === "what" && (
+            <p className="leading-relaxed text-ink">
+              {t.aboutSentence.split("{link}")[0]}
+              <Link href="/about" className="font-medium text-navy underline underline-offset-2 hover:text-orange-ink">
+                {t.aboutLinkLabel}
+              </Link>
+              {t.aboutSentence.split("{link}")[1]}
+            </p>
+          )}
           {section.id === "token" && (
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-navy">{t.packagesLabel}</p>

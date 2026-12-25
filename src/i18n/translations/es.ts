@@ -336,6 +336,8 @@ export const es: Dictionary = {
     errorGeneric: "Algo salió mal. Inténtalo de nuevo.",
   },
   reportsAdmin: {
+    closedByDeletionHeading: "Tarjetas eliminadas por su autor",
+    cardDeletedByUser: "Tarjeta eliminada por el usuario",
     title: "Denuncias",
     subtitle: "Pensamientos denunciados por usuarios.",
     emptyQueue: "No hay denuncias pendientes.",
@@ -873,6 +875,13 @@ export const es: Dictionary = {
     myCardsLinkLabel: "Mis tarjetas",
   },
   archive: {
+    cardMenuLabel: "Menú de la tarjeta",
+    deleteAction: "Eliminar",
+    deleteConfirmTitle: "Eliminar tarjeta",
+    deleteConfirmBody: "¿Seguro que quieres eliminar esta tarjeta? Se quita del muro, de tu muro personal y de su enlace para compartir. No se puede deshacer. Los Tokens gastados en esta tarjeta no se devuelven.",
+    deleteCancel: "Cancelar",
+    deleteConfirmAction: "Eliminar tarjeta",
+    deleteError: "No se pudo eliminar la tarjeta. Inténtalo de nuevo.",
     pageTitle: "Mis tarjetas",
     subtitle: "Todas las tarjetas que has escrito, la más reciente primero.",
     allTime: "Todo el tiempo",
@@ -946,10 +955,12 @@ export const es: Dictionary = {
       "Se revisan tu pedido y tu pago.",
       "Los Tokens se añaden manualmente a tu cuenta MINDOT.",
     ],
-    manualNotice: "La recarga no es automática: se revisa tu pedido y los Tokens se añaden a tu cuenta como máximo 24 horas después de que se confirme el pago en Shopier.",
+    manualNotice: "La recarga no es automática: se revisa tu pedido y los Tokens se añaden a tu cuenta como máximo 48 horas después de que se confirme el pago en Shopier.",
     supportHint: "Si tienes preguntas sobre un pedido, un pago o la recarga de Tokens, escribe a {email} indicando tu número de pedido.",
   },
   guide: {
+    aboutSentence: "Puedes leer cómo nació Mindot en la {link}.",
+    aboutLinkLabel: "página Acerca de",
     intro: "Desde escribir una tarjeta hasta imprimir su PDF: todo MINDOT, en pocas palabras.",
     tocLabel: "Índice",
     packagesLabel: "Paquetes de Tokens actuales",
@@ -1003,7 +1014,7 @@ export const es: Dictionary = {
         id: "wall",
         title: "El muro y los me gusta",
         paragraphs: [
-          "En la página «Muro» puedes arrastrar, usar las flechas o WASD y acercar o alejar. Puedes buscar por palabra y filtrar por fecha e idioma.",
+          "En la página «Muro» puedes arrastrar con el ratón, usar las flechas del teclado y acercar o alejar. Puedes buscar por palabra y filtrar por fecha e idioma.",
           "Puedes dar me gusta a las tarjetas si has iniciado sesión. Con «Compartir» conviertes una tarjeta en una imagen gratuita para enviarla.",
         ],
         steps: [],
@@ -1028,6 +1039,7 @@ export const es: Dictionary = {
         paragraphs: [
           "La página «Mis tarjetas» de tu perfil muestra todas tus tarjetas con su estado. Cada tarjeta publicada tiene el botón «Crear PDF / Imagen».",
           "El PDF es una página de 8×12 pulgadas (unos 20×30 cm) preparada para imprimir; elígelo si vas a imprimir. El JPG es la imagen de esa misma página (1728×2592 píxeles), más práctico para el móvil y para compartir.",
+          "Puedes eliminar una tarjeta desde Mis tarjetas con «Eliminar» en el menú de la tarjeta. No se puede deshacer, y el Token que gastaste para desbloquear esa tarjeta no se devuelve.",
         ],
         steps: [
           "Pulsa «Crear PDF / Imagen».",
@@ -1042,7 +1054,7 @@ export const es: Dictionary = {
         paragraphs: [
           "Los Tokens desbloquean el PDF y la imagen de una tarjeta. Escribir, explorar el muro y dar me gusta no requieren Tokens.",
           "La primera vez que compartes desde la página para compartir de una tarjeta publicada con el menú de tu dispositivo, ganas 2 Tokens, una vez por cuenta.",
-          "La compra se hace en Shopier y la carga no es automática: se comprueba tu pago y los Tokens se añaden a mano en un máximo de 24 horas.",
+          "La compra se hace en Shopier y la carga no es automática: se comprueba tu pago y los Tokens se añaden a mano en un máximo de 48 horas.",
         ],
         steps: [
           "Elige un paquete en la página «Comprar Tokens» (debes iniciar sesión).",
@@ -1080,7 +1092,7 @@ export const es: Dictionary = {
         title: "Eliminar la cuenta",
         paragraphs: [
           "En «Eliminar cuenta», al final de tu perfil, puedes borrar tu cuenta para siempre. Se te pide tu correo para confirmar y no se puede deshacer.",
-          "Las tarjetas no publicadas se borran. Las ya publicadas siguen en el muro sin tu nombre, como anónimas. Los Tokens que queden ya no se pueden usar.",
+          "Las tarjetas no publicadas se borran. Las ya publicadas siguen en el muro sin tu nombre, como anónimas. Antes de eliminar tu cuenta, te recomendamos usar los Tokens que no hayas usado.",
         ],
         steps: [],
       },
@@ -1104,7 +1116,7 @@ export const es: Dictionary = {
     faq: [
       { question: "¿Por qué mi tarjeta no está en el muro?", answer: "Lo más probable es que siga en revisión. Mira su estado en «Mis tarjetas»: «En revisión» espera aprobación; «No publicado» u «Oculta» no se muestra en el muro." },
       { question: "¿Cómo imprimo el PDF?", answer: "Descarga el PDF y envíalo a una imprenta o a tu impresora. La página tiene formato de 8×12 pulgadas (unos 20×30 cm). En otro papel, como A4, usa «ajustar a la página»; quedarán márgenes." },
-      { question: "¿Puedo borrar mi tarjeta?", answer: "Ahora mismo no hay un botón para borrar una sola tarjeta. Puedes quitar una tarjeta publicada de tu muro personal; en el muro principal permanece. Si quieres que se retire, escribe a destek@mind-ot.com." },
+      { question: "¿Puedo borrar mi tarjeta?", answer: "Sí. En Mis tarjetas, elige «Eliminar» en el menú de la tarjeta y confirma. La tarjeta se quita del muro, de tu muro personal y de su enlace para compartir. No se puede deshacer y el Token gastado en esa tarjeta no se devuelve." },
       { question: "¿Puedo cambiar una tarjeta publicada?", answer: "Sí, con «Editar» en «Mis tarjetas». La versión anterior se ve hasta que se apruebe la nueva." },
       { question: "¿Pago otro Token por la misma tarjeta?", answer: "No. Una vez desbloqueada puedes descargarla las veces que quieras, también con otro fondo." },
       { question: "¿Puedo escribir sin mostrar mi nombre?", answer: "Sí. «Dejar sin firmar» es la opción por defecto. Aun así necesitas iniciar sesión." },
@@ -1233,7 +1245,7 @@ export const es: Dictionary = {
       },
       {
         title: "Comprar Tokens (Shopier)",
-        body: "Cuando están disponibles, los paquetes de Tokens pueden comprarse en Shopier. El pago se realiza en Shopier y también está sujeto a sus propias condiciones. Los Tokens no se abonan automáticamente; tras comprobar el pedido y el pago, un administrador los añade a su cuenta dentro de las 24 horas siguientes a la confirmación del pago. Para solicitar un reembolso, contacte con destek@mind-ot.com e indique su número de pedido de Shopier. Las solicitudes se revisan conforme a la legislación aplicable y a las condiciones de reembolso vigentes. Si se concede un reembolso, se realizará, siempre que sea posible, mediante el mismo método de pago utilizado en la compra. Utilice el correo electrónico de su cuenta MINDOT para el pedido; si las direcciones no coinciden, será necesaria una revisión manual. Cada pedido se abona una sola vez. Los paquetes de Tokens los vende Ünal Büyüksungur, que opera MINDOT como persona física.",
+        body: "Cuando están disponibles, los paquetes de Tokens pueden comprarse en Shopier. El pago se realiza en Shopier y también está sujeto a sus propias condiciones. Los Tokens no se abonan automáticamente; tras comprobar el pedido y el pago, un administrador los añade a su cuenta dentro de las 48 horas siguientes a la confirmación del pago. Para solicitar un reembolso, contacte con destek@mind-ot.com e indique su número de pedido de Shopier. Las solicitudes se revisan conforme a la legislación aplicable y a las condiciones de reembolso vigentes. Si se concede un reembolso, se realizará, siempre que sea posible, mediante el mismo método de pago utilizado en la compra. Utilice el correo electrónico de su cuenta MINDOT para el pedido; si las direcciones no coinciden, será necesaria una revisión manual. Cada pedido se abona una sola vez. Los paquetes de Tokens los vende Ünal Büyüksungur, que opera MINDOT como persona física.",
         // LEGAL REVIEW REQUIRED: draft for Token Al V1 (manual Shopier purchases) — the purchase, 24-hour crediting and refund-request wording, the right of withdrawal for digital content, and the seller identity/contact details for distance sales need legal review before release.
         // REFUND POLICY NOT FINAL: do not publish a usage threshold until product/legal approval and implementation are complete.
       },

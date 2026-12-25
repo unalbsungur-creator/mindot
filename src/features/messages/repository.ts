@@ -1,4 +1,5 @@
-import { and, desc, eq, gt, gte, ilike, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, ilike, inArray, isNull, lte, notInArray, or, sql, ne } from "drizzle-orm";
+import { DELETED_CARD_CONTENT } from "./lib/deletedCard";
 import { getDb } from "@/lib/db/client";
 import { messageLikes, messages } from "@/lib/db/schema";
 import { computePlacement, findEmptyTile, hasCollision, neighborTiles, tileForSequence, type NoteFootprint, type OccupantFootprint } from "@/features/board/lib/placement";
@@ -688,7 +689,8 @@ class DrizzleMessageRepository implements MessageRepository {
     const [row] = await db
       .update(messages)
       .set({ status: "approved", moderatedAt: now, moderatedBy: moderatorId, moderationReason: null, updatedAt: now })
-      .where(and(eq(messages.id, id), eq(messages.status, "archived")))
+      // A card its author deleted can never come back (lib/deletedCard).
+      .where(and(eq(messages.id, id), eq(messages.status, "archived"), ne(messages.content, DELETED_CARD_CONTENT)))
       .returning();
     return row ? toMessage(row) : null;
   }
@@ -729,7 +731,7 @@ class DrizzleMessageRepository implements MessageRepository {
     const rows = await db
       .select()
       .from(messages)
-      .where(eq(messages.status, "archived"))
+      .where(and(eq(messages.status, "archived"), ne(messages.content, DELETED_CARD_CONTENT)))
       .orderBy(desc(messages.moderatedAt));
     return rows.map(toMessage);
   }
@@ -1087,7 +1089,7 @@ class DrizzleMessageRepository implements MessageRepository {
         aiModerationConfidence: result.confidence,
         aiModeratedAt: new Date(result.moderatedAt),
       })
-      .where(and(eq(messages.id, id), isNull(messages.aiModerationStatus)))
+      .where(and(eq(messages.id, id), isNull(messages.aiModerationStatus), ne(messages.content, DELETED_CARD_CONTENT)))
       .returning({ id: messages.id });
     return updated.length > 0;
   }

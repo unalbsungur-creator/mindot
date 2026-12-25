@@ -4,10 +4,37 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/features/auth/auth";
 import { messageRepository } from "@/features/messages/repository";
 import type { QuoteAttributionError, QuoteAttributionInput } from "@/features/messages/lib/quoteAttribution";
-import { submitMessageRevisionForAuthor } from "@/features/messages/service";
+import { deleteOwnCard } from "@/features/messages/deletion";
+import { recordDeletedSubmission } from "@/features/messages/lib/deletedSubmissions";
+import { SUBMIT_RATE_LIMIT_WINDOW_MINUTES, submitMessageRevisionForAuthor } from "@/features/messages/service";
 import { scheduleModerationAlert } from "@/features/moderation/alerts/trigger";
 import { userRepository } from "@/features/users/repository";
+import { getCacheKv, HOME_CACHE_KEY, invalidateKvCache, tileCacheKey } from "@/lib/kvCache";
 import { PUBLIC_WALL_CONSENT_VERSION } from "./lib/wallConsent";
+
+/**
+ * "Delete" on one of the caller's own cards. The account is the session's,
+ * and the ownership check is deleteOwnCard's own query, so a card id that
+ * isn't theirs is simply "not-found". Irreversible; Tokens are untouched.
+ */
+export async function deleteMyCard(messageId: string): Promise<{ ok: boolean; error?: "auth-required" | "not-found" }> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return { ok: false, error: "auth-required" };
+  if (typeof messageId !== "string" || !messageId) return { ok: false, error: "not-found" };
+
+  const result = await deleteOwnCard(messageId, userId);
+  if (result.status !== "deleted") return { ok: false, error: "not-found" };
+
+  const kv = getCacheKv();
+  await recordDeletedSubmission(kv, userId, result.submittedAt, SUBMIT_RATE_LIMIT_WINDOW_MINUTES);
+  // The homepage and the card's tile may still hold its text for a minute or so.
+  const keys = [HOME_CACHE_KEY];
+  if (result.tileX !== null && result.tileY !== null) keys.push(tileCacheKey(result.tileX, result.tileY));
+  await invalidateKvCache(keys, kv);
+  for (const path of ["/me", "/me/cards", "/board", "/", "/admin/reports", "/admin/moderation"]) revalidatePath(path);
+  return { ok: true };
+}
 
 export type ProfileActionError = "auth-required" | "forbidden" | "empty-content" | "too-long" | "consent-required" | QuoteAttributionError;
 

@@ -1,3 +1,5 @@
+import { getCacheKv } from "@/lib/kvCache";
+import { countDeletedSubmissions } from "./lib/deletedSubmissions";
 import { invitationRepository, type InvitationRepository } from "@/features/invitations/repository";
 import { getEffectiveStatus } from "@/features/invitations/types";
 import { getModerationService } from "@/features/moderation/service";
@@ -91,7 +93,7 @@ export type SubmitMessageError =
 // multiple people) is never blocked — five in ten minutes is well beyond
 // normal single-person usage.
 const SUBMIT_RATE_LIMIT_MAX = 5;
-const SUBMIT_RATE_LIMIT_WINDOW_MINUTES = 10;
+export const SUBMIT_RATE_LIMIT_WINDOW_MINUTES = 10;
 
 /**
  * Who is submitting, decided by the caller — never by this module, which
@@ -114,6 +116,8 @@ export interface SubmitMessageDeps {
   users: Pick<UserRepository, "getById">;
   messages: Pick<MessageRepository, "countRecentByAuthor" | "create">;
   invitations: Pick<InvitationRepository, "getByToken" | "recordUse">;
+  /** Cards deleted again inside the window, which still count against it (lib/deletedSubmissions). */
+  countDeletedRecent?: (authorId: string, windowMinutes: number) => Promise<number>;
   /** Resolved per submission, never at module load: the provider is chosen from the environment at call time. */
   moderation: () => ModerationService;
 }
@@ -123,6 +127,7 @@ const defaultDeps: SubmitMessageDeps = {
   messages: messageRepository,
   invitations: invitationRepository,
   moderation: getModerationService,
+  countDeletedRecent: (authorId, windowMinutes) => countDeletedSubmissions(getCacheKv(), authorId, windowMinutes),
 };
 
 /**
@@ -158,7 +163,8 @@ export async function submitMessageForAuthor(
   // suspension check above — the caller's authenticated id, never a
   // client-supplied identity, and this happens before the DB insert, not after.
   const recentCount = await deps.messages.countRecentByAuthor(params.authorId, SUBMIT_RATE_LIMIT_WINDOW_MINUTES);
-  if (recentCount >= SUBMIT_RATE_LIMIT_MAX) {
+  const deletedCount = (await deps.countDeletedRecent?.(params.authorId, SUBMIT_RATE_LIMIT_WINDOW_MINUTES)) ?? 0;
+  if (recentCount + deletedCount >= SUBMIT_RATE_LIMIT_MAX) {
     return { ok: false, error: "rate-limited" };
   }
 

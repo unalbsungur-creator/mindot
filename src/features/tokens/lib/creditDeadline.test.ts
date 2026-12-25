@@ -21,18 +21,18 @@ const order = (overrides: Partial<PendingShopierOrder> = {}): PendingShopierOrde
 });
 
 describe("Shopier crediting commitment", () => {
-  it("is 24 continuous hours, reminder at 12", () => {
-    assert.equal(CREDIT_DEADLINE_HOURS, 24);
+  it("is 48 continuous hours, reminder at 12", () => {
+    assert.equal(CREDIT_DEADLINE_HOURS, 48);
     assert.equal(ADMIN_REMINDER_AFTER_HOURS, 12);
   });
 
-  it("puts the deadline exactly 24 hours after confirmation (15 Oct 23:00 → 16 Oct 23:00, Türkiye time)", () => {
-    assert.equal(creditDeadline(CONFIRMED).toISOString(), "2026-10-16T20:00:00.000Z");
+  it("puts the deadline exactly 48 hours after confirmation (15 Oct 23:00 → 17 Oct 23:00, Türkiye time)", () => {
+    assert.equal(creditDeadline(CONFIRMED).toISOString(), "2026-10-17T20:00:00.000Z");
   });
 
-  it("counts calendar hours, not business days (a Saturday confirmation is due on Sunday)", () => {
+  it("counts calendar hours, not business days (a Saturday confirmation is due on Monday)", () => {
     const saturday = new Date("2026-10-17T09:00:00Z");
-    assert.equal(creditDeadline(saturday).toISOString(), "2026-10-18T09:00:00.000Z");
+    assert.equal(creditDeadline(saturday).toISOString(), "2026-10-19T09:00:00.000Z");
   });
 
   it("refuses an invalid confirmation time", () => {
@@ -65,9 +65,9 @@ describe("Shopier crediting commitment", () => {
     assert.equal(isCreditOverdue(unconfirmed, at(100)), false);
   });
 
-  it("is on time up to and including the 24-hour mark, overdue after it", () => {
-    assert.equal(isCreditOverdue(order(), at(24)), false);
-    assert.equal(isCreditOverdue(order(), new Date(at(24).getTime() + 1)), true);
+  it("is on time up to and including the 48-hour mark, overdue after it", () => {
+    assert.equal(isCreditOverdue(order(), at(48)), false);
+    assert.equal(isCreditOverdue(order(), new Date(at(48).getTime() + 1)), true);
   });
 
   it("is never overdue once credited, even late", () => {

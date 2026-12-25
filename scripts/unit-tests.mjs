@@ -23,6 +23,7 @@ const SEPARATE = new Set([
   "src/features/memories/imageDownload.test.tsx",
   "src/features/memories/openCardPdf.test.tsx",
   "src/features/profile/myCards.test.tsx",
+  "src/features/profile/deleteMyCard.test.tsx",
   "src/features/profile/publicWallLinks.test.tsx",
   "src/features/profile/wallConsent.test.tsx",
   "src/features/sharing/wallShareImage.test.tsx",

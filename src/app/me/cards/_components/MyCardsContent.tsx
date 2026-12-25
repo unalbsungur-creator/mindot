@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { SignInOptions } from "@/components/auth/SignInOptions";
 import { PageContainer } from "@/components/layout/PageContainer";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CreateCardPdf } from "@/features/memories/components/CreateCardPdf";
@@ -23,7 +24,7 @@ import {
 } from "@/features/messages/components/QuoteAttributionFields";
 import { ShowDateField } from "@/features/messages/components/ShowDateField";
 import { maxMessageLength } from "@/features/messages/lib/messageLength";
-import { setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
+import { deleteMyCard, setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
 import { ArchiveSearchFilter } from "@/features/profile/components/ArchiveSearchFilter";
 import { TimeRangeFilter } from "@/features/profile/components/TimeRangeFilter";
 import { CARD_STATES } from "@/features/profile/lib/cardState";
@@ -73,6 +74,14 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
   const { dictionary, locale } = useLocale();
   const searchParams = useSearchParams();
   const hasDateFilter = searchParams.has("from") || searchParams.has("to");
+  const router = useRouter();
+
+  function removeCard(id: string) {
+    setMessages((current) => current.filter((message) => message.id !== id));
+    // Counts and paging come from the server.
+    router.refresh();
+  }
+
   const hasSearch = (searchParams.get("q") ?? "").trim().length > 0;
   const activeState = CARD_STATES.find((state) => state === searchParams.get("status"));
   const hasFilter = hasDateFilter || hasSearch || activeState !== undefined;
@@ -162,8 +171,9 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
             const hasPendingRevision = message.pendingContent !== null;
             const editEligible = message.state === "published" && !hasPendingRevision;
             return (
-              <li key={message.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-                <div className="flex justify-center">
+              <li key={message.id} className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+                <CardMenu messageId={message.id} onDeleted={() => removeCard(message.id)} />
+                <div className="flex justify-center px-6">
                   <Note
                     variant="static"
                     note={{
@@ -330,6 +340,73 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
         </section>
       )}
     </PageContainer>
+  );
+}
+
+/** The card's "⋯" menu. "Delete" is only ever offered on the user's own cards. */
+function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () => void }) {
+  const { dictionary } = useLocale();
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  function handleDelete() {
+    setFailed(false);
+    startTransition(async () => {
+      const result = await deleteMyCard(messageId).catch(() => ({ ok: false }));
+      setConfirming(false);
+      if (result.ok) onDeleted();
+      else setFailed(true);
+    });
+  }
+
+  return (
+    <>
+      <details
+        ref={menuRef}
+        className="absolute right-2 top-2 z-10"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}
+      >
+        <summary
+          aria-label={dictionary.archive.cardMenuLabel}
+          className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-lg text-ink-soft hover:bg-canvas hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange [&::-webkit-details-marker]:hidden"
+        >
+          ⋯
+        </summary>
+        <div className="absolute right-0 top-10 min-w-32 rounded-md border border-border bg-surface p-1 shadow-card">
+          <button
+            type="button"
+            onClick={() => {
+              if (menuRef.current) menuRef.current.open = false;
+              setConfirming(true);
+            }}
+            className="w-full rounded px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-canvas"
+          >
+            {dictionary.archive.deleteAction}
+          </button>
+        </div>
+      </details>
+      {failed && (
+        <p role="alert" className="text-center text-xs text-red-700">
+          {dictionary.archive.deleteError}
+        </p>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          open
+          title={dictionary.archive.deleteConfirmTitle}
+          body={dictionary.archive.deleteConfirmBody}
+          cancelLabel={dictionary.archive.deleteCancel}
+          confirmLabel={dictionary.archive.deleteConfirmAction}
+          confirmDisabled={isPending}
+          onCancel={() => setConfirming(false)}
+          onConfirm={handleDelete}
+        />
+      )}
+    </>
   );
 }
 

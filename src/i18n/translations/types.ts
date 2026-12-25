@@ -378,6 +378,8 @@ export interface Dictionary {
   };
   /** EPIC 012: the admin report queue at /admin/reports. */
   reportsAdmin: {
+    closedByDeletionHeading: string;
+    cardDeletedByUser: string;
     title: string;
     subtitle: string;
     emptyQueue: string;
@@ -941,6 +943,13 @@ export interface Dictionary {
     myCardsLinkLabel: string;
   };
   archive: {
+    cardMenuLabel: string;
+    deleteAction: string;
+    deleteConfirmTitle: string;
+    deleteConfirmBody: string;
+    deleteCancel: string;
+    deleteConfirmAction: string;
+    deleteError: string;
     pageTitle: string;
     subtitle: string;
     allTime: string;
@@ -1026,6 +1035,8 @@ export interface Dictionary {
   };
   /** The /how-it-works page. Section ids are the same in every locale: they are the page's anchors. */
   guide: {
+    aboutSentence: string;
+    aboutLinkLabel: string;
     intro: string;
     tocLabel: string;
     packagesLabel: string;

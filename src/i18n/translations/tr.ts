@@ -338,6 +338,8 @@ export const tr: Dictionary = {
     errorGeneric: "Bir şeyler ters gitti. Lütfen tekrar dene.",
   },
   reportsAdmin: {
+    closedByDeletionHeading: "Kullanıcının sildiği kartlar",
+    cardDeletedByUser: "Kart kullanıcı tarafından silindi",
     title: "Bildirimler",
     subtitle: "Kullanıcılar tarafından bildirilen düşünceler.",
     emptyQueue: "Bekleyen bildirim yok.",
@@ -875,6 +877,13 @@ export const tr: Dictionary = {
     myCardsLinkLabel: "Kartlarım",
   },
   archive: {
+    cardMenuLabel: "Kart menüsü",
+    deleteAction: "Sil",
+    deleteConfirmTitle: "Kartı sil",
+    deleteConfirmBody: "Bu kartı silmek istediğine emin misin? Kart duvardan, kişisel duvarından ve paylaşım bağlantısından kaldırılır. Bu işlem geri alınamaz. Bu kart için harcanan Token iade edilmez.",
+    deleteCancel: "Vazgeç",
+    deleteConfirmAction: "Kartı sil",
+    deleteError: "Kart silinemedi. Lütfen tekrar dene.",
     pageTitle: "Kartlarım",
     subtitle: "Bugüne kadar yazdığın bütün kartlar, en yenisi üstte.",
     allTime: "Tüm zamanlar",
@@ -948,10 +957,12 @@ export const tr: Dictionary = {
       "Siparişin ve ödemen kontrol edilir.",
       "Token'lar MINDOT hesabına elle yüklenir.",
     ],
-    manualNotice: "Token yüklemesi otomatik değildir: siparişin kontrol edilir ve Token'lar, ödemenin Shopier'de onaylanmasından itibaren en geç 24 saat içinde hesabına yüklenir.",
+    manualNotice: "Token yüklemesi otomatik değildir: siparişin kontrol edilir ve Token'lar, ödemenin Shopier'de onaylanmasından itibaren en geç 48 saat içinde hesabına yüklenir.",
     supportHint: "Sipariş, ödeme veya Token yüklemesiyle ilgili sorular için sipariş numaranla birlikte {email} adresine yazabilirsin.",
   },
   guide: {
+    aboutSentence: "Mindot'un nasıl doğduğunu {link} okuyabilirsin.",
+    aboutLinkLabel: "Hakkında sayfasında",
     intro: "MINDOT'ta bir kart yazmaktan PDF'ini bastırmaya kadar her şey burada, kısaca.",
     tocLabel: "İçindekiler",
     packagesLabel: "Güncel Token paketleri",
@@ -1005,7 +1016,7 @@ export const tr: Dictionary = {
         id: "wall",
         title: "Duvar ve beğeni",
         paragraphs: [
-          "“Duvar” sayfasında sürükleyerek, ok tuşlarıyla ya da WASD ile gezebilir, yakınlaşıp uzaklaşabilirsin. Kelimeyle arama yapabilir, tarihe ve dile göre süzebilirsin.",
+          "“Duvar” sayfasında fareyle sürükleyerek ya da klavyedeki ok tuşlarıyla gezebilir, yakınlaşıp uzaklaşabilirsin. Kelimeyle arama yapabilir, tarihe ve dile göre süzebilirsin.",
           "Beğendiğin kartlara bir beğeni bırakabilirsin; bunun için giriş yapman gerekir. Bir kartı “Paylaş” ile ücretsiz bir görsele dönüştürüp arkadaşlarına gönderebilirsin.",
         ],
         steps: [],
@@ -1030,6 +1041,7 @@ export const tr: Dictionary = {
         paragraphs: [
           "Profilindeki “Kartlarım” sayfasında yazdığın bütün kartları, durumlarıyla birlikte görürsün. Yayındaki her kartın altında “PDF / Görsel oluştur” düğmesi vardır.",
           "PDF, baskı için hazırlanmış 8×12 inç (yaklaşık 20×30 cm) bir sayfadır; bastıracaksan PDF'i seç. JPG aynı sayfanın resmidir (1728×2592 piksel); telefonda saklamak ve paylaşmak için daha kullanışlıdır.",
+          "Kartını Kartlarım'dan kartın menüsündeki “Sil” ile silebilirsin. Silme geri alınamaz; daha önce kilidini açtığın bir kart için harcadığın Token iade edilmez.",
         ],
         steps: [
           "“PDF / Görsel oluştur”a bas.",
@@ -1044,7 +1056,7 @@ export const tr: Dictionary = {
         paragraphs: [
           "Token, kartının PDF ve görselinin kilidini açmak içindir. Kart yazmak, duvarda gezmek ve beğenmek Token istemez.",
           "Yayındaki bir kartının paylaşım sayfasından cihazının paylaşım menüsüyle ilk kez paylaşım yaptığında, hesap başına bir defa 2 Token kazanırsın.",
-          "Satın alma Shopier üzerinden yapılır ve yükleme otomatik değildir: ödemen kontrol edilir, Token'lar en geç 24 saat içinde elle hesabına yüklenir.",
+          "Satın alma Shopier üzerinden yapılır ve yükleme otomatik değildir: ödemen kontrol edilir, Token'lar en geç 48 saat içinde elle hesabına yüklenir.",
         ],
         steps: [
           "“Token Al” sayfasında bir paket seç (giriş yapmış olmalısın).",
@@ -1082,7 +1094,7 @@ export const tr: Dictionary = {
         title: "Hesap silme",
         paragraphs: [
           "Profil sayfanın altındaki “Hesabı sil” bölümünden hesabını kalıcı olarak silebilirsin. Onay için e-posta adresini yazman istenir ve işlem geri alınamaz.",
-          "Yayınlanmamış kartların silinir. Duvarda yayınlanmış kartların adın kaldırılarak anonim olarak kalır. Kalan Token bakiyen kullanılamaz hale gelir.",
+          "Yayınlanmamış kartların silinir. Duvarda yayınlanmış kartların adın kaldırılarak anonim olarak kalır. Hesabını silmeden önce kullanmadığın Token'larını kullanmanı öneririz.",
         ],
         steps: [],
       },
@@ -1106,7 +1118,7 @@ export const tr: Dictionary = {
     faq: [
       { question: "Kartım neden duvarda görünmüyor?", answer: "Büyük olasılıkla hâlâ inceleniyor. Kartlarım sayfasında durumuna bak: “İncelemede” ise onay bekliyor, “Yayınlanmadı” ya da “Gizli” ise duvarda gösterilmiyor." },
       { question: "PDF'i nasıl bastırırım?", answer: "PDF'i indir ve bir baskı merkezine ya da yazıcına gönder. Sayfa 8×12 inç (yaklaşık 20×30 cm) oranındadır. A4 gibi farklı bir kâğıtta “sayfaya sığdır” seçeneğini kullan; kenarlarda boşluk kalır." },
-      { question: "Kartımı silebilir miyim?", answer: "Kartları tek tek silen bir düğme şu an yok. Yayındaki bir kartı kişisel duvarından çıkarabilirsin; kart büyük duvarda kalır. Kaldırılmasını istiyorsan destek@mind-ot.com adresine yazabilirsin." },
+      { question: "Kartımı silebilir miyim?", answer: "Evet. Kartlarım'da kartın menüsünden “Sil”i seç ve onayla. Kart duvardan, kişisel duvarından ve paylaşım bağlantısından kaldırılır. Bu işlem geri alınamaz ve o kart için harcanan Token iade edilmez." },
       { question: "Yayınlanmış kartımı değiştirebilir miyim?", answer: "Evet. Kartlarım'da “Düzenle”ye bas. Yeni hali onaylanana kadar eski hali görünmeye devam eder." },
       { question: "Aynı kart için yeniden Token öder miyim?", answer: "Hayır. Bir kartın kilidini bir kez açtığında PDF'ini ve görselini, tasarımını değiştirerek de, tekrar tekrar indirebilirsin." },
       { question: "Adım görünmeden yazabilir miyim?", answer: "Evet. Varsayılan seçim “İmzasız bırak”tır. Yine de giriş yapman gerekir." },
@@ -1235,7 +1247,7 @@ export const tr: Dictionary = {
       },
       {
         title: "Token satın alma (Shopier)",
-        body: "Token paketleri, sunulduğu durumlarda Shopier üzerinden satın alınabilir. Ödeme Shopier’de yapılır ve ayrıca Shopier’in kendi koşullarına tabidir. Token’lar otomatik yüklenmez; sipariş ve ödeme kontrolünden sonra bir yönetici tarafından hesabınıza tanımlanır ve ödeme onayından itibaren en geç 24 saat içinde yüklenir. İade talepleriniz için Shopier sipariş numaranızla birlikte destek@mind-ot.com adresine ulaşın. Talepler, yürürlükteki mevzuat ve uygulanabilir iade koşulları çerçevesinde değerlendirilir. İade yapılması durumunda, mümkün olduğunca satın alma sırasında kullanılan ödeme yöntemi kullanılır. Siparişte MINDOT hesabınızın e-posta adresini kullanın; adresler farklıysa işlem manuel incelemeye alınır. Her sipariş yalnızca bir kez Token’a dönüştürülür. Token paketlerinin satıcısı, MINDOT’u gerçek kişi olarak işleten Ünal Büyüksungur’dur.",
+        body: "Token paketleri, sunulduğu durumlarda Shopier üzerinden satın alınabilir. Ödeme Shopier’de yapılır ve ayrıca Shopier’in kendi koşullarına tabidir. Token’lar otomatik yüklenmez; sipariş ve ödeme kontrolünden sonra bir yönetici tarafından hesabınıza tanımlanır ve ödeme onayından itibaren en geç 48 saat içinde yüklenir. İade talepleriniz için Shopier sipariş numaranızla birlikte destek@mind-ot.com adresine ulaşın. Talepler, yürürlükteki mevzuat ve uygulanabilir iade koşulları çerçevesinde değerlendirilir. İade yapılması durumunda, mümkün olduğunca satın alma sırasında kullanılan ödeme yöntemi kullanılır. Siparişte MINDOT hesabınızın e-posta adresini kullanın; adresler farklıysa işlem manuel incelemeye alınır. Her sipariş yalnızca bir kez Token’a dönüştürülür. Token paketlerinin satıcısı, MINDOT’u gerçek kişi olarak işleten Ünal Büyüksungur’dur.",
         // LEGAL REVIEW REQUIRED: draft for Token Al V1 (manual Shopier purchases) — the purchase, 24-hour crediting and refund-request wording, the right of withdrawal for digital content, and the seller identity/contact details for distance sales need legal review before release.
         // REFUND POLICY NOT FINAL: do not publish a usage threshold until product/legal approval and implementation are complete.
       },

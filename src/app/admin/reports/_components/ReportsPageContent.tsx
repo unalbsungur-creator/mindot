@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 interface ReportsPageContentProps {
   authorized: boolean;
   items: ReportQueueItem[];
+  closedByDeletion: { id: string; reason: ReportReason; closedAt: string }[];
   currentUserId: string | null;
 }
 
@@ -48,8 +49,8 @@ function messageStatusLabel(dictionary: Dictionary, status: MessageStatus): stri
   }[status];
 }
 
-export function ReportsPageContent({ authorized, items: initialItems, currentUserId }: ReportsPageContentProps) {
-  const { dictionary } = useLocale();
+export function ReportsPageContent({ authorized, items: initialItems, closedByDeletion, currentUserId }: ReportsPageContentProps) {
+  const { dictionary, locale } = useLocale();
   const [items, setItems] = useState(initialItems);
 
   if (!authorized) {
@@ -115,6 +116,20 @@ export function ReportsPageContent({ authorized, items: initialItems, currentUse
             />
           ))}
         </div>
+      )}
+
+      {closedByDeletion.length > 0 && (
+        <section className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 border-t border-border pt-6">
+          <h2 className="font-display text-lg font-medium text-navy">{dictionary.reportsAdmin.closedByDeletionHeading}</h2>
+          <ul className="flex flex-col gap-1 text-sm text-ink-soft">
+            {closedByDeletion.map((report) => (
+              <li key={report.id}>
+                {new Date(report.closedAt).toLocaleDateString(locale, { timeZone: "Europe/Istanbul" })} · {reasonLabel(dictionary, report.reason)} ·{" "}
+                {dictionary.reportsAdmin.cardDeletedByUser}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </PageContainer>
   );

@@ -338,6 +338,8 @@ export const en: Dictionary = {
     errorGeneric: "Something went wrong. Please try again.",
   },
   reportsAdmin: {
+    closedByDeletionHeading: "Cards deleted by their author",
+    cardDeletedByUser: "Card deleted by the user",
     title: "Reports",
     subtitle: "Thoughts reported by users.",
     emptyQueue: "No open reports.",
@@ -875,6 +877,13 @@ export const en: Dictionary = {
     myCardsLinkLabel: "My Cards",
   },
   archive: {
+    cardMenuLabel: "Card menu",
+    deleteAction: "Delete",
+    deleteConfirmTitle: "Delete card",
+    deleteConfirmBody: "Are you sure you want to delete this card? It is removed from the wall, from your personal wall and from its share link. This cannot be undone. Tokens spent on this card are not refunded.",
+    deleteCancel: "Cancel",
+    deleteConfirmAction: "Delete card",
+    deleteError: "The card couldn't be deleted. Please try again.",
     pageTitle: "My Cards",
     subtitle: "Every card you've written, newest first.",
     allTime: "All time",
@@ -948,10 +957,12 @@ export const en: Dictionary = {
       "Your order and payment are checked.",
       "The Tokens are added to your MINDOT account by hand.",
     ],
-    manualNotice: "Crediting isn't automatic: your order is checked, and the Tokens are added to your account within 24 hours of the payment being confirmed on Shopier.",
+    manualNotice: "Crediting isn't automatic: your order is checked, and the Tokens are added to your account within 48 hours of the payment being confirmed on Shopier.",
     supportHint: "For questions about an order, a payment or Token crediting, write to {email} with your order number.",
   },
   guide: {
+    aboutSentence: "You can read how Mindot was born on the {link}.",
+    aboutLinkLabel: "About page",
     intro: "From writing a card to printing its PDF — everything in MINDOT, briefly.",
     tocLabel: "Contents",
     packagesLabel: "Current Token packages",
@@ -1005,7 +1016,7 @@ export const en: Dictionary = {
         id: "wall",
         title: "The wall and likes",
         paragraphs: [
-          "On the “Wall” page you can drag, use the arrow keys or WASD, and zoom in and out. You can search by word and filter by date and language.",
+          "On the “Wall” page you can move around by dragging with the mouse or with the arrow keys on your keyboard, and zoom in and out. You can search by word and filter by date and language.",
           "You can like the cards you enjoy; you need to be signed in for that. With “Share” you can turn a card into a free image and send it to friends.",
         ],
         steps: [],
@@ -1030,6 +1041,7 @@ export const en: Dictionary = {
         paragraphs: [
           "The “My Cards” page in your profile lists every card you've written with its status. Each published card has a “Create PDF / Image” button.",
           "The PDF is an 8×12 inch (about 20×30 cm) page made for print; choose it if you're going to print. The JPG is a picture of the same page (1728×2592 pixels), handier for keeping on your phone and sharing.",
+          "You can delete a card from My Cards with “Delete” in the card's menu. Deleting cannot be undone, and a Token you spent to unlock that card is not refunded.",
         ],
         steps: [
           "Press “Create PDF / Image”.",
@@ -1044,7 +1056,7 @@ export const en: Dictionary = {
         paragraphs: [
           "Tokens unlock the PDF and image of a card. Writing, exploring the wall and liking don't need Tokens.",
           "The first time you complete a share from a published card's share page using your device's share menu, you earn 2 Tokens, once per account.",
-          "Purchases are made on Shopier and crediting isn't automatic: your payment is checked and the Tokens are added to your account by hand within 24 hours.",
+          "Purchases are made on Shopier and crediting isn't automatic: your payment is checked and the Tokens are added to your account by hand within 48 hours.",
         ],
         steps: [
           "Choose a package on the “Buy Tokens” page (you need to be signed in).",
@@ -1082,7 +1094,7 @@ export const en: Dictionary = {
         title: "Deleting your account",
         paragraphs: [
           "You can permanently delete your account in the “Delete account” section at the bottom of your profile. You're asked to type your email address, and it can't be undone.",
-          "Unpublished cards are deleted. Cards already published on the wall stay, without your name, as anonymous. Any remaining Tokens can no longer be used.",
+          "Unpublished cards are deleted. Cards already published on the wall stay, without your name, as anonymous. Before deleting your account, we recommend using any Tokens you haven't used.",
         ],
         steps: [],
       },
@@ -1106,7 +1118,7 @@ export const en: Dictionary = {
     faq: [
       { question: "Why isn't my card on the wall?", answer: "Most likely it is still being reviewed. Check its status in My Cards: “In review” means it's waiting for approval; “Not published” or “Hidden” means it isn't shown on the wall." },
       { question: "How do I print the PDF?", answer: "Download the PDF and send it to a print shop or your printer. The page has the 8×12 inch (about 20×30 cm) shape. On a different paper such as A4, use “fit to page”; there will be margins." },
-      { question: "Can I delete my card?", answer: "There is currently no button that deletes a single card. You can take a published card off your personal wall; it stays on the main wall. If you want it removed, write to destek@mind-ot.com." },
+      { question: "Can I delete my card?", answer: "Yes. In My Cards, choose “Delete” from the card's menu and confirm. The card is removed from the wall, from your personal wall and from its share link. This cannot be undone, and the Token spent on that card is not refunded." },
       { question: "Can I change a published card?", answer: "Yes. Press “Edit” in My Cards. The old version stays visible until the new one is approved." },
       { question: "Do I pay a Token again for the same card?", answer: "No. Once a card is unlocked you can download its PDF and image again and again, also with another design." },
       { question: "Can I write without showing my name?", answer: "Yes. The default is “Leave it unsigned”. You still need to sign in." },
@@ -1287,7 +1299,7 @@ export const en: Dictionary = {
       },
       {
         title: "Buying Tokens (Shopier)",
-        body: "Where offered, Token packages can be purchased through Shopier. Payment is made on Shopier and is also subject to Shopier’s own terms. Tokens are not credited automatically; after the order and payment are checked, an administrator credits your account within 24 hours of payment confirmation. To request a refund, contact destek@mind-ot.com with your Shopier order number. Requests are reviewed under applicable law and the refund terms in force. Where a refund is issued, it will, where possible, be made to the payment method used for the purchase. Use your MINDOT account email for the order; if the addresses differ, the purchase requires manual review. Each order is credited only once. Token packages are sold by Ünal Büyüksungur, who operates MINDOT as an individual.",
+        body: "Where offered, Token packages can be purchased through Shopier. Payment is made on Shopier and is also subject to Shopier’s own terms. Tokens are not credited automatically; after the order and payment are checked, an administrator credits your account within 48 hours of payment confirmation. To request a refund, contact destek@mind-ot.com with your Shopier order number. Requests are reviewed under applicable law and the refund terms in force. Where a refund is issued, it will, where possible, be made to the payment method used for the purchase. Use your MINDOT account email for the order; if the addresses differ, the purchase requires manual review. Each order is credited only once. Token packages are sold by Ünal Büyüksungur, who operates MINDOT as an individual.",
         // LEGAL REVIEW REQUIRED: draft for Token Al V1 (manual Shopier purchases) — the purchase, 24-hour crediting and refund-request wording, the right of withdrawal for digital content, and the seller identity/contact details for distance sales need legal review before release.
         // REFUND POLICY NOT FINAL: do not publish a usage threshold until product/legal approval and implementation are complete.
       },
