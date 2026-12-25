@@ -271,6 +271,10 @@ export interface Dictionary {
     securityCheckError: string;
   };
   moderation: {
+    deletedByUserHeading: string;
+    deletedByUserNote: string;
+    deletedReportedLabel: string;
+    deletedModeratedLabel: string;
     title: string;
     subtitle: string;
     pendingHeading: string;
@@ -406,6 +410,7 @@ export interface Dictionary {
   };
   /** EPIC 013: the admin user management surface at /admin/users. Reuses `moderation.status*` for message-count labels rather than translating pending/approved/rejected/archived a second time. */
   usersAdmin: {
+    deletedCardsLabel: string;
     title: string;
     subtitle: string;
     roleUser: string;
@@ -943,6 +948,7 @@ export interface Dictionary {
     myCardsLinkLabel: string;
   };
   archive: {
+    deleteOrderBlocked: string;
     cardMenuLabel: string;
     deleteAction: string;
     deleteConfirmTitle: string;

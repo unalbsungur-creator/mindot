@@ -26,6 +26,8 @@ interface UserRow {
   user: User;
   messageCounts: MessageCounts;
   tokenBalance: number;
+  /** Cards the user deleted that had been reported or moderated, within the last 90 days. */
+  deletedCards?: { total: number; reported: number } | null;
 }
 
 interface UsersPageContentProps {
@@ -210,6 +212,13 @@ function UserRowCard({
         {dictionary.moderation.statusRejected.toLowerCase()} {messageCounts.rejected},{" "}
         {dictionary.moderation.statusArchived.toLowerCase()} {messageCounts.archived})
       </p>
+      {row.deletedCards && (
+        <p className="text-xs font-medium text-orange-ink">
+          {dictionary.usersAdmin.deletedCardsLabel
+            .replace("{total}", String(row.deletedCards.total))
+            .replace("{reported}", String(row.deletedCards.reported))}
+        </p>
+      )}
 
       <p className="text-xs text-ink-soft">
         {dictionary.usersAdmin.tokenBalanceLabel}: <span className="font-medium text-navy">{tokenBalance}</span>

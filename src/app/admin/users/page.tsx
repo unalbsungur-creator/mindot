@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/features/auth/requireAdmin";
 import { messageRepository } from "@/features/messages/repository";
+import { countDeletedCardTraces } from "@/features/messages/traces";
 import { TOKEN_PACKAGES } from "@/features/tokens/config/tokenPackages";
 import { tokenRepository } from "@/features/tokens/repository";
 import { userRepository } from "@/features/users/repository";
@@ -16,11 +17,13 @@ export default async function UsersPage() {
   const users = authorized ? await userRepository.listAll() : [];
   // One batched wallet read for the whole list; no wallet row means 0.
   const balances = await tokenRepository.getBalances(users.map((user) => user.id));
+  const deleted = await countDeletedCardTraces(users.map((user) => user.id));
   const items = await Promise.all(
     users.map(async (user) => ({
       user,
       messageCounts: await messageRepository.countByAuthor(user.id),
       tokenBalance: balances.get(user.id) ?? 0,
+      deletedCards: deleted.get(user.id) ?? null,
     }))
   );
 

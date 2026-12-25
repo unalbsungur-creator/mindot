@@ -240,6 +240,10 @@ export const fr: Dictionary = {
     securityCheckError: "Veuillez compléter la vérification de sécurité et réessayer.",
   },
   moderation: {
+    deletedByUserHeading: "Cartes signalées ou modérées, supprimées par leur auteur",
+    deletedByUserNote: "Le texte de la carte est supprimé. L'identité de l'auteur est effacée automatiquement après 90 jours.",
+    deletedReportedLabel: "Supprimée par l'utilisateur, signalée",
+    deletedModeratedLabel: "Supprimée par l'utilisateur, avec décision de modération",
     title: "File de modération",
     subtitle: "Vérifiez les pensées soumises avant qu'elles ne rejoignent le mur.",
     pendingHeading: "En attente",
@@ -362,6 +366,7 @@ export const fr: Dictionary = {
     unauthorizedBody: "Un accès administrateur est requis pour voir cette page.",
   },
   usersAdmin: {
+    deletedCardsLabel: "Cartes supprimées par l'utilisateur (90 jours) : {total}, dont signalées {reported}",
     title: "Utilisateurs",
     subtitle: "Gérer le statut du compte et l'historique du contenu.",
     roleUser: "Utilisateur",
@@ -875,6 +880,7 @@ export const fr: Dictionary = {
     myCardsLinkLabel: "Mes cartes",
   },
   archive: {
+    deleteOrderBlocked: "Une commande est en cours pour cette carte. Pour supprimer la carte, écrivez à destek@mind-ot.com.",
     cardMenuLabel: "Menu de la carte",
     deleteAction: "Supprimer",
     deleteConfirmTitle: "Supprimer la carte",
@@ -1101,6 +1107,7 @@ export const fr: Dictionary = {
         title: "Confidentialité",
         paragraphs: [
           "Sur une carte non signée, ni votre nom ni votre photo ne sont montrés aux autres. La politique de confidentialité précise quelles données sont traitées et pourquoi.",
+          "Si une carte que vous supprimez avait été signalée ou modérée, l'identité de son auteur est conservée 90 jours pour prévenir les abus, puis supprimée.",
         ],
         steps: [],
       },
@@ -1128,7 +1135,7 @@ export const fr: Dictionary = {
   notifications: { bellLabel: "Notifications", panelTitle: "Notifications", unreadCountLabel: "non lues", unreadBadgeLabel: "Non lu", markAsRead: "Marquer comme lu", markAllAsRead: "Tout marquer comme lu", markingAllAsRead: "Marquage en cours…", viewAllLink: "Voir toutes les notifications", emptyTitle: "Aucune notification pour l'instant", emptyBody: "Les mises à jour apparaîtront ici.", loading: "Chargement des notifications…", error: "Impossible de charger les notifications.", retry: "Réessayer", typeMessageApproved: "Votre note a été approuvée.", typeMessageRejected: "Votre note n'a pas été publiée.", typeReportResolved: "Votre signalement a été traité.", typeReportDismissed: "Votre signalement a été rejeté.", pageTitle: "Notifications", pageSubtitle: "Votre historique complet, du plus récent au plus ancien.", signInRequiredBody: "Connectez-vous pour voir vos notifications.", paginationPrev: "Précédent", paginationNext: "Suivant", paginationLabel: "{page} / {total}" },
   legal: {
     lastReviewed: "Note d'information · octobre 2026",
-    privacyLastReviewed: "Notice d'information · Dernière mise à jour : novembre 2026",
+    privacyLastReviewed: "Notice d'information · Dernière mise à jour : décembre 2026",
     reviewNotice:
       "Cette note a pour but d'expliquer clairement aux utilisateurs le fonctionnement actuel de MINDOT et les traitements de données associés. Elle ne constitue pas un conseil juridique.",
     privacyTitle: "Politique de confidentialité",
@@ -1191,6 +1198,11 @@ export const fr: Dictionary = {
         title: "Durée de conservation",
         body: "Les données personnelles sont conservées aussi longtemps que nécessaire à la finalité pour laquelle elles ont été traitées, en tenant compte des obligations prévues par la législation applicable. Lorsque la finalité justifiant la conservation cesse d'exister, les données concernées sont supprimées, détruites ou anonymisées conformément à la législation et aux méthodes techniquement applicables. Les durées de conservation précises dépendent de la catégorie de données et des obligations légales applicables.",
         // LEGAL REVIEW REQUIRED: statutory retention periods (tax/accounting/consumer law) for retained Token, unlock, access-code and order records are deliberately not stated.
+      },
+      {
+        // LEGAL REVIEW REQUIRED: added 2026-12-25 (single-card deletion), approved by the owner before legal review.
+        title: "Supprimer une carte",
+        body: "Vous pouvez supprimer une carte depuis la page « Mes cartes ». Le texte de la carte, votre nom et les mentions J'aime reçues sont supprimés. Les enregistrements de Tokens et d'achats sont conservés à des fins comptables, sans lien avec la carte. Pour les cartes signalées ou ayant fait l'objet d'une décision de modération (retirée, non publiée ou marquée pour examen prioritaire), l'identité de l'auteur est conservée 90 jours afin de prévenir les abus, puis supprimée ; seuls les administrateurs peuvent la voir. Si vous supprimez votre compte, cette information est également supprimée. Pour supprimer une carte ayant une commande en cours, écrivez à destek@mind-ot.com.",
       },
       {
         title: "Supprimer votre compte",

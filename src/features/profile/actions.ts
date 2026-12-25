@@ -6,6 +6,7 @@ import { messageRepository } from "@/features/messages/repository";
 import type { QuoteAttributionError, QuoteAttributionInput } from "@/features/messages/lib/quoteAttribution";
 import { deleteOwnCard } from "@/features/messages/deletion";
 import { recordDeletedSubmission } from "@/features/messages/lib/deletedSubmissions";
+import { scheduleTracePurge } from "@/features/messages/lib/tracePurge";
 import { SUBMIT_RATE_LIMIT_WINDOW_MINUTES, submitMessageRevisionForAuthor } from "@/features/messages/service";
 import { scheduleModerationAlert } from "@/features/moderation/alerts/trigger";
 import { userRepository } from "@/features/users/repository";
@@ -17,17 +18,21 @@ import { PUBLIC_WALL_CONSENT_VERSION } from "./lib/wallConsent";
  * and the ownership check is deleteOwnCard's own query, so a card id that
  * isn't theirs is simply "not-found". Irreversible; Tokens are untouched.
  */
-export async function deleteMyCard(messageId: string): Promise<{ ok: boolean; error?: "auth-required" | "not-found" }> {
+export async function deleteMyCard(
+  messageId: string
+): Promise<{ ok: boolean; error?: "auth-required" | "not-found" | "order-in-progress" }> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return { ok: false, error: "auth-required" };
   if (typeof messageId !== "string" || !messageId) return { ok: false, error: "not-found" };
 
   const result = await deleteOwnCard(messageId, userId);
+  if (result.status === "order-in-progress") return { ok: false, error: "order-in-progress" };
   if (result.status !== "deleted") return { ok: false, error: "not-found" };
 
   const kv = getCacheKv();
   await recordDeletedSubmission(kv, userId, result.submittedAt, SUBMIT_RATE_LIMIT_WINDOW_MINUTES);
+  if (result.tracedAt) await scheduleTracePurge(kv, result.tracedAt);
   // The homepage and the card's tile may still hold its text for a minute or so.
   const keys = [HOME_CACHE_KEY];
   if (result.tileX !== null && result.tileY !== null) keys.push(tileCacheKey(result.tileX, result.tileY));

@@ -343,21 +343,36 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
   );
 }
 
+/** The support address inside a sentence, as a mail link. */
+function SupportText({ text }: { text: string }) {
+  const address = "destek@mind-ot.com";
+  const [before, after = ""] = text.split(address);
+  return (
+    <>
+      {before}
+      <a href={`mailto:${address}`} className="font-medium underline">
+        {address}
+      </a>
+      {after}
+    </>
+  );
+}
+
 /** The card's "⋯" menu. "Delete" is only ever offered on the user's own cards. */
 function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () => void }) {
   const { dictionary } = useLocale();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [confirming, setConfirming] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<"order" | "other" | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function handleDelete() {
-    setFailed(false);
+    setFailure(null);
     startTransition(async () => {
-      const result = await deleteMyCard(messageId).catch(() => ({ ok: false }));
+      const result = await deleteMyCard(messageId).catch(() => ({ ok: false, error: undefined }));
       setConfirming(false);
       if (result.ok) onDeleted();
-      else setFailed(true);
+      else setFailure(result.error === "order-in-progress" ? "order" : "other");
     });
   }
 
@@ -389,9 +404,9 @@ function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () =
           </button>
         </div>
       </details>
-      {failed && (
-        <p role="alert" className="text-center text-xs text-red-700">
-          {dictionary.archive.deleteError}
+      {failure && (
+        <p role="alert" className="mr-9 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+          {failure === "order" ? <SupportText text={dictionary.archive.deleteOrderBlocked} /> : dictionary.archive.deleteError}
         </p>
       )}
       {confirming && (

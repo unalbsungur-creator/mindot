@@ -397,6 +397,27 @@ export const messageLikes = pgTable(
   ]
 );
 
+/**
+ * Who wrote a deleted card that had been reported or moderated — hidden,
+ * admin-only, kept 90 days (features/messages/lib/tracePurge). Not a column on
+ * `messages`, so no card query can ever return it. Migration 0033.
+ */
+export const deletedCardTraces = pgTable(
+  "deleted_card_traces",
+  {
+    messageId: text("message_id")
+      .primaryKey()
+      .references(() => messages.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    statusBefore: messageStatusEnum("status_before").notNull(),
+    reported: boolean("reported").notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("deleted_card_traces_user_idx").on(table.userId), index("deleted_card_traces_deleted_idx").on(table.deletedAt)]
+);
+
 // EPIC 012: User Content Reporting — categories a reporter picks from,
 // grounded in the actual product terminology already used in
 // community-guidelines/terms (illegal content, harassment, spam, etc.),

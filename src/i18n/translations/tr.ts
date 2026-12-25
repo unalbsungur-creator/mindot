@@ -242,6 +242,10 @@ export const tr: Dictionary = {
     securityCheckError: "Lütfen güvenlik doğrulamasını tamamlayıp tekrar deneyin.",
   },
   moderation: {
+    deletedByUserHeading: "Kullanıcının sildiği bildirimli ve kararlı kartlar",
+    deletedByUserNote: "Kart metni silinmiştir. Kimin yazdığı 90 gün sonra kendiliğinden temizlenir.",
+    deletedReportedLabel: "Kullanıcı tarafından silindi, bildirimli",
+    deletedModeratedLabel: "Kullanıcı tarafından silindi, moderasyon kararlı",
     title: "Moderasyon kuyruğu",
     subtitle: "Duvara katılmadan önce gönderilen düşünceleri incele.",
     pendingHeading: "İncelemede",
@@ -364,6 +368,7 @@ export const tr: Dictionary = {
     unauthorizedBody: "Bu sayfayı görüntülemek için admin yetkisi gerekiyor.",
   },
   usersAdmin: {
+    deletedCardsLabel: "Kendi sildiği kartlar (90 gün): {total}, bildirimli {reported}",
     title: "Kullanıcılar",
     subtitle: "Hesap durumunu ve içerik geçmişini yönet.",
     roleUser: "Kullanıcı",
@@ -877,6 +882,7 @@ export const tr: Dictionary = {
     myCardsLinkLabel: "Kartlarım",
   },
   archive: {
+    deleteOrderBlocked: "Bu kart için devam eden bir siparişin var. Kartı silmek için destek@mind-ot.com adresine yaz.",
     cardMenuLabel: "Kart menüsü",
     deleteAction: "Sil",
     deleteConfirmTitle: "Kartı sil",
@@ -1103,6 +1109,7 @@ export const tr: Dictionary = {
         title: "Gizlilik",
         paragraphs: [
           "İmzasız bıraktığın kartta adın ve fotoğrafın başkalarına gösterilmez. Hangi verilerin neden işlendiğini Gizlilik Politikası anlatır.",
+          "Sildiğin kart bildirilmiş ya da moderasyon kararı almışsa, kimin yazdığı bilgisi kötüye kullanımı önlemek için 90 gün saklanıp silinir.",
         ],
         steps: [],
       },
@@ -1130,7 +1137,7 @@ export const tr: Dictionary = {
   notifications: { bellLabel: "Bildirimler", panelTitle: "Bildirimler", unreadCountLabel: "okunmamış", unreadBadgeLabel: "Okunmadı", markAsRead: "Okundu işaretle", markAllAsRead: "Tümünü okundu işaretle", markingAllAsRead: "İşaretleniyor…", viewAllLink: "Tüm bildirimler", emptyTitle: "Henüz bildirimin yok", emptyBody: "Bir gelişme olduğunda burada göreceksin.", loading: "Bildirimler yükleniyor…", error: "Bildirimler yüklenemedi.", retry: "Tekrar dene", typeMessageApproved: "Notun onaylandı.", typeMessageRejected: "Notun yayınlanmadı.", typeReportResolved: "Bildirimin çözüldü.", typeReportDismissed: "Bildirimin reddedildi.", pageTitle: "Bildirimler", pageSubtitle: "Tüm bildirim geçmişin, en yeniden en eskiye.", signInRequiredBody: "Bildirimlerini görmek için giriş yapmalısın.", paginationPrev: "Önceki", paginationNext: "Sonraki", paginationLabel: "{page} / {total}" },
   legal: {
     lastReviewed: "Bilgilendirme metni · Ekim 2026",
-    privacyLastReviewed: "Bilgilendirme metni · Son güncelleme: Kasım 2026",
+    privacyLastReviewed: "Bilgilendirme metni · Son güncelleme: Aralık 2026",
     reviewNotice:
       "Bu metin, MINDOT’un mevcut hizmet ve veri işleme süreçlerini kullanıcıya açık biçimde anlatmak amacıyla hazırlanmıştır. Hukuki danışmanlık niteliğinde değildir.",
     privacyTitle: "Gizlilik Politikası",
@@ -1193,6 +1200,11 @@ export const tr: Dictionary = {
         title: "Saklama süresi",
         body: "Kişisel veriler, işlenme amacı için gerekli olduğu süre boyunca ve ilgili mevzuatın öngördüğü yükümlülükler dikkate alınarak saklanır. Bir verinin saklanmasını gerektiren amaç ortadan kalktığında, ilgili veri mevzuata ve teknik olarak uygulanabilir yöntemlere uygun şekilde silinir, yok edilir veya anonim hale getirilir. Kesin saklama süreleri veri kategorisi ve hukuki yükümlülüklere göre belirlenir.",
         // LEGAL REVIEW REQUIRED: statutory retention periods (tax/accounting/consumer law) for retained Token, unlock, access-code and order records are deliberately not stated.
+      },
+      {
+        // LEGAL REVIEW REQUIRED: added 2026-12-25 (single-card deletion), approved by the owner before legal review.
+        title: "Tek bir kartı silme",
+        body: "Kartınızı “Kartlarım” sayfasından silebilirsiniz. Kartın metni, adınız ve aldığı beğeniler silinir. Token ve satın alma kayıtları, karta bağlantısı olmadan muhasebe için saklanır. Bildirilmiş ya da hakkında moderasyon kararı verilmiş (yayından kaldırılmış, yayınlanmamış veya öncelikli incelemeye alınmış) kartlarda, kötüye kullanımı önlemek amacıyla kartı kimin yazdığı bilgisi 90 gün saklanır ve sonra silinir; bu bilgiyi yalnızca yöneticiler görür. Hesabınızı silerseniz bu bilgi de silinir. Devam eden bir siparişi olan kartı silmek için destek@mind-ot.com adresine yazmanız gerekir.",
       },
       {
         title: "Hesabınızı silme",

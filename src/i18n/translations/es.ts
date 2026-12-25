@@ -240,6 +240,10 @@ export const es: Dictionary = {
     securityCheckError: "Completa la verificación de seguridad e inténtalo de nuevo.",
   },
   moderation: {
+    deletedByUserHeading: "Tarjetas denunciadas o moderadas, eliminadas por su autor",
+    deletedByUserNote: "El texto de la tarjeta se ha eliminado. Quién la escribió se borra automáticamente a los 90 días.",
+    deletedReportedLabel: "Eliminada por el usuario, denunciada",
+    deletedModeratedLabel: "Eliminada por el usuario, con decisión de moderación",
     title: "Cola de moderación",
     subtitle: "Revisa los pensamientos enviados antes de que se unan al muro.",
     pendingHeading: "Pendientes",
@@ -362,6 +366,7 @@ export const es: Dictionary = {
     unauthorizedBody: "Necesitas acceso de administrador para ver esta página.",
   },
   usersAdmin: {
+    deletedCardsLabel: "Tarjetas eliminadas por el usuario (90 días): {total}, denunciadas {reported}",
     title: "Usuarios",
     subtitle: "Gestiona el estado de la cuenta y el historial de contenido.",
     roleUser: "Usuario",
@@ -875,6 +880,7 @@ export const es: Dictionary = {
     myCardsLinkLabel: "Mis tarjetas",
   },
   archive: {
+    deleteOrderBlocked: "Tienes un pedido en curso para esta tarjeta. Para eliminar la tarjeta, escribe a destek@mind-ot.com.",
     cardMenuLabel: "Menú de la tarjeta",
     deleteAction: "Eliminar",
     deleteConfirmTitle: "Eliminar tarjeta",
@@ -1101,6 +1107,7 @@ export const es: Dictionary = {
         title: "Privacidad",
         paragraphs: [
           "En una tarjeta sin firmar, tu nombre y tu foto no se muestran a los demás. La política de privacidad explica qué datos se tratan y por qué.",
+          "Si una tarjeta que eliminas había sido denunciada o moderada, quién la escribió se conserva 90 días para evitar abusos y después se elimina.",
         ],
         steps: [],
       },
@@ -1128,7 +1135,7 @@ export const es: Dictionary = {
   notifications: { bellLabel: "Notificaciones", panelTitle: "Notificaciones", unreadCountLabel: "sin leer", unreadBadgeLabel: "Sin leer", markAsRead: "Marcar como leído", markAllAsRead: "Marcar todo como leído", markingAllAsRead: "Marcando…", viewAllLink: "Ver todas las notificaciones", emptyTitle: "Aún no tienes notificaciones", emptyBody: "Aquí verás las novedades cuando ocurran.", loading: "Cargando notificaciones…", error: "No se pudieron cargar las notificaciones.", retry: "Reintentar", typeMessageApproved: "Tu nota fue aprobada.", typeMessageRejected: "Tu nota no fue publicada.", typeReportResolved: "Tu reporte fue resuelto.", typeReportDismissed: "Tu reporte fue descartado.", pageTitle: "Notificaciones", pageSubtitle: "Tu historial completo, de más reciente a más antiguo.", signInRequiredBody: "Inicia sesión para ver tus notificaciones.", paginationPrev: "Anterior", paginationNext: "Siguiente", paginationLabel: "{page} / {total}" },
   legal: {
     lastReviewed: "Aviso informativo · octubre de 2026",
-    privacyLastReviewed: "Aviso informativo · Última actualización: noviembre de 2026",
+    privacyLastReviewed: "Aviso informativo · Última actualización: diciembre de 2026",
     reviewNotice:
       "Este aviso explica de forma clara a las personas usuarias cómo funciona MINDOT actualmente y qué datos se tratan en el proceso. No constituye asesoramiento legal.",
     privacyTitle: "Política de privacidad",
@@ -1191,6 +1198,11 @@ export const es: Dictionary = {
         title: "Plazo de conservación",
         body: "Los datos personales se conservan durante el tiempo necesario para la finalidad para la que fueron tratados, teniendo en cuenta las obligaciones previstas en la legislación aplicable. Cuando desaparece la finalidad que justifica su conservación, los datos correspondientes se eliminan, destruyen o anonimizan de conformidad con la legislación y con métodos técnicamente aplicables. Los plazos de conservación concretos dependen de la categoría de datos y de las obligaciones legales aplicables.",
         // LEGAL REVIEW REQUIRED: statutory retention periods (tax/accounting/consumer law) for retained Token, unlock, access-code and order records are deliberately not stated.
+      },
+      {
+        // LEGAL REVIEW REQUIRED: added 2026-12-25 (single-card deletion), approved by the owner before legal review.
+        title: "Eliminar una sola tarjeta",
+        body: "Puede eliminar una tarjeta desde la página «Mis tarjetas». Se eliminan el texto de la tarjeta, su nombre y los «me gusta» recibidos. Los registros de Tokens y compras se conservan con fines contables, sin vínculo con la tarjeta. En las tarjetas denunciadas o sobre las que se ha tomado una decisión de moderación (retirada, no publicada o marcada para revisión prioritaria), se conserva durante 90 días quién la escribió, para evitar abusos, y después se elimina; solo los administradores pueden verlo. Si elimina su cuenta, esa información también se elimina. Para eliminar una tarjeta con un pedido en curso, escriba a destek@mind-ot.com.",
       },
       {
         title: "Eliminar su cuenta",

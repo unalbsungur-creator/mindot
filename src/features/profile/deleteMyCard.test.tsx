@@ -17,7 +17,8 @@ before(async () => {
     namedExports: {
       deleteOwnCard: async (messageId: string, userId: string) => {
         calls.deleted.push([messageId, userId]);
-        return messageId === "mine" ? { status: "deleted", tileX: 2, tileY: 3, submittedAt: new Date(0) } : { status: "not-found" };
+        if (messageId === "ordered") return { status: "order-in-progress" };
+        return messageId === "mine" ? { status: "deleted", tileX: 2, tileY: 3, submittedAt: new Date(0), tracedAt: null } : { status: "not-found" };
       },
     },
   });
@@ -45,6 +46,11 @@ describe("deleteMyCard", () => {
     assert.deepEqual(await actions.deleteMyCard("mine"), { ok: true });
     assert.deepEqual(calls.deleted, [["mine", "user-1"]]);
     assert.deepEqual(calls.keys, ["cache:home:v1", "cache:tile:v1:2:3"]);
+  });
+
+  it("passes on the refusal for an unfinished order", async () => {
+    assert.deepEqual(await actions.deleteMyCard("ordered"), { ok: false, error: "order-in-progress" });
+    assert.deepEqual(calls.keys, []);
   });
 
   it("answers the same for someone else's card and a missing one", async () => {

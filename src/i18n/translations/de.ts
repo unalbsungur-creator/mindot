@@ -240,6 +240,10 @@ export const de: Dictionary = {
     securityCheckError: "Bitte schließe die Sicherheitsprüfung ab und versuche es erneut.",
   },
   moderation: {
+    deletedByUserHeading: "Gemeldete oder moderierte Karten, vom Verfasser gelöscht",
+    deletedByUserNote: "Der Text der Karte ist gelöscht. Wer sie geschrieben hat, wird nach 90 Tagen automatisch entfernt.",
+    deletedReportedLabel: "Vom Nutzer gelöscht, gemeldet",
+    deletedModeratedLabel: "Vom Nutzer gelöscht, mit Moderationsentscheidung",
     title: "Moderations\u00ADwarteschlange",
     subtitle: "Eingereichte Gedanken prüfen, bevor sie der Wand beitreten.",
     pendingHeading: "Ausstehend",
@@ -362,6 +366,7 @@ export const de: Dictionary = {
     unauthorizedBody: "Du benötigst Admin-Zugriff, um diese Seite zu sehen.",
   },
   usersAdmin: {
+    deletedCardsLabel: "Selbst gelöschte Karten (90 Tage): {total}, davon gemeldet {reported}",
     title: "Nutzer",
     subtitle: "Kontostatus und Inhaltsverlauf verwalten.",
     roleUser: "Nutzer",
@@ -875,6 +880,7 @@ export const de: Dictionary = {
     myCardsLinkLabel: "Meine Karten",
   },
   archive: {
+    deleteOrderBlocked: "Für diese Karte läuft noch eine Bestellung. Um die Karte zu löschen, schreib an destek@mind-ot.com.",
     cardMenuLabel: "Kartenmenü",
     deleteAction: "Löschen",
     deleteConfirmTitle: "Karte löschen",
@@ -1101,6 +1107,7 @@ export const de: Dictionary = {
         title: "Datenschutz",
         paragraphs: [
           "Bei einer unsignierten Karte werden anderen weder dein Name noch dein Foto gezeigt. Welche Daten warum verarbeitet werden, steht in der Datenschutzerklärung.",
+          "Wurde eine von dir gelöschte Karte gemeldet oder moderiert, wird zur Verhinderung von Missbrauch 90 Tage lang gespeichert, wer sie geschrieben hat, und danach gelöscht.",
         ],
         steps: [],
       },
@@ -1128,7 +1135,7 @@ export const de: Dictionary = {
   notifications: { bellLabel: "Benachrichtigungen", panelTitle: "Benachrichtigungen", unreadCountLabel: "ungelesen", unreadBadgeLabel: "Ungelesen", markAsRead: "Als gelesen markieren", markAllAsRead: "Alle als gelesen markieren", markingAllAsRead: "Wird markiert…", viewAllLink: "Alle Benachrichtigungen anzeigen", emptyTitle: "Noch keine Benachrichtigungen", emptyBody: "Hier erscheinen Updates, sobald etwas passiert.", loading: "Benachrichtigungen werden geladen…", error: "Benachrichtigungen konnten nicht geladen werden.", retry: "Erneut versuchen", typeMessageApproved: "Deine Notiz wurde genehmigt.", typeMessageRejected: "Deine Notiz wurde nicht veröffentlicht.", typeReportResolved: "Deine Meldung wurde bearbeitet.", typeReportDismissed: "Deine Meldung wurde abgelehnt.", pageTitle: "Benachrichtigungen", pageSubtitle: "Dein vollständiger Benachrichtigungsverlauf, neueste zuerst.", signInRequiredBody: "Melde dich an, um deine Benachrichtigungen zu sehen.", paginationPrev: "Zurück", paginationNext: "Weiter", paginationLabel: "{page} / {total}" },
   legal: {
     lastReviewed: "Informationshinweis · Oktober 2026",
-    privacyLastReviewed: "Informationshinweis · Zuletzt aktualisiert: November 2026",
+    privacyLastReviewed: "Informationshinweis · Zuletzt aktualisiert: Dezember 2026",
     reviewNotice:
       "Dieser Hinweis erklärt Nutzerinnen und Nutzern in verständlicher Form, wie MINDOT aktuell arbeitet und welche Daten dabei verarbeitet werden. Er stellt keine Rechtsberatung dar.",
     privacyTitle: "Datenschutzerklärung",
@@ -1191,6 +1198,11 @@ export const de: Dictionary = {
         title: "Aufbewahrungsdauer",
         body: "Personenbezogene Daten werden so lange aufbewahrt, wie es für den jeweiligen Verarbeitungszweck erforderlich ist, unter Berücksichtigung der Pflichten aus den anwendbaren Rechtsvorschriften. Entfällt der Zweck, der die Aufbewahrung erforderlich macht, werden die betreffenden Daten in einer den Rechtsvorschriften und technisch umsetzbaren Verfahren entsprechenden Weise gelöscht, vernichtet oder anonymisiert. Die genauen Aufbewahrungsfristen richten sich nach der Datenkategorie und den geltenden rechtlichen Pflichten.",
         // LEGAL REVIEW REQUIRED: statutory retention periods (tax/accounting/consumer law) for retained Token, unlock, access-code and order records are deliberately not stated.
+      },
+      {
+        // LEGAL REVIEW REQUIRED: added 2026-12-25 (single-card deletion), approved by the owner before legal review.
+        title: "Eine einzelne Karte löschen",
+        body: "Sie können eine Karte auf der Seite „Meine Karten“ löschen. Der Text der Karte, Ihr Name und die erhaltenen Likes werden gelöscht. Token- und Kaufdaten werden ohne Verknüpfung mit der Karte für die Buchhaltung aufbewahrt. Bei Karten, die gemeldet wurden oder zu denen eine Moderationsentscheidung getroffen wurde (entfernt, nicht veröffentlicht oder zur vorrangigen Prüfung markiert), wird zur Verhinderung von Missbrauch 90 Tage lang gespeichert, wer die Karte geschrieben hat, und danach gelöscht; nur Administratoren können dies sehen. Wenn Sie Ihr Konto löschen, wird auch diese Angabe gelöscht. Um eine Karte mit laufender Bestellung zu löschen, schreiben Sie an destek@mind-ot.com.",
       },
       {
         title: "Ihr Konto löschen",

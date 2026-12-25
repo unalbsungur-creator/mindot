@@ -242,6 +242,10 @@ export const en: Dictionary = {
     securityCheckError: "Please complete the security check and try again.",
   },
   moderation: {
+    deletedByUserHeading: "Reported or moderated cards deleted by their author",
+    deletedByUserNote: "The card's text has been deleted. Who wrote it is cleared automatically after 90 days.",
+    deletedReportedLabel: "Deleted by the user, reported",
+    deletedModeratedLabel: "Deleted by the user, had a moderation decision",
     title: "Moderation queue",
     subtitle: "Review submitted thoughts before they join the wall.",
     pendingHeading: "Pending",
@@ -364,6 +368,7 @@ export const en: Dictionary = {
     unauthorizedBody: "You need admin access to view this page.",
   },
   usersAdmin: {
+    deletedCardsLabel: "Cards deleted by this user (90 days): {total}, reported {reported}",
     title: "Users",
     subtitle: "Manage account status and content history.",
     roleUser: "User",
@@ -877,6 +882,7 @@ export const en: Dictionary = {
     myCardsLinkLabel: "My Cards",
   },
   archive: {
+    deleteOrderBlocked: "You have an order in progress for this card. To delete the card, write to destek@mind-ot.com.",
     cardMenuLabel: "Card menu",
     deleteAction: "Delete",
     deleteConfirmTitle: "Delete card",
@@ -1103,6 +1109,7 @@ export const en: Dictionary = {
         title: "Privacy",
         paragraphs: [
           "On a card you leave unsigned, your name and photo aren't shown to others. The Privacy Policy explains which data is processed and why.",
+          "If a card you delete had been reported or had a moderation decision, who wrote it is kept for 90 days to prevent abuse and then deleted.",
         ],
         steps: [],
       },
@@ -1182,7 +1189,7 @@ export const en: Dictionary = {
   },
   legal: {
     lastReviewed: "Informational notice · October 2026",
-    privacyLastReviewed: "Informational notice · Last updated: November 2026",
+    privacyLastReviewed: "Informational notice · Last updated: December 2026",
     reviewNotice:
       "This notice is written to explain MINDOT's current service and data-processing practices to users in plain terms. It does not constitute legal advice.",
     privacyTitle: "Privacy Policy",
@@ -1245,6 +1252,11 @@ export const en: Dictionary = {
         title: "Retention period",
         body: "Personal data is retained for as long as necessary for the purpose it was processed for, taking into account obligations under applicable law. Once the purpose requiring retention no longer applies, the relevant data is deleted, destroyed, or anonymized in a manner compliant with applicable law and technically feasible methods. Exact retention periods depend on the category of data and the applicable legal obligations.",
         // LEGAL REVIEW REQUIRED: statutory retention periods (tax/accounting/consumer law) for retained Token, unlock, access-code and order records are deliberately not stated.
+      },
+      {
+        // LEGAL REVIEW REQUIRED: added 2026-12-25 (single-card deletion), approved by the owner before legal review.
+        title: "Deleting a single card",
+        body: "You can delete a card from the “My Cards” page. The card's text, your name and the likes it received are deleted. Token and purchase records are kept for accounting, with no link to the card. For cards that were reported or had a moderation decision (taken down, not published or marked for priority review), who wrote the card is kept for 90 days to prevent abuse and then deleted; only administrators can see it. If you delete your account, that information is deleted too. To delete a card with an order in progress, you need to write to destek@mind-ot.com.",
       },
       {
         title: "Deleting your account",

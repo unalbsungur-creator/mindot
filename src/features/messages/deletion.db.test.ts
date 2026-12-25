@@ -9,7 +9,9 @@ import { getSavedCards } from "@/features/profile/repository";
 import { listReportsClosedByDeletion, reportRepository } from "@/features/reports/repository";
 import { tokenRepository } from "@/features/tokens/repository";
 import { deleteOwnCard } from "./deletion";
+import { userRepository } from "@/features/users/repository";
 import { messageRepository } from "./repository";
+import { countDeletedCardTraces, listDeletedCardTraces, purgeExpiredCardTraces } from "./traces";
 
 // Deleting one's own card against real PostgreSQL. `npm run test:db:card-delete`
 // (throwaway Docker Postgres in TOKEN_TEST_DATABASE_URL); skipped without one.
@@ -68,13 +70,100 @@ describe("deleting your own card on PostgreSQL", { skip: TEST_URL ? false : "TOK
     assert.equal((await row(id)).content, "a findable thought");
   });
 
-  it("removes a card in any state entirely when nothing needs it", async () => {
+  const trace = async (id: string) => (await sql`select * from deleted_card_traces where message_id = ${id}`)[0];
+
+  it("removes a never reported, never moderated card entirely and leaves no trace", async () => {
     const owner = await user();
-    for (const status of ["approved", "pending", "rejected", "archived"]) {
+    for (const status of ["approved", "pending"]) {
       const { id } = await card(owner, status);
       assert.equal((await deleteOwnCard(id, owner)).status, "deleted", status);
       assert.equal(await row(id), undefined, status);
+      assert.equal(await trace(id), undefined, status);
     }
+  });
+
+  it("keeps who wrote a taken-down, rejected or priority card, without its text, for the admin", async () => {
+    const owner = await user();
+    const taken = await card(owner, "archived");
+    const rejected = await card(owner, "rejected");
+    const priority = await card(owner, "pending");
+    await sql`update messages set ai_moderation_categories = '{crisis}' where id = ${priority.id}`;
+    for (const { id } of [taken, rejected, priority]) {
+      await deleteOwnCard(id, owner);
+      const kept = await row(id);
+      assert.equal(kept.content, "");
+      assert.notEqual(kept.author_id, owner);
+      assert.equal(kept.ai_moderation_categories, null);
+      assert.equal((await trace(id)).user_id, owner);
+    }
+    assert.equal((await listDeletedCardTraces()).filter((entry) => entry.userId === owner && !entry.reported).length, 3);
+    assert.deepEqual((await countDeletedCardTraces([owner])).get(owner), { total: 3, reported: 0 });
+  });
+
+  it("forgets the writer after 90 days", async () => {
+    const owner = await user();
+    const old = await card(owner, "rejected");
+    const fresh = await card(owner, "rejected");
+    await deleteOwnCard(old.id, owner);
+    await deleteOwnCard(fresh.id, owner);
+    await sql`update deleted_card_traces set deleted_at = now() - interval '91 days' where message_id = ${old.id}`;
+    assert.ok(!(await listDeletedCardTraces()).some((entry) => entry.messageId === old.id), "hidden before the purge too");
+    const { purged, oldestRemaining } = await purgeExpiredCardTraces();
+    assert.ok(purged >= 1 && oldestRemaining);
+    assert.equal(await trace(old.id), undefined);
+    assert.ok(await trace(fresh.id));
+    assert.equal((await row(old.id)).content, "", "the empty card row stays");
+  });
+
+  it("drops the trail when the account itself is deleted", async () => {
+    const owner = await user();
+    const { id } = await card(owner, "rejected");
+    await deleteOwnCard(id, owner);
+    assert.equal((await userRepository.deleteAccount(owner)).status, "deleted");
+    assert.equal(await trace(id), undefined);
+  });
+
+  async function order(cardId: string, buyer: string, status: string) {
+    const project = uid("project");
+    await sql`
+      insert into memory_projects (id, message_id, created_by, capture_mode, output_type)
+      values (${project}, ${cardId}, ${buyer}, 'note_only', 'physical_gift')`;
+    await sql`
+      insert into physical_orders (id, memory_project_id, order_number, status, created_by)
+      values (${uid("order")}, ${project}, ${uid("MND")}, ${status}, ${buyer})`;
+  }
+
+  it("refuses while an order is unfinished, changing nothing", async () => {
+    const owner = await user();
+    for (const status of ["pending", "awaiting_dilekkutum_order", "matched", "in_production", "packaged", "shipped"]) {
+      const { id } = await card(owner);
+      await order(id, owner, status);
+      assert.deepEqual(await deleteOwnCard(id, owner), { status: "order-in-progress" }, status);
+      assert.equal((await row(id)).content, "a findable thought", status);
+    }
+  });
+
+  it("allows it once the order is completed or cancelled", async () => {
+    const owner = await user();
+    for (const status of ["completed", "cancelled"]) {
+      const { id } = await card(owner);
+      await order(id, owner, status);
+      assert.equal((await deleteOwnCard(id, owner)).status, "deleted", status);
+    }
+  });
+
+  it("treats a digital frame as unfinished until its access code is redeemed", async () => {
+    const owner = await user();
+    const { id } = await card(owner);
+    const project = uid("project");
+    await sql`
+      insert into memory_projects (id, message_id, created_by, capture_mode, output_type)
+      values (${project}, ${id}, ${owner}, 'note_only', 'digital_frame')`;
+    assert.deepEqual(await deleteOwnCard(id, owner), { status: "order-in-progress" });
+    await sql`
+      insert into digital_access_codes (id, memory_project_id, code, status, redeemed_by)
+      values (${uid("code")}, ${project}, ${uid("CODE")}, 'redeemed', ${owner})`;
+    assert.equal((await deleteOwnCard(id, owner)).status, "deleted");
   });
 
   it("takes it off the wall, search, personal wall, share page and other people's saved list", async () => {
@@ -138,6 +227,8 @@ describe("deleting your own card on PostgreSQL", { skip: TEST_URL ? false : "TOK
     const closed = (await sql`select status, reviewed_by, details from message_reports where id = ${report!.id}`)[0];
     assert.deepEqual({ ...closed }, { status: "resolved", reviewed_by: null, details: null });
     assert.ok((await listReportsClosedByDeletion()).some((entry) => entry.id === report!.id));
+    const admins = (await listDeletedCardTraces()).find((entry) => entry.messageId === id);
+    assert.deepEqual([admins?.userId, admins?.reported, admins?.statusBefore], [owner, true, "approved"]);
     assert.equal(await messageRepository.restore(id, admin), null, "an admin can't bring it back");
     assert.ok(!(await messageRepository.listArchived()).some((m) => m.id === id));
     assert.deepEqual(await deleteOwnCard(id, kept.author_id), { status: "not-found" });
