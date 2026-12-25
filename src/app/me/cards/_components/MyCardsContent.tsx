@@ -366,6 +366,18 @@ function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () =
   const [failure, setFailure] = useState<"order" | "other" | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  // Closed by a press outside, never by losing focus alone: WebKit (every
+  // iPhone browser, Safari on Mac) doesn't focus a button that is tapped or
+  // clicked, so a close-on-blur removed "Delete" before its click could land.
+  useEffect(() => {
+    function closeOnOutsidePress(event: PointerEvent) {
+      const menu = menuRef.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    }
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, []);
+
   function handleDelete() {
     setFailure(null);
     startTransition(async () => {
@@ -382,7 +394,13 @@ function CardMenu({ messageId, onDeleted }: { messageId: string; onDeleted: () =
         ref={menuRef}
         className="absolute right-2 top-2 z-10"
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+          // Keyboard: focus moved on to something else (null = WebKit's tap, see above).
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !event.currentTarget.open) return;
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
         }}
       >
         <summary

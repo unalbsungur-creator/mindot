@@ -52,7 +52,8 @@
     "db:repair-placements": "tsx src/lib/db/repairPlacements.ts",
     "db:recalibrate-sequence": "tsx src/lib/db/recalibratePlacementSequence.ts",
     "auth:apple-secret": "tsx src/lib/createAppleClientSecret.ts",
-    "assets:validate-standard": "tsx src/lib/assets/validateStandardAssets.ts"
+    "assets:validate-standard": "tsx src/lib/assets/validateStandardAssets.ts",
+    "test:e2e:card-menu": "node scripts/card-menu-e2e.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
@@ -77,6 +78,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "patch-package": "^8.0.1",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5",
