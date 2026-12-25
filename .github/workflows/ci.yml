@@ -72,6 +72,11 @@ jobs:
 
       - run: npx tsc --noEmit
 
+      # The card menu in real browser engines, with touch taps: a WebKit-only
+      # failure (iPhone "Delete" doing nothing) is invisible to every other test.
+      - run: npx playwright install --with-deps webkit chromium
+      - run: npm run test:e2e:card-menu
+
       # Build the staging Worker artifact from a clean, isolated checkout.
       # build:cf:staging strips DATABASE_URL and refuses .env files; this is
       # a build-only check and does not deploy or contact Cloudflare.
