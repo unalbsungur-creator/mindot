@@ -101,7 +101,9 @@ export function PinnedPreview({ note, anchorRef, formRef }: PinnedPreviewProps) 
     const timer = window.setTimeout(() => {
       const field = document.activeElement;
       if (!isTextField(field)) return;
-      const hidden = bottom + 8 - field.getBoundingClientRect().top;
+      // The page's sticky header may reach further down than this small preview.
+      const covered = Math.max(bottom, document.querySelector("header")?.getBoundingClientRect().bottom ?? 0);
+      const hidden = covered + 8 - field.getBoundingClientRect().top;
       if (hidden > 0) window.scrollBy({ top: -hidden });
     }, 250);
     return () => window.clearTimeout(timer);
