@@ -9,6 +9,7 @@ import { FrostDrift, renderNoteDecoration } from "../lib/noteDecorations";
 import { footballBallBackground } from "../lib/sportsBall";
 import { noteDisplayContent } from "../lib/displayContent";
 import { effectiveTextAlign, textAlignClass } from "../lib/textAlign";
+import { isLineByLine } from "../lib/lineText";
 import { cardCqw, GROWING_PADDING, HEART_TEXT_BOX, layoutCardText } from "../lib/cardText";
 import { noteFontFamilyClass } from "../lib/textScale";
 import type { NoteData } from "../types";
@@ -261,6 +262,9 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
   const textLayout = layoutCardText({ templateId: note.templateId, content, fontFamily, rows: bylineRows });
   const textStyle: CSSProperties = { fontSize: cardCqw(textLayout.fontSize), lineHeight: textLayout.lineHeight };
   const textLines = textLayout.lines.join("\n");
+  // Written line by line: the computed lines are the writer's own and the browser must not break them again.
+  const lineByLine = isLineByLine(content);
+  const wrapClass = lineByLine ? "whitespace-pre" : "whitespace-pre-line break-words";
   const byline = (className?: string, withGap = true) => (
     <CardByline
       authorName={note.authorName}
@@ -500,7 +504,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
               }}
             >
               <div className="flex min-h-0 flex-1 flex-col justify-center">
-                <p lang={note.language} className={cn("whitespace-pre-line break-words text-ink", fontFamilyClass, alignClass)} style={textStyle}>
+                <p lang={note.language} className={cn(wrapClass, "text-ink", fontFamilyClass, alignClass)} style={textStyle}>
                   {textLines}
                 </p>
               </div>
@@ -547,7 +551,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
           // safety net, never an active truncation.
           <div className="flex h-[82%] w-[82%] flex-col overflow-hidden rounded-full bg-paper-cream p-[18%] text-center shadow-inner">
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-              <p lang={note.language} className={cn("max-w-full whitespace-pre-line break-words text-ink", fontFamilyClass)} style={textStyle}>
+              <p lang={note.language} className={cn("max-w-full", wrapClass, "text-ink", fontFamilyClass)} style={textStyle}>
                 {textLines}
               </p>
             </div>
@@ -560,7 +564,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
                 `break-words` stays as a last resort. `whitespace-pre-line` draws the computed lines. */}
             {isHeart ? (
               <div className="flex min-h-0 flex-1 flex-col justify-center">
-                <p lang={note.language} className={cn("whitespace-pre-line break-words text-ink", fontFamilyClass, alignClass)} style={textStyle}>
+                <p lang={note.language} className={cn(wrapClass, "text-ink", fontFamilyClass, alignClass)} style={textStyle}>
                   {textLines}
                 </p>
               </div>
@@ -569,8 +573,8 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
               // card-text rule, but the browser breaks the lines with the font it actually draws (Geist
               // runs ~3% narrower than the measured Noto Sans), so the card is never taller than the
               // board's placement footprint expects. `text-pretty` keeps a lone last word off its own line.
-              <p lang={note.language} className={cn("whitespace-pre-line break-words text-pretty text-ink", fontFamilyClass, alignClass)} style={textStyle}>
-                {content}
+              <p lang={note.language} className={cn(wrapClass, !lineByLine && "text-pretty", "text-ink", fontFamilyClass, alignClass)} style={textStyle}>
+                {lineByLine ? textLines : content}
               </p>
             )}
             {/* Heart: the signature at the bottom of its box, where the point narrows. Growing: under the text (the card's gap). */}

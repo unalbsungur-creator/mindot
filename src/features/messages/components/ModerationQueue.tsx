@@ -1,5 +1,6 @@
 "use client";
 
+import { plainCardText } from "@/features/notes/lib/lineText";
 import { useState, useTransition, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -412,7 +413,7 @@ function RevisionQueueCard({
         <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">
           {dictionary.moderation.revisionCurrentLabel}
         </span>
-        <p className="line-clamp-3 break-words text-sm text-ink-soft">{message.content}</p>
+        <p className="line-clamp-3 break-words text-sm text-ink-soft">{plainCardText(message.content)}</p>
       </div>
 
       <div className="flex justify-center">

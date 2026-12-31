@@ -27,6 +27,8 @@ const MAX_DRAFT_AGE_MS = 30 * 60 * 1000;
 
 export interface WriteDraft {
   content: string;
+  /** "Write line by line": `content` is the six line boxes joined by "\n". Optional like `textAlign`. */
+  lineByLine?: boolean;
   templateId: string;
   /** EPIC — Kart Yazı Tipi Seçenekleri: optional — a draft saved before this field existed simply restores as `undefined`, and `WriteThoughtForm`'s own state already defaults that to `"modern"`; no key-version bump needed for a purely additive field. */
   fontFamily?: NoteTextFontFamily;

@@ -47,6 +47,7 @@ import {
 import type { NoteDecoration, NoteShape, NoteTemplate, NoteTextAlign, NoteTextFontFamily, SportsColorKey } from "@/features/notes/types";
 import { PDF_COLORS, PDF_PAPER_COLORS } from "@/features/memories/services/pdfPalette";
 import { noteDisplayContent } from "@/features/notes/lib/displayContent";
+import { isLineByLine } from "@/features/notes/lib/lineText";
 import { readPublicAsset } from "./publicAsset";
 
 /**
@@ -471,7 +472,8 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
         fontSize: fontPx,
         lineHeight: layout.lineHeight,
         color: PDF_COLORS.ink,
-        whiteSpace: "pre-line",
+        // A line-by-line card's lines are final; Satori must not break them again.
+        whiteSpace: isLineByLine(content) ? "pre" : "pre-line",
         ...alignStyle,
         ...extra,
       }}

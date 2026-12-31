@@ -17,6 +17,9 @@
  * needed to make this estimate reliable.
  */
 import { getNoteTemplate } from "../config/templates";
+import { layoutCardText } from "./cardText";
+import { noteDisplayContent } from "./displayContent";
+import { isLineByLine } from "./lineText";
 import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT, type NoteTextSizeTier } from "./textScale";
 import type { NoteTextFontFamily } from "../types";
 
@@ -169,13 +172,16 @@ export function estimateNoteFootprint(
     return { width: BASE_WIDTH, height: Math.round((BASE_WIDTH * template.imageHeight) / template.imageWidth) };
   }
 
+  const paddingY = isHeart ? HEART_PADDING_Y : STANDARD_PADDING_Y;
+  // Written line by line: the card draws exactly these lines, so no estimate.
+  const lineByLine = isLineByLine(content) ? layoutCardText({ templateId, content: noteDisplayContent(templateId, content), fontFamily, rows: { main: true } }) : null;
+
   // Line-aware, like Note.tsx. The two short tiers keep the "default" size on every card this estimates (only fixed-box Standard cards size them up).
   const tier = noteTextSizeTier(content, STANDARD_LINE_BREAK_WEIGHT);
   const metrics = FONT_METRICS[fontFamily][tier === "xlarge" || tier === "large" ? "default" : tier];
 
-  const lines = estimateLineCount(content, metrics.charsPerLine);
-  const paddingY = isHeart ? HEART_PADDING_Y : STANDARD_PADDING_Y;
-  let height = paddingY + lines * metrics.lineHeight + CONTENT_TO_AUTHOR_GAP + AUTHOR_LINE_HEIGHT;
+  const textHeight = lineByLine ? lineByLine.textHeight : estimateLineCount(content, metrics.charsPerLine) * metrics.lineHeight;
+  let height = paddingY + textHeight + CONTENT_TO_AUTHOR_GAP + AUTHOR_LINE_HEIGHT;
 
   if (isHeart) {
     // `aspect-[4/5]` forces height to at least width * 5/4, regardless of content.

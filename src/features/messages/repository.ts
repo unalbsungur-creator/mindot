@@ -410,6 +410,16 @@ function turkishSearchKeyword(keyword: string): string {
   return keyword.replace(/İ/g, "i").replace(/I/g, "ı");
 }
 
+/**
+ * The keyword search over a card's text. Line breaks (a free card's "\n", a
+ * line-by-line card's U+2028) read as spaces, so a phrase that runs across
+ * two lines is still found.
+ */
+function contentMatches(keyword: string) {
+  const oneLine = sql`regexp_replace(${messages.content}, '[ ' || chr(10) || chr(8232) || ']+', ' ', 'g')`;
+  return ilike(oneLine, `%${turkishSearchKeyword(keyword)}%`);
+}
+
 /** Atomically claims the next placement slot from the Postgres sequence. */
 async function nextPlacementSequence(db: ReturnType<typeof getDb>): Promise<number> {
   const [row] = await db.execute<{ seq: string }>(sql`select nextval('message_placement_seq') as seq`);
@@ -541,7 +551,7 @@ class DrizzleMessageRepository implements MessageRepository {
     const conditions = [eq(messages.status, "approved")];
     const blockFilter = excludeNamedAuthors(options.excludeNamedAuthorIds);
     if (blockFilter) conditions.push(blockFilter);
-    if (options.keyword) conditions.push(ilike(messages.content, `%${turkishSearchKeyword(options.keyword)}%`));
+    if (options.keyword) conditions.push(contentMatches(options.keyword));
     if (options.from) conditions.push(gte(messages.createdAt, options.from));
     if (options.to) conditions.push(lte(messages.createdAt, options.to));
     if (options.templateIds && options.templateIds.length > 0) conditions.push(inArray(messages.templateId, options.templateIds));
@@ -891,7 +901,7 @@ class DrizzleMessageRepository implements MessageRepository {
     const conditions = [eq(messages.authorId, authorId)];
     if (options?.range?.from) conditions.push(gte(messages.createdAt, options.range.from));
     if (options?.range?.to) conditions.push(lte(messages.createdAt, options.range.to));
-    if (options?.keyword) conditions.push(ilike(messages.content, `%${turkishSearchKeyword(options.keyword)}%`));
+    if (options?.keyword) conditions.push(contentMatches(options.keyword));
     if (options?.status) conditions.push(eq(messages.status, options.status));
 
     const rows = await db
@@ -953,7 +963,7 @@ class DrizzleMessageRepository implements MessageRepository {
     const conditions = [eq(messages.authorId, authorId)];
     if (range?.from) conditions.push(gte(messages.createdAt, range.from));
     if (range?.to) conditions.push(lte(messages.createdAt, range.to));
-    if (keyword) conditions.push(ilike(messages.content, `%${turkishSearchKeyword(keyword)}%`));
+    if (keyword) conditions.push(contentMatches(keyword));
     if (status) conditions.push(eq(messages.status, status));
 
     const [row] = await db

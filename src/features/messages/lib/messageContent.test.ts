@@ -16,8 +16,8 @@ test("treats a line of only spaces or tabs as blank, and drops trailing spaces o
   assert.equal(normalizeMessageContent("Bir   \n  \t \n \n\t\nİki\t"), "Bir\n\nİki");
 });
 
-test("keeps leading spaces inside the text (the renderers collapse them)", () => {
-  assert.equal(normalizeMessageContent("Bir\n  İki"), "Bir\n  İki");
+test("drops leading spaces and tabs on every line", () => {
+  assert.equal(normalizeMessageContent("Bir\n  \tİki"), "Bir\nİki");
 });
 
 test("turns CRLF, a lone CR and Unicode line/paragraph separators into \\n", () => {

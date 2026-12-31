@@ -112,6 +112,8 @@ export const tr: Dictionary = {
     contentLabel: "Düşüncen",
     contentPlaceholder: "Aklından ne geçiyor?",
     characterCount: "{count} / {max}",
+    lineByLineLabel: "Satır satır yaz",
+    lineLabel: "{n}. satır",
     templateLabel: "Bir not seç",
     templateStandardLabel: "Standart",
     templateOccasionLabel: "Özel Günler",
@@ -1000,7 +1002,7 @@ export const tr: Dictionary = {
           "Kartın en fazla 150 karakterdir; bazı kart tasarımlarında bu sınır 100'dür. Kalan yeri yazarken görürsün.",
         ],
         steps: [
-          "Üstteki “Bir Nokta Bırak” düğmesine bas ve düşünceni yaz.",
+          "Üstteki “Bir Nokta Bırak” düğmesine bas ve düşünceni yaz. Dizelerini kendin bölmek istersen “Satır satır yaz”ı işaretle: en fazla 6 satır yazarsın, kart satırlarını olduğu gibi gösterir.",
           "“Bu söz kimin?” sorusunu cevapla: kendi sözünse “Benim sözüm”, bir şarkıdan, kitaptan ya da birinden duyduysan “Başkasının sözü (alıntı)”. Alıntıda sözün sahibini yaz ya da “Bilinmiyor”u seç.",
           "Bir kart tasarımı seç (standart, özel gün ve spor kartları var), yazı tipini ve hizalamayı belirle. Önizleme kartının son halini gösterir.",
           "Kimliğini seç. Varsayılan “İmzasız bırak”tır. “Kimliğimi paylaş” dersen adın ve profil fotoğrafın kartta görünebilir. Alıntı kartlarında yalnızca sözün sahibi yazılır.",

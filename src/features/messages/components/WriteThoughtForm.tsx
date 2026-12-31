@@ -17,6 +17,9 @@ import { submitMessage, type SubmitMessageError } from "../actions";
 import { CONTENT_CONSENT_VERSION } from "../consent";
 import { consumeWriteDraft, saveWriteDraft } from "../lib/draftPersistence";
 import { maxMessageLength } from "../lib/messageLength";
+import { normalizeCardContent } from "../lib/messageContent";
+import { toLineBoxes } from "@/features/notes/lib/lineText";
+import { CardTextInput } from "./CardTextInput";
 import {
   ChoiceOption,
   EMPTY_QUOTE_ATTRIBUTION,
@@ -94,6 +97,8 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   const defaultTemplateId = getActiveNoteTemplates()[0]?.id ?? "";
 
   const [content, setContent] = useState("");
+  // "Write line by line": `content` then holds the six line boxes joined by "\n".
+  const [lineByLine, setLineByLine] = useState(false);
   const [templateId, setTemplateId] = useState(defaultTemplateId);
   const [fontFamily, setFontFamily] = useState<NoteTextFontFamily>("modern");
   // "auto" until the writer picks one — the card's own alignment, as every earlier message has.
@@ -145,6 +150,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     // so the stale entry doesn't linger in storage.
     if (userEditedRef.current) return;
     setContent(draft.content);
+    setLineByLine(draft.lineByLine === true);
     setTemplateId(draft.templateId);
     setFontFamily(draft.fontFamily ?? "modern");
     setTextAlign(toNoteTextAlign(draft.textAlign));
@@ -174,6 +180,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     if (sessionUser) return; // already signed in — no OAuth redirect ahead, nothing to bridge
     saveWriteDraft({
       content,
+      lineByLine,
       templateId,
       fontFamily,
       textAlign,
@@ -186,13 +193,15 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       consentAccepted: consentChecked,
       consentVersion: CONTENT_CONSENT_VERSION,
     });
-  }, [sessionUser, content, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
+  }, [sessionUser, content, lineByLine, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
 
   // The football disc ignores the choice (always centered); "auto" draws left everywhere else.
   const selectedIsFootball = getNoteTemplate(templateId).shape === "football";
   const displayedAlign: NoteTextAlign = selectedIsFootball ? "center" : textAlign === "auto" ? "left" : textAlign;
 
-  const charCount = [...content].length;
+  // What the card would be stored as; its length is what the limit counts.
+  const cardText = lineByLine ? normalizeCardContent(content, true) : content;
+  const charCount = lineByLine ? toLineBoxes(content).reduce((sum, line) => sum + [...line].length, 0) : [...content].length;
   // The selected card's limit: 150 (MESSAGE_MAX_LENGTH) for most cards, lower
   // for cards with their own `maxCharacters`. Switching to a stricter card
   // keeps the text as typed — it just turns over-limit until shortened.
@@ -203,7 +212,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   // already says the number), so it reads as urgency without adding a
   // second string to translate across all five locales.
   const nearLimit = !overLimit && charCount >= maxLength - 15;
-  const hasContent = content.trim().length > 0 && !overLimit;
+  const hasContent = cardText.trim().length > 0 && !overLimit;
   const attributionError = quoteAttributionDraftError(attribution);
   const canSubmit = hasContent && attributionError === null && consentChecked && !isPending && !isSuspended;
   const canContinueToGoogle = hasContent && attributionError === null && consentChecked && !isSuspended;
@@ -215,7 +224,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
 
   const previewNote: NoteData = {
     id: "preview",
-    content: content || dictionary.write.contentPlaceholder,
+    content: cardText || dictionary.write.contentPlaceholder,
     authorName: previewAuthor,
     authorImage: isAnonymous ? null : (sessionUser?.image ?? null),
     templateId,
@@ -271,6 +280,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     startTransition(async () => {
       const result = await submitMessage({
         content,
+        lineByLine,
         templateId,
         fontFamily,
         textAlign,
@@ -311,27 +321,23 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   return (
     <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:items-start">
       <div className="order-1 flex flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-1">
-        <label htmlFor="content" className="text-sm font-medium text-navy">
-          {dictionary.write.contentLabel}
-        </label>
-        <textarea
+        <CardTextInput
           id="content"
+          label={dictionary.write.contentLabel}
           value={content}
-          onChange={(event) => {
+          onValueChange={(next) => {
             markEdited();
-            setContent(event.target.value);
+            setContent(next);
           }}
-          placeholder={dictionary.write.contentPlaceholder}
-          rows={5}
-          // EPIC 045: native maxLength hard-blocks any keystroke or paste
-          // past the selected card's limit — the browser truncates a paste that
-          // would exceed it automatically, so no separate paste handler
-          // is needed. [...content].length (used by charCount/overLimit
-          // below) can only exceed this via a pre-EPIC-045 restored draft
-          // (drafts are plain localStorage, saved before this limit
-          // existed) — overLimit's existing red-counter + disabled-submit
-          // behavior already handles that gracefully.
+          lineByLine={lineByLine}
+          onLineByLineChange={(next) => {
+            markEdited();
+            setLineByLine(next);
+          }}
+          // The selected card's limit; line by line it counts all lines together.
           maxLength={maxLength}
+          rows={5}
+          placeholder={dictionary.write.contentPlaceholder}
           className="w-full rounded-md border border-border bg-surface p-4 text-base leading-relaxed text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
         />
         <span

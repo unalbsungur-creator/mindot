@@ -1,5 +1,8 @@
 "use client";
 
+import { cardTextLength, isLineByLine, plainCardText, toLineBoxes } from "@/features/notes/lib/lineText";
+import { normalizeCardContent } from "@/features/messages/lib/messageContent";
+import { CardTextInput } from "@/features/messages/components/CardTextInput";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -570,7 +573,8 @@ function EditMessageAction({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(content);
+  const [draft, setDraft] = useState(() => plainCardText(content));
+  const [lineByLine, setLineByLine] = useState(() => isLineByLine(content));
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(() => quoteAttributionDraftFor(isQuote, quoteAuthor));
   const [dateDraft, setDateDraft] = useState(showDate);
   const [error, setError] = useState<string | null>(null);
@@ -586,7 +590,8 @@ function EditMessageAction({
   }, [open]);
 
   function openDialog() {
-    setDraft(content);
+    setDraft(plainCardText(content));
+    setLineByLine(isLineByLine(content));
     setAttribution(quoteAttributionDraftFor(isQuote, quoteAuthor));
     setDateDraft(showDate);
     setError(null);
@@ -600,12 +605,14 @@ function EditMessageAction({
 
   function handleSubmit() {
     setError(null);
+    // Line by line: the boxes joined by "\n" — the server skips the empty ones and marks the card.
     const trimmed = draft.trim();
+    const cardText = normalizeCardContent(draft, lineByLine);
     if (!trimmed) {
       setError(dictionary.archive.editErrorEmpty);
       return;
     }
-    if ([...trimmed].length > maxLength) {
+    if (cardTextLength(cardText) > maxLength) {
       setError(dictionary.archive.editErrorTooLong);
       return;
     }
@@ -615,7 +622,7 @@ function EditMessageAction({
       return;
     }
     startTransition(async () => {
-      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft);
+      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft, lineByLine);
       if (!result.ok) {
         setError(
           result.error === "quote-author-required" || result.error === "quote-author-too-long"
@@ -627,7 +634,7 @@ function EditMessageAction({
       const queued = result.data?.queued !== false;
       setSuccess(queued ? "queued" : "saved");
       if (dateDraft !== showDate) onDateSaved(dateDraft);
-      if (queued) onSubmitted(trimmed);
+      if (queued) onSubmitted(cardText);
     });
   }
 
@@ -666,15 +673,19 @@ function EditMessageAction({
           ) : (
             <>
               <p className="text-sm leading-relaxed text-ink-soft">{dictionary.archive.editExplanation}</p>
-              <textarea
+              <CardTextInput
+                id={`edit-${messageId}-content`}
+                ariaLabel={dictionary.write.contentLabel}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={4}
+                onValueChange={setDraft}
+                lineByLine={lineByLine}
+                onLineByLineChange={setLineByLine}
                 maxLength={maxLength}
+                rows={4}
                 className="w-full rounded-md border border-border bg-canvas p-2.5 text-sm text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
               />
               <span className="text-right text-xs text-ink-soft">
-                {[...draft].length}/{maxLength}
+                {lineByLine ? toLineBoxes(draft).reduce((sum, line) => sum + [...line].length, 0) : [...draft].length}/{maxLength}
               </span>
               <QuoteAttributionFields idPrefix={`edit-${messageId}`} value={attribution} onChange={setAttribution} showError={false} />
               <ShowDateField

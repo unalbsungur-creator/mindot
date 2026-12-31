@@ -740,3 +740,65 @@ describe("MB-01 quote attribution — submitMessageRevisionForAuthor", () => {
     assert.equal(calls.length, 0);
   });
 });
+
+describe("write line by line", () => {
+  const lines = (count: number, length: number) => Array.from({ length: count }, () => "a".repeat(length)).join("\n");
+
+  it("stores the lines marked, blank ones skipped, and counts only their characters", async () => {
+    const { deps, created } = fake();
+    const result = await submitMessageForAuthor(params({ content: `${lines(1, 75)}\n\n\n  ${lines(1, 75)}  `, lineByLine: true }), deps);
+    assert.equal(result.ok, true);
+    assert.equal(created[0].content, `${"a".repeat(75)}\u2028${"a".repeat(75)}`);
+  });
+
+  it("refuses lines that together pass the card's limit", async () => {
+    assert.deepEqual(await submitMessageForAuthor(params({ content: lines(6, 26), lineByLine: true }), fake().deps), { ok: false, error: "too-long" });
+    assert.deepEqual(await submitMessageForAuthor(params({ content: lines(5, 21), lineByLine: true, templateId: CARD_100 }), fake().deps), { ok: false, error: "too-long" });
+    assert.deepEqual(await submitMessageForAuthor(params({ content: " \n \n", lineByLine: true }), fake().deps), { ok: false, error: "empty-content" });
+  });
+
+  it("keeps at most six lines, and never marks a free text", async () => {
+    const marked = fake();
+    await submitMessageForAuthor(params({ content: "1\n2\n3\n4\n5\n6\n7", lineByLine: true }), marked.deps);
+    assert.equal(marked.created[0].content, ["1", "2", "3", "4", "5", "6 7"].join("\u2028"));
+    const free = fake();
+    await submitMessageForAuthor(params({ content: "Bir\u2028İki" }), free.deps);
+    assert.equal(free.created[0].content, "Bir\nİki");
+  });
+
+  it("shows the moderation pre-screen plain line breaks", async () => {
+    const seen: string[] = [];
+    const { deps } = fake();
+    deps.moderation = () => ({
+      async analyzeMessage(content) {
+        seen.push(content);
+        return AI_RESULT;
+      },
+    });
+    await submitMessageForAuthor(params({ content: "Bir\nİki", lineByLine: true }), deps);
+    assert.deepEqual(seen, ["Bir\nİki"]);
+  });
+
+  it("a revision keeps the choice, and turning it off or on is a change", async () => {
+    const stored = { id: "msg-1", authorId: "user-1", templateId: CARD_150, content: "Bir\u2028İki", showDate: false };
+    const queued: string[] = [];
+    const deps: SubmitRevisionDeps = {
+      messages: {
+        async getById() {
+          return stored as Message;
+        },
+        async setShowDate() {
+          return stored as Message;
+        },
+        async submitRevision(_id, _authorId, content) {
+          queued.push(content);
+          return stored as Message;
+        },
+      },
+    };
+    const base = { messageId: "msg-1", authorId: "user-1", content: "Bir\nİki" };
+    assert.deepEqual(await submitMessageRevisionForAuthor({ ...base, lineByLine: true, showDate: true }, deps), { ok: true, queued: false });
+    await submitMessageRevisionForAuthor({ ...base, showDate: true }, deps);
+    assert.deepEqual(queued, ["Bir\nİki"]);
+  });
+});

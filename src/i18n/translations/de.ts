@@ -110,6 +110,8 @@ export const de: Dictionary = {
     contentLabel: "Dein Gedanke",
     contentPlaceholder: "Was geht dir durch den Kopf?",
     characterCount: "{count} / {max}",
+    lineByLineLabel: "Zeile für Zeile schreiben",
+    lineLabel: "Zeile {n}",
     templateLabel: "Notiz auswählen",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Besondere Anlässe",
@@ -998,7 +1000,7 @@ export const de: Dictionary = {
           "Eine Karte fasst bis zu 150 Zeichen; bei manchen Designs sind es 100. Beim Tippen siehst du, wie viel Platz bleibt.",
         ],
         steps: [
-          "Klick oben auf „Hinterlasse einen Punkt“ und schreib deinen Gedanken.",
+          "Klick oben auf „Hinterlasse einen Punkt“ und schreib deinen Gedanken. Wenn du die Zeilen selbst umbrechen willst, hake „Zeile für Zeile schreiben“ an: bis zu 6 Zeilen, die die Karte genau so zeigt.",
           "Beantworte „Wessen Worte sind das?“: „Meine eigenen Worte“, wenn sie von dir sind, oder „Worte von jemand anderem (Zitat)“, wenn sie aus einem Lied, einem Buch oder von einer Person stammen. Bei einem Zitat nennst du den Urheber oder wählst „Unbekannt“.",
           "Wähle ein Kartendesign (Standard-, Anlass- und Sportkarten), eine Schriftart und die Ausrichtung. Die Vorschau zeigt, wie deine Karte aussieht.",
           "Wähle deine Identität. Voreingestellt ist „Unsigniert lassen“. Mit „Meine Identität teilen“ können dein Name und Profilfoto auf der Karte erscheinen. Zitatkarten zeigen nur, von wem die Worte sind.",

@@ -1,3 +1,4 @@
+import { plainCardText } from "@/features/notes/lib/lineText";
 import type { Metadata } from "next";
 import { auth } from "@/features/auth/auth";
 import { getPublicMessageById, isMessageAuthorBlockedBy } from "@/features/board/repository";
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: PageProps<"/memory/[messageId
   const session = await auth();
   if (session?.user?.id && (await isMessageAuthorBlockedBy(messageId, session.user.id))) return { title: "MINDOT" };
 
-  const excerpt = message.content.length > EXCERPT_MAX_CHARS ? `${message.content.slice(0, EXCERPT_MAX_CHARS)}…` : message.content;
+  const text = plainCardText(message.content);
+  const excerpt = text.length > EXCERPT_MAX_CHARS ? `${text.slice(0, EXCERPT_MAX_CHARS)}…` : text;
   // A quote is signed by whose words they are — who shared it is shown nowhere.
   const description = message.isQuote
     ? `${excerpt} ${quoteBylineLines(message.quoteAuthor, getDictionary(matchBrowserLocale(message.language)).quote).authorLine ?? ""}`.trim()

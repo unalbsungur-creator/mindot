@@ -131,7 +131,8 @@ export async function submitMessageRevision(
   messageId: string,
   content: string,
   attribution?: QuoteAttributionInput,
-  showDate?: boolean
+  showDate?: boolean,
+  lineByLine?: boolean
 ): Promise<ProfileActionResult<{ queued: boolean }>> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "auth-required" };
@@ -142,6 +143,7 @@ export async function submitMessageRevision(
     content,
     ...(attribution ? { isQuote: attribution.isQuote, quoteAuthor: attribution.quoteAuthor, quoteAuthorUnknown: attribution.quoteAuthorUnknown } : {}),
     ...(typeof showDate === "boolean" ? { showDate } : {}),
+    lineByLine: lineByLine === true,
   });
   if (!result.ok) return { ok: false, error: result.error };
 

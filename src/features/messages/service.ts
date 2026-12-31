@@ -9,7 +9,8 @@ import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
 import type { NoteTextFontFamily } from "@/features/notes/types";
 import { userRepository, type UserRepository } from "@/features/users/repository";
 import { CONTENT_CONSENT_VERSION } from "./consent";
-import { normalizeMessageContent } from "./lib/messageContent";
+import { normalizeCardContent } from "./lib/messageContent";
+import { cardTextLength, isLineByLine, plainCardText } from "@/features/notes/lib/lineText";
 import { maxMessageLength } from "./lib/messageLength";
 import { OWN_WORDS, resolveQuoteAttribution, type QuoteAttribution, type QuoteAttributionError } from "./lib/quoteAttribution";
 import { messageRepository, type MessageRepository } from "./repository";
@@ -34,6 +35,8 @@ const DEFAULT_FONT_FAMILY: NoteTextFontFamily = "modern";
 
 export interface SubmitMessageInput {
   content: string;
+  /** "Write line by line" (notes/lib/lineText.ts); `content` holds the lines separated by "\n". */
+  lineByLine?: boolean;
   templateId: string;
   /** EPIC — Kart Yazı Tipi Seçenekleri: optional — an older client build simply won't send it, and the server falls back to `DEFAULT_FONT_FAMILY` ("modern") exactly like a pre-this-feature message already does. */
   fontFamily?: string;
@@ -172,11 +175,11 @@ export async function submitMessageForAuthor(
     return { ok: false, error: "consent-required" };
   }
 
-  const content = normalizeMessageContent(params.content);
+  const content = normalizeCardContent(params.content, params.lineByLine === true);
   if (!content) {
     return { ok: false, error: "empty-content" };
   }
-  if ([...content].length > MESSAGE_MAX_LENGTH) {
+  if (cardTextLength(content) > MESSAGE_MAX_LENGTH) {
     return { ok: false, error: "too-long" };
   }
 
@@ -186,7 +189,7 @@ export async function submitMessageForAuthor(
   }
   // A card can be stricter than the global limit above (the new illustrated
   // Standard cards take 100 characters) — enforced here, not only in the form.
-  if ([...content].length > maxMessageLength(template.id)) {
+  if (cardTextLength(content) > maxMessageLength(template.id)) {
     return { ok: false, error: "too-long" };
   }
 
@@ -225,7 +228,7 @@ export async function submitMessageForAuthor(
   // result and nothing here waits for, or can be broken by, the model.
   const moderation = deps.moderation();
   const prescreenDeferred = moderation.mode === "deferred";
-  const aiResult = prescreenDeferred ? null : await moderation.analyzeMessage(content, { language: params.language });
+  const aiResult = prescreenDeferred ? null : await moderation.analyzeMessage(plainCardText(content), { language: params.language });
 
   const message = await deps.messages.create({
     content,
@@ -291,16 +294,18 @@ export async function submitMessageRevisionForAuthor(
     quoteAuthor?: string | null;
     quoteAuthorUnknown?: boolean;
     showDate?: boolean;
+    /** "Write line by line" (notes/lib/lineText.ts); `content` holds the lines separated by "\n". */
+    lineByLine?: boolean;
   },
   deps: SubmitRevisionDeps = defaultRevisionDeps
 ): Promise<SubmitRevisionServiceResult> {
-  const content = normalizeMessageContent(params.content);
+  const content = normalizeCardContent(params.content, params.lineByLine === true);
   if (!content) return { ok: false, error: "empty-content" };
-  if ([...content].length > MESSAGE_MAX_LENGTH) return { ok: false, error: "too-long" };
+  if (cardTextLength(content) > MESSAGE_MAX_LENGTH) return { ok: false, error: "too-long" };
 
   const existing = await deps.messages.getById(params.messageId);
   if (!existing || existing.authorId !== params.authorId) return { ok: false, error: "forbidden" };
-  if ([...content].length > maxMessageLength(existing.templateId)) return { ok: false, error: "too-long" };
+  if (cardTextLength(content) > maxMessageLength(existing.templateId)) return { ok: false, error: "too-long" };
 
   let attribution: QuoteAttribution = existing.isQuote ? { isQuote: true, quoteAuthor: existing.quoteAuthor } : OWN_WORDS;
   if (params.isQuote !== undefined) {
@@ -312,7 +317,7 @@ export async function submitMessageRevisionForAuthor(
   const dateChanged = params.showDate !== undefined && params.showDate !== existing.showDate;
   const saveDate = async () => Boolean(await deps.messages.setShowDate(params.messageId, params.authorId, params.showDate === true));
   const unchanged =
-    content === normalizeMessageContent(existing.content ?? "") &&
+    content === normalizeCardContent(plainCardText(existing.content ?? ""), isLineByLine(existing.content ?? "")) &&
     attribution.isQuote === Boolean(existing.isQuote) &&
     attribution.quoteAuthor === (existing.isQuote ? existing.quoteAuthor : null);
   if (dateChanged && unchanged) return (await saveDate()) ? { ok: true, queued: false } : { ok: false, error: "forbidden" };
