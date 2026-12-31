@@ -605,6 +605,9 @@ export const es: Dictionary = {
     pdfUnlockError: "No se pudo desbloquear el PDF. Inténtalo de nuevo.",
     pdfBackgroundHeading: "Diseño del PDF",
     pdfBackgroundHint: "Elegir un diseño es gratis: tu PDF se descarga con el diseño que elijas.",
+    pdfPreviewWatermark: "Vista previa",
+    pdfPreviewPrevious: "Diseño anterior",
+    pdfPreviewNext: "Diseño siguiente",
     frameNames: {
       "minimal-navy": "Azul marino minimalista",
       "classic-paper": "Papel clásico",
@@ -1053,6 +1056,7 @@ export const es: Dictionary = {
         steps: [
           "Pulsa «Crear PDF / Imagen».",
           "Elige uno de los 12 fondos. Elegir y cambiar de fondo es gratis.",
+          "Cada miniatura muestra tu tarjeta en ese diseño. Pulsa una para verla en grande y desliza o usa las flechas para ver las demás. La vista previa es gratis.",
           "Desbloquea la tarjeta con 1 Token. Solo una vez por tarjeta.",
           "Descarga el PDF o la imagen (JPG). Las descargas siguientes no gastan Tokens.",
         ],

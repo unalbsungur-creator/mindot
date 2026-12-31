@@ -605,6 +605,9 @@ export const de: Dictionary = {
     pdfUnlockError: "Das PDF konnte nicht freigeschaltet werden. Bitte versuche es erneut.",
     pdfBackgroundHeading: "PDF-Design",
     pdfBackgroundHint: "Die Wahl des Designs ist kostenlos – dein PDF wird im gewählten Design heruntergeladen.",
+    pdfPreviewWatermark: "Vorschau",
+    pdfPreviewPrevious: "Vorheriges Design",
+    pdfPreviewNext: "Nächstes Design",
     frameNames: {
       "minimal-navy": "Minimalistisches Marineblau",
       "classic-paper": "Klassisches Papier",
@@ -1053,6 +1056,7 @@ export const de: Dictionary = {
         steps: [
           "Klick auf „PDF / Bild erstellen“.",
           "Wähle eines von 12 Hintergrunddesigns. Auswählen und Wechseln ist kostenlos.",
+          "Jedes kleine Bild zeigt deine Karte auf diesem Design. Tippe eines an, um die große Vorschau zu öffnen, und wische oder nutze die Pfeile für die anderen. Die Vorschau ist kostenlos.",
           "Schalte die Karte mit 1 Token frei. Das geschieht einmal pro Karte.",
           "Lade das PDF oder das Bild (JPG) herunter. Weitere Downloads kosten keinen Token.",
         ],

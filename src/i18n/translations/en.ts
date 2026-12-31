@@ -607,6 +607,9 @@ export const en: Dictionary = {
     pdfUnlockError: "The PDF couldn't be unlocked. Please try again.",
     pdfBackgroundHeading: "PDF design",
     pdfBackgroundHint: "Choosing a design is free — your PDF downloads in the design you pick.",
+    pdfPreviewWatermark: "Preview",
+    pdfPreviewPrevious: "Previous design",
+    pdfPreviewNext: "Next design",
     frameNames: {
       "minimal-navy": "Minimal Navy",
       "classic-paper": "Classic Paper",
@@ -1055,6 +1058,7 @@ export const en: Dictionary = {
         steps: [
           "Press “Create PDF / Image”.",
           "Pick one of 12 background designs. Choosing and changing the design is free.",
+          "Each small picture shows your card on that design. Press one for a large preview, then swipe or use the arrows to see the others. Previews are free.",
           "Unlock the card with 1 Token. This happens once per card.",
           "Download the PDF or the image (JPG). Later downloads don't cost another Token.",
         ],

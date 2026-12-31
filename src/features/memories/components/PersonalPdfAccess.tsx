@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useLocale } from "@/i18n/LocaleProvider";
@@ -12,6 +12,8 @@ import { DEFAULT_PDF_BACKGROUND_ID } from "../config/pdfBackgrounds";
 import { memoryPdfUrl } from "../lib/memoryPdfUrl";
 import { PdfBackgroundPicker } from "./PdfBackgroundPicker";
 import { PdfDownloadButton } from "./PdfDownloadButton";
+import { PdfPreviewViewer } from "./PdfPreviewViewer";
+import { usePdfPreview } from "./usePdfPreview";
 
 interface PersonalPdfAccessProps {
   projectId: string;
@@ -56,7 +58,10 @@ const unlockErrorMessage = (dictionary: Dictionary): Record<UnlockMemoryPdfError
  *
  * The background design picker shows in both the locked and unlocked
  * states, so a design can be chosen (free) before the unlock; the choice
- * only travels to the download route as `?background=`.
+ * only travels to the download route as `?background=`. It shows the card on
+ * every design, and a press opens the large preview — both free, both drawn
+ * in the browser. The download buttons under the large preview are these same
+ * controls: locked, they lead to the same unlock.
  */
 export function PersonalPdfAccess({
   projectId,
@@ -74,7 +79,27 @@ export function PersonalPdfAccess({
   const [error, setError] = useState<UnlockMemoryPdfError | null>(null);
   const [isPending, startTransition] = useTransition();
   const [backgroundId, setBackgroundId] = useState(DEFAULT_PDF_BACKGROUND_ID);
-  const picker = <PdfBackgroundPicker value={backgroundId} onChange={setBackgroundId} wide={widePicker} />;
+  const preview = usePdfPreview(projectId);
+  const [viewing, setViewing] = useState(false);
+  /** Pressed a download button under the large preview with no Token to pay with. */
+  const [showNeed, setShowNeed] = useState(false);
+  const picker = (
+    <PdfBackgroundPicker value={backgroundId} onChange={setBackgroundId} onOpen={openViewer} preview={preview} wide={widePicker} />
+  );
+
+  // The back gesture closes the large preview: opening it adds a history entry, closing goes back over it.
+  useEffect(() => {
+    if (!viewing) return;
+    const close = () => setViewing(false);
+    window.addEventListener("popstate", close);
+    return () => window.removeEventListener("popstate", close);
+  }, [viewing]);
+
+  function openViewer() {
+    window.history.pushState({ pdfPreview: true }, "");
+    setShowNeed(false);
+    setViewing(true);
+  }
 
   const balanceLabel = t.pdfTokenBalance.replace("{count}", String(balance));
 
@@ -96,67 +121,109 @@ export function PersonalPdfAccess({
     });
   }
 
+  const zeroBalance = (
+    <>
+      <p className="max-w-xs text-sm text-orange-ink">{t.pdfUnlockRequired}</p>
+      {/* Zero balance only: the one way to get Tokens is /tokens (an "insufficient-tokens" refusal lands here too, via onBalanceChange(0)). */}
+      <Link href="/tokens" className="self-start text-xs font-medium text-orange-ink hover:underline">
+        {t.pdfBuyTokensAction}
+      </Link>
+    </>
+  );
+  const errorMessage = error && <p className="text-sm text-red-600">{unlockErrorMessage(dictionary)[error]}</p>;
+  // Keyed by design: a file already prepared (iPhone's "Save PDF" step) belongs to the previous design.
+  const downloads = (
+    <>
+      <PdfDownloadButton key={backgroundId} projectId={projectId} backgroundId={backgroundId} />
+      <PdfDownloadButton key={`jpg-${backgroundId}`} format="jpg" projectId={projectId} backgroundId={backgroundId} />
+    </>
+  );
+  const askToUnlock = () => (balance >= 1 ? setConfirmOpen(true) : setShowNeed(true));
+  const viewer = viewing && preview && (
+    <PdfPreviewViewer
+      preview={preview}
+      backgroundId={backgroundId}
+      locked={!unlocked}
+      onChange={setBackgroundId}
+      onClose={() => window.history.back()}
+      actions={
+        unlocked ? (
+          <div className="flex flex-wrap items-start justify-center gap-2">{downloads}</div>
+        ) : (
+          <>
+            <p className="text-xs font-medium text-ink-soft">{t.pdfPriceNote}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button type="button" size="sm" onClick={askToUnlock} disabled={isPending}>
+                {dictionary.adminOrders.downloadPdfButton}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={askToUnlock} disabled={isPending}>
+                {t.downloadImageButton}
+              </Button>
+            </div>
+            {showNeed && balance < 1 && zeroBalance}
+            {errorMessage}
+          </>
+        )
+      }
+    />
+  );
+
   if (!sourceAvailable) {
     return <p className={cn("max-w-xs text-sm text-ink-soft", className)}>{t.notEligibleTitle}</p>;
   }
 
-  if (unlocked) {
-    return (
-      <div className={cn("flex flex-col gap-2", className)}>
-        <p className="text-sm text-navy">{t.pdfReady}</p>
-        {picker}
-        <div className="flex flex-wrap items-start gap-2">
-          {/* nativeLink: plain <a>, so Next never prefetches or client-fetches the PDF route. */}
-          <Button
-            href={memoryPdfUrl(projectId, { backgroundId, inline: true })}
-            nativeLink
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="ghost"
-            size="sm"
-          >
-            {dictionary.adminOrders.viewPdfButton}
-          </Button>
-          {/* Keyed by design: a file already prepared (iPhone's "Save PDF" step) belongs to the previous design. */}
-          <PdfDownloadButton key={backgroundId} projectId={projectId} backgroundId={backgroundId} />
-          <PdfDownloadButton key={`jpg-${backgroundId}`} format="jpg" projectId={projectId} backgroundId={backgroundId} />
-        </div>
-        <p className="text-xs text-ink-soft">{balanceLabel}</p>
-      </div>
-    );
-  }
-
+  // The large preview sits at the same place in both states, so unlocking from
+  // inside it keeps it open instead of closing and reopening it.
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      {picker}
-      <p className="text-xs font-medium text-ink-soft">{t.pdfPriceNote}</p>
-      {balance >= 1 ? (
-        <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={isPending}>
-          {isPending ? t.pdfUnlocking : t.pdfUnlockButton}
-        </Button>
+    <>
+      {unlocked ? (
+        <div className={cn("flex flex-col gap-2", className)}>
+          <p className="text-sm text-navy">{t.pdfReady}</p>
+          {picker}
+          <div className="flex flex-wrap items-start gap-2">
+            {/* nativeLink: plain <a>, so Next never prefetches or client-fetches the PDF route. */}
+            <Button
+              href={memoryPdfUrl(projectId, { backgroundId, inline: true })}
+              nativeLink
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="ghost"
+              size="sm"
+            >
+              {dictionary.adminOrders.viewPdfButton}
+            </Button>
+            {downloads}
+          </div>
+          <p className="text-xs text-ink-soft">{balanceLabel}</p>
+        </div>
       ) : (
-        <>
-          <p className="max-w-xs text-sm text-orange-ink">{t.pdfUnlockRequired}</p>
-          {/* Zero balance only: the one way to get Tokens is /tokens (an "insufficient-tokens" refusal lands here too, via onBalanceChange(0)). */}
-          <Link href="/tokens" className="self-start text-xs font-medium text-orange-ink hover:underline">
-            {t.pdfBuyTokensAction}
-          </Link>
-        </>
+        <div className={cn("flex flex-col gap-2", className)}>
+          {picker}
+          <p className="text-xs font-medium text-ink-soft">{t.pdfPriceNote}</p>
+          {balance >= 1 ? (
+            <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={isPending}>
+              {isPending ? t.pdfUnlocking : t.pdfUnlockButton}
+            </Button>
+          ) : (
+            zeroBalance
+          )}
+          <p className="text-xs text-ink-soft">{balanceLabel}</p>
+          {errorMessage}
+          <ConfirmDialog
+            open={confirmOpen}
+            title={t.pdfUnlockConfirmTitle}
+            body={t.pdfUnlockConfirmBody}
+            cancelLabel={t.pdfUnlockCancel}
+            confirmLabel={isPending ? t.pdfUnlocking : t.pdfUnlockConfirmButton}
+            confirmDisabled={isPending}
+            onConfirm={handleConfirm}
+            onCancel={() => {
+              if (!isPending) setConfirmOpen(false);
+            }}
+          />
+        </div>
       )}
-      <p className="text-xs text-ink-soft">{balanceLabel}</p>
-      {error && <p className="text-sm text-red-600">{unlockErrorMessage(dictionary)[error]}</p>}
-      <ConfirmDialog
-        open={confirmOpen}
-        title={t.pdfUnlockConfirmTitle}
-        body={t.pdfUnlockConfirmBody}
-        cancelLabel={t.pdfUnlockCancel}
-        confirmLabel={isPending ? t.pdfUnlocking : t.pdfUnlockConfirmButton}
-        confirmDisabled={isPending}
-        onConfirm={handleConfirm}
-        onCancel={() => {
-          if (!isPending) setConfirmOpen(false);
-        }}
-      />
-    </div>
+      {viewer}
+    </>
   );
 }

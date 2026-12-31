@@ -48,7 +48,6 @@ import type { NoteDecoration, NoteShape, NoteTemplate, NoteTextAlign, NoteTextFo
 import { PDF_COLORS, PDF_PAPER_COLORS } from "@/features/memories/services/pdfPalette";
 import { noteDisplayContent } from "@/features/notes/lib/displayContent";
 import { isLineByLine } from "@/features/notes/lib/lineText";
-import { readPublicAsset } from "./publicAsset";
 
 /**
  * EPIC: Special Day Clean Artwork + Share Visual Consistency — a template
@@ -60,23 +59,6 @@ import { readPublicAsset } from "./publicAsset";
  */
 export function isImageBacked(template: NoteTemplate): boolean {
   return Boolean(template.image && template.contentArea);
-}
-
-/**
- * Loads an image-backed template's real artwork as a `data:` URI — the
- * same technique `shareMasterImages.ts` already uses for the share master
- * backgrounds (Satori/`next/og` can't fetch a relative `/public` path at
- * request time, and this app's `readPublicAsset` already handles both the
- * Cloudflare ASSETS-binding and local-filesystem cases). Returns `null`
- * for a non-image-backed template so callers can treat "no artwork to
- * load" as a plain, typed case rather than an error. `Read fresh per
- * call — no premature caching, same convention as `loadShareMasterImage`.
- */
-export async function loadTemplateArtwork(template: NoteTemplate): Promise<string | null> {
-  if (!isImageBacked(template)) return null;
-  const arrayBuffer = await readPublicAsset(template.image!);
-  const buffer = Buffer.from(arrayBuffer);
-  return `data:image/png;base64,${buffer.toString("base64")}`;
 }
 
 /** Tailwind `w-44` (11rem @ 16px root) — Note.tsx's real fixed board/world card width. Every proportion below (padding, corner-cut size, decoration size, attachment size) was measured against this and is scaled by `renderWidth / BASELINE_WIDTH`. */
@@ -115,11 +97,17 @@ const FONT_METRICS: Record<
   bold: { charsPerLine: 17, lineHeight: 21, fontSize: 15.2, family: "Noto Sans", fontWeight: 700 },
 };
 
+/** The share-font file a card's own text is drawn with. */
+export function noteFontFace(fontFamily: NoteTextFontFamily): { name: string; weight: number } {
+  const metrics = FONT_METRICS[fontFamily];
+  return { name: metrics.family, weight: metrics.fontWeight ?? 400 };
+}
+
 /** The Satori text style for a note's own font choice at `fontSize` px: family, weight and letter spacing together. */
-function noteTextFontStyle(fontFamily: NoteTextFontFamily, fontSize: number) {
+function noteTextFontStyle(fontFamily: NoteTextFontFamily, fontSize: number, fontPrefix: string) {
   const metrics = FONT_METRICS[fontFamily];
   return {
-    fontFamily: metrics.family,
+    fontFamily: `${fontPrefix}${metrics.family}`,
     fontWeight: metrics.fontWeight ?? 400,
     ...(metrics.letterSpacingEm ? { letterSpacing: metrics.letterSpacingEm * fontSize } : {}),
   };
@@ -152,6 +140,11 @@ export interface MemoryNoteCardInput {
    * pass its result through here rather than omitting it.
    */
   artworkDataUri?: string;
+  /**
+   * Put before every font family name. Only the browser preview passes one, so
+   * the share fonts it loads can't collide with the page's own.
+   */
+  fontPrefix?: string;
 }
 
 /**
@@ -447,7 +440,7 @@ function textAlignStyle(align: NoteTextAlign): { textAlign?: "left" | "center" |
   return { textAlign: align, justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center" };
 }
 
-export function MemoryNoteCard({ content: rawContent, authorName, quote, templateId, fontFamily, textAlign, rotation, width, artworkDataUri }: MemoryNoteCardInput): ReactNode {
+export function MemoryNoteCard({ content: rawContent, authorName, quote, templateId, fontFamily, textAlign, rotation, width, artworkDataUri, fontPrefix = "" }: MemoryNoteCardInput): ReactNode {
   const template = getNoteTemplate(templateId);
   // The text as drawn (lib/displayContent.ts) — the same rule Note.tsx applies.
   const content = noteDisplayContent(templateId, rawContent);
@@ -480,7 +473,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
     <span
       style={{
         display: "flex",
-        ...noteTextFontStyle(fontFamily, fontPx),
+        ...noteTextFontStyle(fontFamily, fontPx, fontPrefix),
         fontSize: fontPx,
         lineHeight: layout.lineHeight,
         color: PDF_COLORS.ink,

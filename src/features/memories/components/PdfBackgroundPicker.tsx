@@ -1,24 +1,32 @@
 "use client";
 
-import Image from "next/image";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { cn } from "@/lib/cn";
 import { pdfBackgrounds } from "../config/pdfBackgrounds";
+import { PdfBackgroundThumbnail } from "./PdfBackgroundThumbnail";
+import type { PdfPreview } from "./usePdfPreview";
 
 /**
  * Picks the personal PDF's background design (config/pdfBackgrounds.ts).
  * Purely a choice of artwork: free, stored nowhere, and only passed to the
  * download route as `?background=` — it never touches the Token unlock.
- * Thumbnails are the pre-sized WebP previews, so they're served as-is.
+ * Each tile shows the writer's own card on the design (PdfBackgroundThumbnail);
+ * pressing one selects it and asks for the large preview (`onOpen`).
  */
 export function PdfBackgroundPicker({
   value,
   onChange,
+  onOpen,
+  preview,
   className,
   wide = false,
 }: {
   value: string;
   onChange: (id: string) => void;
+  /** Called on a press while there is a preview to show. */
+  onOpen?: (id: string) => void;
+  /** See `usePdfPreview`. */
+  preview: PdfPreview | null | undefined;
   className?: string;
   /** Use the whole width of the column: 4 designs a row on tablets, 6 on desktop. For a page whose column is wide enough for that. */
   wide?: boolean;
@@ -42,14 +50,17 @@ export function PdfBackgroundPicker({
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => onChange(background.id)}
+              onClick={() => {
+                onChange(background.id);
+                if (preview) onOpen?.(background.id);
+              }}
               className={cn(
                 "flex flex-col items-center gap-1 rounded-md border p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange",
                 selected ? "border-navy bg-navy/5 ring-2 ring-navy" : "border-border bg-surface hover:border-navy/40"
               )}
             >
-              <span className="relative block w-full overflow-hidden rounded-sm" style={{ aspectRatio: "2 / 3" }}>
-                <Image src={background.thumbnail} alt="" width={240} height={360} unoptimized className="h-full w-full object-cover" />
+              <span className="relative block w-full">
+                <PdfBackgroundThumbnail background={background} preview={preview} />
                 {selected && (
                   <span
                     aria-hidden="true"
