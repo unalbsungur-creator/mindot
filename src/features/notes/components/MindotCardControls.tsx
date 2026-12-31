@@ -66,7 +66,7 @@ export function MindotCardControls({
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-pill border px-4 py-1.5 text-sm transition-colors",
                   "border-border bg-surface text-ink-soft hover:border-navy/40 hover:text-navy",
-                  "peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white",
+                  "peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white peer-checked:hover:text-white",
                   "peer-focus-visible:ring-2 peer-focus-visible:ring-orange"
                 )}
               >

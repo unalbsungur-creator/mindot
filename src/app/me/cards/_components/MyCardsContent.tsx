@@ -743,7 +743,8 @@ function EditMessageAction({
                 {lineByLine ? toLineBoxes(draft).reduce((sum, line) => sum + [...line].length, 0) : [...draft].length}/{MESSAGE_MAX_LENGTH}
               </span>
               <TextAlignField
-                value={chosenAlign}
+                // As in the writing form: "auto" draws left everywhere but the football disc.
+                value={chosenAlign === "auto" ? "left" : chosenAlign}
                 disabled={shape === "football"}
                 onPick={setAlign}
                 onPressed={() => setLineAligns([])}
