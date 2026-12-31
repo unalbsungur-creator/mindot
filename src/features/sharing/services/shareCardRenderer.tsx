@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { isLineByLine, plainCardText } from "@/features/notes/lib/lineText";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { quoteBylineLines, type QuoteBylineLines } from "@/features/notes/lib/quoteByline";
 import { matchBrowserLocale } from "@/i18n/config";
@@ -60,6 +61,11 @@ export interface ShareCardInput {
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
+
+/** A plain-text excerpt of a line-by-line card keeps its lines; other cards' excerpts are unchanged. */
+function excerptStyle(content: string): { whiteSpace?: "pre-wrap" } {
+  return isLineByLine(content) ? { whiteSpace: "pre-wrap" } : {};
 }
 
 function paperColorFor(templateId: string): string {
@@ -242,7 +248,7 @@ function renderWithMasterBackground(
                         boxShadow: "0 1px 2px rgba(32,29,24,0.05), 0 2px 6px rgba(32,29,24,0.06)",
                       }}
                     >
-                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink }}>{truncate(note.content, SURROUNDING_EXCERPT_CHARS)}</span>
+                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
                     </div>
                   ))}
                 </div>
@@ -441,8 +447,8 @@ function renderFullyDrawnShareCard(
                         boxShadow: "0 1px 2px rgba(32,29,24,0.05), 0 2px 6px rgba(32,29,24,0.06)",
                       }}
                     >
-                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink }}>
-                        {truncate(note.content, SURROUNDING_EXCERPT_CHARS)}
+                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>
+                        {truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}
                       </span>
                     </div>
                   ))}
@@ -551,8 +557,8 @@ export async function renderWallShareCard({ displayName, notes, format, slogan }
                     padding: 22,
                   }}
                 >
-                  <span style={{ fontSize: 20, lineHeight: 1.4, color: PDF_COLORS.ink }}>
-                    {truncate(note.content, WALL_EXCERPT_CHARS)}
+                  <span style={{ fontSize: 20, lineHeight: 1.4, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>
+                    {truncate(plainCardText(note.content), WALL_EXCERPT_CHARS)}
                   </span>
                 </div>
               ))}

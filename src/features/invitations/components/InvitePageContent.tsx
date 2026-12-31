@@ -48,7 +48,7 @@ export function InvitePageContent({ token, status, sessionUser, isSuspended = fa
         <h1 className="font-display text-2xl font-medium text-navy sm:text-3xl">{dictionary.invite.heading}</h1>
         {!sessionUser && <p className="text-ink-soft">{dictionary.invite.body}</p>}
       </div>
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-3xl lg:max-w-5xl">
         <WriteThoughtForm invitationToken={token} sessionUser={sessionUser} isSuspended={isSuspended} />
       </div>
       {!sessionUser && (

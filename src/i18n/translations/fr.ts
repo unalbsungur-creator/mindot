@@ -110,6 +110,9 @@ export const fr: Dictionary = {
     contentLabel: "Votre pensée",
     contentPlaceholder: "À quoi pensez-vous ?",
     characterCount: "{count} / {max}",
+    lineByLineLabel: "Écrire ligne par ligne",
+    lineLabel: "Ligne {n}",
+    previewResizeLabel: "Agrandir ou réduire l’aperçu",
     templateLabel: "Choisir une note",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Occasions spéciales",
@@ -995,10 +998,10 @@ export const fr: Dictionary = {
         id: "write",
         title: "Écrire une carte : « Laisse un point »",
         paragraphs: [
-          "Une carte contient jusqu'à 150 caractères ; certains modèles sont limités à 100. La place restante s'affiche pendant la saisie.",
+          "Une carte contient jusqu'à 150 caractères. La place restante s'affiche pendant la saisie.",
         ],
         steps: [
-          "Appuyez sur « Laisse un point » en haut et écrivez votre pensée.",
+          "Appuyez sur « Laisse un point » en haut et écrivez votre pensée. Pour couper les lignes vous-même, cochez « Écrire ligne par ligne » : 6 lignes au maximum, affichées telles quelles sur la carte.",
           "Répondez à « À qui sont ces mots ? » : « Mes propres mots » s'ils sont de vous, ou « Les mots de quelqu'un d'autre (citation) » s'ils viennent d'une chanson, d'un livre ou d'une personne. Pour une citation, indiquez l'auteur ou choisissez « Inconnu ».",
           "Choisissez un modèle de carte (standard, occasions spéciales et sport), une police et un alignement. L'aperçu montre le rendu de votre carte.",
           "Choisissez votre identité. Par défaut : « Laisser non signée ». Avec « Partager mon identité », votre nom et votre photo de profil peuvent apparaître. Les citations n'affichent que leur auteur.",

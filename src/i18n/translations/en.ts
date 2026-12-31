@@ -112,6 +112,9 @@ export const en: Dictionary = {
     contentLabel: "Your thought",
     contentPlaceholder: "What's on your mind?",
     characterCount: "{count} / {max}",
+    lineByLineLabel: "Write line by line",
+    lineLabel: "Line {n}",
+    previewResizeLabel: "Enlarge or shrink the preview",
     templateLabel: "Choose a note",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Special occasions",
@@ -997,10 +1000,10 @@ export const en: Dictionary = {
         id: "write",
         title: "Writing a card: “Leave a Dot”",
         paragraphs: [
-          "A card holds up to 150 characters; on some card designs the limit is 100. You see how much room is left as you type.",
+          "A card holds up to 150 characters. You see how much room is left as you type.",
         ],
         steps: [
-          "Press “Leave a Dot” at the top and write your thought.",
+          "Press “Leave a Dot” at the top and write your thought. To break the lines yourself, tick “Write line by line”: up to 6 lines, shown on the card exactly as you split them.",
           "Answer “Whose words are these?”: “My own words” if they're yours, or “Someone else's words (a quote)” if they come from a song, a book or a person. For a quote, write who said it or choose “Unknown”.",
           "Pick a card design (standard, special-day and sports cards), a typeface and an alignment. The preview shows how your card will look.",
           "Choose your identity. The default is “Leave it unsigned”. With “Share my identity” your name and profile photo may appear on the card. Quote cards show only who the words belong to.",

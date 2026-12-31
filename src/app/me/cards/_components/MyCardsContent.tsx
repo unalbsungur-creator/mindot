@@ -1,5 +1,11 @@
 "use client";
 
+import { cardTextLength, cardLineAligns, isLineByLine, plainCardText, toLineBoxes } from "@/features/notes/lib/lineText";
+import { getNoteTemplate } from "@/features/notes/config/templates";
+import { effectiveTextAlign } from "@/features/notes/lib/textAlign";
+import type { NoteTextAlign } from "@/features/notes/types";
+import { normalizeCardContent } from "@/features/messages/lib/messageContent";
+import { CardTextInput } from "@/features/messages/components/CardTextInput";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -10,7 +16,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CreateCardPdf } from "@/features/memories/components/CreateCardPdf";
 import { PdfDownloadButton } from "@/features/memories/components/PdfDownloadButton";
-import { getNoteTemplate } from "@/features/notes/config/templates";
 import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { Note } from "@/features/notes/components/Note";
 import { templateDisplayName } from "@/features/notes/lib/templateDisplayName";
@@ -23,7 +28,7 @@ import {
   type QuoteAttributionDraft,
 } from "@/features/messages/components/QuoteAttributionFields";
 import { ShowDateField } from "@/features/messages/components/ShowDateField";
-import { maxMessageLength } from "@/features/messages/lib/messageLength";
+import { MESSAGE_MAX_LENGTH } from "@/features/messages/types";
 import { deleteMyCard, setMessageWallVisibility, submitMessageRevision } from "@/features/profile/actions";
 import { ArchiveSearchFilter } from "@/features/profile/components/ArchiveSearchFilter";
 import { TimeRangeFilter } from "@/features/profile/components/TimeRangeFilter";
@@ -261,7 +266,8 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
                         onDateSaved={(next) =>
                           setMessages((current) => current.map((m) => (m.id === message.id ? { ...m, showDate: next } : m)))
                         }
-                        maxLength={maxMessageLength(message.templateId)}
+                        textAlign={message.textAlign}
+                        templateId={message.templateId}
                         onSubmitted={(newContent) =>
                           setMessages((current) =>
                             current.map((m) =>
@@ -552,7 +558,8 @@ function EditMessageAction({
   isQuote,
   quoteAuthor,
   showDate,
-  maxLength,
+  textAlign,
+  templateId,
   onSubmitted,
   onDateSaved,
 }: {
@@ -562,15 +569,20 @@ function EditMessageAction({
   quoteAuthor: string | null;
   showDate: boolean;
   onDateSaved: (next: boolean) => void;
-  /** The note's own card limit (`maxMessageLength`) — 150 for most cards. */
-  maxLength: number;
+  textAlign: NoteTextAlign | undefined;
+  templateId: string;
   onSubmitted: (newContent: string) => void;
 }) {
   const { dictionary } = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(content);
+  const [draft, setDraft] = useState(() => plainCardText(content));
+  const [lineByLine, setLineByLine] = useState(() => isLineByLine(content));
+  const [lineAligns, setLineAligns] = useState(() => (isLineByLine(content) ? cardLineAligns(content) : []));
+  // What a line without its own alignment shows: the card's (the football disc is always centred).
+  const shape = getNoteTemplate(templateId).shape;
+  const chosenAlign = effectiveTextAlign(textAlign, shape);
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(() => quoteAttributionDraftFor(isQuote, quoteAuthor));
   const [dateDraft, setDateDraft] = useState(showDate);
   const [error, setError] = useState<string | null>(null);
@@ -586,7 +598,9 @@ function EditMessageAction({
   }, [open]);
 
   function openDialog() {
-    setDraft(content);
+    setDraft(plainCardText(content));
+    setLineByLine(isLineByLine(content));
+    setLineAligns(isLineByLine(content) ? cardLineAligns(content) : []);
     setAttribution(quoteAttributionDraftFor(isQuote, quoteAuthor));
     setDateDraft(showDate);
     setError(null);
@@ -600,12 +614,14 @@ function EditMessageAction({
 
   function handleSubmit() {
     setError(null);
+    // Line by line: the boxes joined by "\n" — the server skips the empty ones and marks the card.
     const trimmed = draft.trim();
+    const cardText = normalizeCardContent(draft, lineByLine, lineAligns);
     if (!trimmed) {
       setError(dictionary.archive.editErrorEmpty);
       return;
     }
-    if ([...trimmed].length > maxLength) {
+    if (cardTextLength(cardText) > MESSAGE_MAX_LENGTH) {
       setError(dictionary.archive.editErrorTooLong);
       return;
     }
@@ -615,7 +631,7 @@ function EditMessageAction({
       return;
     }
     startTransition(async () => {
-      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft);
+      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft, lineByLine, lineAligns);
       if (!result.ok) {
         setError(
           result.error === "quote-author-required" || result.error === "quote-author-too-long"
@@ -627,7 +643,7 @@ function EditMessageAction({
       const queued = result.data?.queued !== false;
       setSuccess(queued ? "queued" : "saved");
       if (dateDraft !== showDate) onDateSaved(dateDraft);
-      if (queued) onSubmitted(trimmed);
+      if (queued) onSubmitted(cardText);
     });
   }
 
@@ -666,15 +682,23 @@ function EditMessageAction({
           ) : (
             <>
               <p className="text-sm leading-relaxed text-ink-soft">{dictionary.archive.editExplanation}</p>
-              <textarea
+              <CardTextInput
+                id={`edit-${messageId}-content`}
+                ariaLabel={dictionary.write.contentLabel}
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onValueChange={setDraft}
+                lineByLine={lineByLine}
+                onLineByLineChange={setLineByLine}
+                maxLength={MESSAGE_MAX_LENGTH}
+                lineAligns={lineAligns}
+                onLineAlignsChange={setLineAligns}
+                cardAlign={chosenAlign === "auto" ? "left" : chosenAlign}
+                alignable={shape !== "football"}
                 rows={4}
-                maxLength={maxLength}
                 className="w-full rounded-md border border-border bg-canvas p-2.5 text-sm text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
               />
               <span className="text-right text-xs text-ink-soft">
-                {[...draft].length}/{maxLength}
+                {lineByLine ? toLineBoxes(draft).reduce((sum, line) => sum + [...line].length, 0) : [...draft].length}/{MESSAGE_MAX_LENGTH}
               </span>
               <QuoteAttributionFields idPrefix={`edit-${messageId}`} value={attribution} onChange={setAttribution} showError={false} />
               <ShowDateField

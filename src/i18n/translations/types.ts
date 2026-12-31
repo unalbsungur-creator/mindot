@@ -141,6 +141,12 @@ export interface Dictionary {
     contentLabel: string;
     contentPlaceholder: string;
     characterCount: string;
+    /** The "write line by line" choice above the text field. */
+    lineByLineLabel: string;
+    /** Accessible name and placeholder of one line box; "{n}" is its number. */
+    lineLabel: string;
+    /** The pinned phone preview's tap target. */
+    previewResizeLabel: string;
     templateLabel: string;
     templateStandardLabel: string;
     templateOccasionLabel: string;

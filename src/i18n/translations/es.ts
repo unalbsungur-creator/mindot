@@ -110,6 +110,9 @@ export const es: Dictionary = {
     contentLabel: "Tu pensamiento",
     contentPlaceholder: "¿Qué tienes en mente?",
     characterCount: "{count} / {max}",
+    lineByLineLabel: "Escribir línea por línea",
+    lineLabel: "Línea {n}",
+    previewResizeLabel: "Ampliar o reducir la vista previa",
     templateLabel: "Elige una nota",
     templateStandardLabel: "Estándar",
     templateOccasionLabel: "Ocasiones especiales",
@@ -995,10 +998,10 @@ export const es: Dictionary = {
         id: "write",
         title: "Escribir una tarjeta: «Deja un punto»",
         paragraphs: [
-          "Una tarjeta admite hasta 150 caracteres; en algunos diseños el límite es 100. Mientras escribes ves cuánto queda.",
+          "Una tarjeta admite hasta 150 caracteres. Mientras escribes ves cuánto queda.",
         ],
         steps: [
-          "Pulsa «Deja un punto» arriba y escribe tu pensamiento.",
+          "Pulsa «Deja un punto» arriba y escribe tu pensamiento. Si quieres cortar tú las líneas, marca «Escribir línea por línea»: hasta 6 líneas, que la tarjeta muestra tal cual.",
           "Responde «¿De quién son estas palabras?»: «Mis propias palabras» si son tuyas, o «Palabras de otra persona (cita)» si vienen de una canción, un libro o alguien. En una cita, escribe el autor o elige «Desconocido».",
           "Elige un diseño de tarjeta (estándar, días especiales y deportes), una tipografía y la alineación. La vista previa muestra cómo quedará.",
           "Elige tu identidad. Por defecto es «Dejar sin firmar». Con «Compartir mi identidad» pueden aparecer tu nombre y tu foto de perfil. Las citas muestran solo de quién son las palabras.",

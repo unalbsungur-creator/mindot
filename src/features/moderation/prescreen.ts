@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { plainCardText } from "@/features/notes/lib/lineText";
 import { messageRepository, type PrescreenRecord } from "@/features/messages/repository";
 import { runModerationAlertsAndRecord } from "./alerts/dueFlag";
 import { getModerationService } from "./service";
@@ -22,7 +23,7 @@ export async function runDeferredPrescreen(
   try {
     const service = deps.moderation ?? getModerationService();
     // The provider never throws (a failure is a "prescreen_unavailable" result).
-    const result = await service.analyzeMessage(message.content, { language: message.language });
+    const result = await service.analyzeMessage(plainCardText(message.content), { language: message.language });
     await (deps.record ?? ((id, r) => messageRepository.recordPrescreen(id, r)))(message.id, result);
   } catch {
     console.error("[prescreen] could not record the result");

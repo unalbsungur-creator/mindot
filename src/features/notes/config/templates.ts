@@ -218,8 +218,6 @@ export const noteTemplates: NoteTemplate[] = [
   // ink spans 91.0–95.1% of the height (x 18.8–76.7%). Same box as
   // "standard-classic" — 8% inset from the top/left/right paper edges — ending
   // at 84%, a ~7% gap above the footer like Classic's gap above its logo.
-  // 100-character V1 limit (`maxCharacters`, set by `defineStandardCard`); at
-  // that length the shared "spacious" sizes leave room to spare in this box.
   defineStandardCard({
     id: "standard-minimal",
     name: "Minimal",

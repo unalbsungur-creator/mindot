@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { isLineByLine, plainCardText } from "@/features/notes/lib/lineText";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import type { ShareCardNote } from "@/features/sharing/services/shareCardRenderer";
 import { cardBackingFor, cardBackingStyle } from "@/features/sharing/services/cardBacking";
@@ -118,7 +119,7 @@ export async function buildPdfCardBlock(primary: ShareCardNote, surrounding: Sha
                       opacity: 0.9,
                     }}
                   >
-                    <span style={{ fontSize: 20 * scale, lineHeight: 1.35, color: PDF_COLORS.ink }}>{truncate(note.content, SURROUNDING_EXCERPT_CHARS)}</span>
+                    <span style={{ fontSize: 20 * scale, lineHeight: 1.35, color: PDF_COLORS.ink, ...(isLineByLine(note.content) ? { whiteSpace: "pre-wrap" } : {}) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
                   </div>
                 ))}
               </div>

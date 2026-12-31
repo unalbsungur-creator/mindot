@@ -8,12 +8,8 @@ import type { NoteTemplate } from "../types";
  * its own: id, name, paper tone, the web derivative and its measured
  * `contentArea`.
  *
- * "standard-classic" deliberately does not use this: it predates the rules
- * and keeps the global 150-character limit.
+ * "standard-classic" deliberately does not use this: it predates the rules.
  */
-
-/** V1 message limit for the redesigned Standard cards (the global limit stays 150). */
-export const STANDARD_CARD_MAX_CHARACTERS = 100;
 
 /**
  * The text safe area the redesign brief asks the designer for, in
@@ -55,6 +51,5 @@ export function defineStandardCard(card: StandardCardDefinition): NoteTemplate {
     imageHeight: card.imageHeight,
     contentArea: card.contentArea,
     contentTextSize: "spacious",
-    maxCharacters: STANDARD_CARD_MAX_CHARACTERS,
   };
 }

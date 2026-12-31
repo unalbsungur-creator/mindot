@@ -33,7 +33,7 @@ export function WritePageContent({ sessionUser, isSuspended = false }: WritePage
           {dictionary.nav.howItWorks}
         </Link>
       </div>
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-3xl lg:max-w-5xl">
         <WriteThoughtForm sessionUser={sessionUser} isSuspended={isSuspended} />
       </div>
     </PageContainer>

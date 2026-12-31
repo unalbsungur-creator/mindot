@@ -47,6 +47,7 @@ import {
 import type { NoteDecoration, NoteShape, NoteTemplate, NoteTextAlign, NoteTextFontFamily, SportsColorKey } from "@/features/notes/types";
 import { PDF_COLORS, PDF_PAPER_COLORS } from "@/features/memories/services/pdfPalette";
 import { noteDisplayContent } from "@/features/notes/lib/displayContent";
+import { isLineByLine } from "@/features/notes/lib/lineText";
 import { readPublicAsset } from "./publicAsset";
 
 /**
@@ -463,6 +464,18 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
   // build's `break-word` path loops forever when a flex pass offers the text
   // less width than one character (measured: a card whose signature had
   // shrunk never finished rendering).
+  // Lines with their own alignment are one row each, as in Note.tsx; the football disc is always centred.
+  const perLine = template.shape !== "football" && layout.lineAligns.some(Boolean);
+  const drawn = perLine
+    ? layout.lines.map((line, index) => {
+        const own = layout.lineAligns[index];
+        return (
+          <span key={index} style={{ display: "flex", width: "100%", whiteSpace: "pre", ...(own ? textAlignStyle(own) : alignStyle) }}>
+            {line}
+          </span>
+        );
+      })
+    : layout.lines.join("\n");
   const message = (extra?: Record<string, string | number>) => (
     <span
       style={{
@@ -471,12 +484,14 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
         fontSize: fontPx,
         lineHeight: layout.lineHeight,
         color: PDF_COLORS.ink,
-        whiteSpace: "pre-line",
+        // A line-by-line card's lines are final; Satori must not break them again.
+        whiteSpace: isLineByLine(content) ? "pre" : "pre-line",
         ...alignStyle,
+        ...(perLine ? { flexDirection: "column", alignSelf: "stretch" } : {}),
         ...extra,
       }}
     >
-      {layout.lines.join("\n")}
+      {drawn}
     </span>
   );
   const signature = (maxWidth: number, align = alignStyle, withGap = true) => (
@@ -507,6 +522,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
             left: `${parseFloat(area.left)}%`,
             width: `${parseFloat(area.width)}%`,
             height: `${parseFloat(area.height)}%`,
+            ...(layout.inset ? { paddingLeft: layout.inset * scale, paddingRight: layout.inset * scale } : {}),
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, justifyContent: "center" }}>{message()}</div>

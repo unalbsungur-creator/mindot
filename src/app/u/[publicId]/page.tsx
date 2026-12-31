@@ -1,3 +1,4 @@
+import { plainCardText } from "@/features/notes/lib/lineText";
 import type { Metadata } from "next";
 import { auth } from "@/features/auth/auth";
 import { getPublicWall } from "@/features/profile/repository";
@@ -56,9 +57,9 @@ export async function generateMetadata({ params }: PageProps<"/u/[publicId]">): 
 
   const hasContent = wall.notes.length > 0;
   const description = hasContent
-    ? wall.notes[0].content.length > EXCERPT_MAX_CHARS
-      ? `${wall.notes[0].content.slice(0, EXCERPT_MAX_CHARS)}…`
-      : wall.notes[0].content
+    ? plainCardText(wall.notes[0].content).length > EXCERPT_MAX_CHARS
+      ? `${plainCardText(wall.notes[0].content).slice(0, EXCERPT_MAX_CHARS)}…`
+      : plainCardText(wall.notes[0].content)
     : undefined;
 
   return {
