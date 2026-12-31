@@ -1,16 +1,9 @@
 import { readPublicAsset } from "./publicAsset";
+import { SHARE_FONT_FILES } from "./shareFontFiles";
 
-export const SHARE_FONT_FAMILY = "Noto Sans";
-/** The Memory Print's brand/heading font — matches the live site's `--font-display` (Fraunces), not a generic substitute. See noteCardSatori.tsx for why the note's own `font-hand`/`font-sans` choice is kept separate from this. */
-export const BRAND_FONT_FAMILY = "Fraunces";
-/** Note.tsx's `font-hand` (Tailwind `--font-hand` -> Google's Caveat, see globals.css) — used only for a note whose template has `font: "hand"`, exactly as Note.tsx renders it. */
-export const HAND_FONT_FAMILY = "Caveat";
-/** EPIC — Kart Yazı Tipi Seçenekleri: the "Daktilo" note-text choice — Geist Sans's own official monospace companion (Tailwind `--font-mono`, see globals.css), matching this project's existing Vercel-flavored design system rather than introducing an unrelated monospace family. */
-export const MONO_FONT_FAMILY = "Geist Mono";
+export { BRAND_FONT_FAMILY, HAND_FONT_FAMILY, MONO_FONT_FAMILY, SHARE_FONT_FAMILY } from "./shareFontFiles";
 
 export type LoadedFont = { name: string; data: ArrayBuffer; weight: 400 | 600 | 700; style: "normal" };
-
-const FONT_DIR = "/fonts/share";
 
 /**
  * Reuses the exact Noto Sans latin-ext files already downloaded and
@@ -34,26 +27,7 @@ const FONT_DIR = "/fonts/share";
  * `assets/fonts/`.
  */
 export async function loadShareFonts(): Promise<LoadedFont[]> {
-  const [regular, bold, frauncesRegular, frauncesSemiBold, caveatRegular, caveatBold, geistMonoRegular, geistMonoBold] =
-    await Promise.all([
-      readPublicAsset(`${FONT_DIR}/NotoSans-Regular.woff`),
-      readPublicAsset(`${FONT_DIR}/NotoSans-Bold.woff`),
-      readPublicAsset(`${FONT_DIR}/Fraunces-Regular.woff`),
-      readPublicAsset(`${FONT_DIR}/Fraunces-SemiBold.woff`),
-      readPublicAsset(`${FONT_DIR}/Caveat-Regular.woff`),
-      readPublicAsset(`${FONT_DIR}/Caveat-Bold.woff`),
-      readPublicAsset(`${FONT_DIR}/GeistMono-Regular.woff`),
-      readPublicAsset(`${FONT_DIR}/GeistMono-Bold.woff`),
-    ]);
-
-  return [
-    { name: SHARE_FONT_FAMILY, data: regular, weight: 400, style: "normal" },
-    { name: SHARE_FONT_FAMILY, data: bold, weight: 700, style: "normal" },
-    { name: BRAND_FONT_FAMILY, data: frauncesRegular, weight: 400, style: "normal" },
-    { name: BRAND_FONT_FAMILY, data: frauncesSemiBold, weight: 600, style: "normal" },
-    { name: HAND_FONT_FAMILY, data: caveatRegular, weight: 400, style: "normal" },
-    { name: HAND_FONT_FAMILY, data: caveatBold, weight: 700, style: "normal" },
-    { name: MONO_FONT_FAMILY, data: geistMonoRegular, weight: 400, style: "normal" },
-    { name: MONO_FONT_FAMILY, data: geistMonoBold, weight: 700, style: "normal" },
-  ];
+  return Promise.all(
+    SHARE_FONT_FILES.map(async ({ name, file, weight }): Promise<LoadedFont> => ({ name, data: await readPublicAsset(file), weight, style: "normal" }))
+  );
 }

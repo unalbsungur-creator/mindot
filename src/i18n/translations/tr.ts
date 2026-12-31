@@ -607,6 +607,9 @@ export const tr: Dictionary = {
     pdfUnlockError: "PDF açılamadı. Lütfen tekrar dene.",
     pdfBackgroundHeading: "PDF tasarımı",
     pdfBackgroundHint: "Tasarım seçmek ücretsiz; PDF'in seçtiğin tasarımla iner.",
+    pdfPreviewWatermark: "Önizleme",
+    pdfPreviewPrevious: "Önceki tasarım",
+    pdfPreviewNext: "Sonraki tasarım",
     frameNames: {
       "minimal-navy": "Minimal Lacivert",
       "classic-paper": "Klasik Kağıt",
@@ -1055,6 +1058,7 @@ export const tr: Dictionary = {
         steps: [
           "“PDF / Görsel oluştur”a bas.",
           "12 arka plan tasarımından birini seç. Tasarım seçmek ve değiştirmek ücretsizdir.",
+          "Her küçük resimde kartını o tasarımın üzerinde görürsün. Birine dokununca büyük önizleme açılır; kaydırarak ya da oklarla diğerlerine geçebilirsin. Önizleme ücretsizdir.",
           "Kartın kilidini 1 Token ile aç. Bu, kart başına bir defadır.",
           "PDF'i ya da görseli (JPG) indir. Sonraki indirmeler için yeniden Token harcanmaz.",
         ],

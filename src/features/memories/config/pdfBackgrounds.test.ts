@@ -217,3 +217,11 @@ test("without a date the inside block gives its row back to the card, and every 
     if (undated.footer.placement === "inside") assert.ok(within(undated.footer.box, undated.window), background.id);
   }
 });
+
+test("every design has a screen-size preview background, far below print size", () => {
+  for (const background of pdfBackgrounds) {
+    const bytes = readFileSync(publicFile(background.preview));
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", background.preview);
+    assert.ok(bytes.length <= 160 * 1024, `${background.preview} is over 160 KB`);
+  }
+});

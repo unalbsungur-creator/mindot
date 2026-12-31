@@ -605,6 +605,9 @@ export const fr: Dictionary = {
     pdfUnlockError: "Le PDF n'a pas pu être débloqué. Veuillez réessayer.",
     pdfBackgroundHeading: "Design du PDF",
     pdfBackgroundHint: "Le choix du design est gratuit — votre PDF est téléchargé avec le design choisi.",
+    pdfPreviewWatermark: "Aperçu",
+    pdfPreviewPrevious: "Modèle précédent",
+    pdfPreviewNext: "Modèle suivant",
     frameNames: {
       "minimal-navy": "Bleu marine minimaliste",
       "classic-paper": "Papier classique",
@@ -1053,6 +1056,7 @@ export const fr: Dictionary = {
         steps: [
           "Appuyez sur « Créer PDF / Image ».",
           "Choisissez l'un des 12 fonds. Choisir et changer de fond est gratuit.",
+          "Chaque vignette montre ta carte sur ce modèle. Touche-en une pour l’aperçu en grand, puis balaie ou utilise les flèches pour voir les autres. L’aperçu est gratuit.",
           "Débloquez la carte avec 1 Token. Une seule fois par carte.",
           "Téléchargez le PDF ou l'image (JPG). Les téléchargements suivants ne coûtent pas de Token.",
         ],

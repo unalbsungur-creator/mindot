@@ -666,6 +666,10 @@ export interface Dictionary {
     /** PdfBackgroundPicker: choosing the personal PDF's background design — free, never spends a Token. */
     pdfBackgroundHeading: string;
     pdfBackgroundHint: string;
+    /** The mark over the large preview while the PDF is locked. */
+    pdfPreviewWatermark: string;
+    pdfPreviewPrevious: string;
+    pdfPreviewNext: string;
     /**
      * i18n audit: display names for each frame template
      * (`features/memories/config/frameTemplates.ts`), keyed by frame id —

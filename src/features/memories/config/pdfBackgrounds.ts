@@ -53,6 +53,8 @@ export interface PdfBackground {
   assetFormat: "png" | "jpg";
   /** Small picker preview under `public/images/pdf/thumbs/` (240×360 WebP). */
   thumbnail: string;
+  /** The large on-screen preview's background (720×1080 — never print size; scripts/generate-pdf-previews.mjs). */
+  preview: string;
   cardWindow: PdfBackgroundRect;
   /**
    * Where the slogan/date/domain block goes. `below`: under the frame, where
@@ -87,6 +89,7 @@ function patternDesign(id: string, name: string, palette: Omit<PdfBackgroundPale
     asset: `/images/pdf/web/${id}.jpg`,
     assetFormat: "jpg",
     thumbnail: `/images/pdf/thumbs/${id}.webp`,
+    preview: `/images/pdf/preview/${id}.webp`,
     cardWindow: { x: 218, y: 394, width: 588, height: 810 },
     footer: { placement: "inside" },
     palette: { ...palette, accent: PATTERN_ORANGE },
@@ -103,6 +106,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/mindot-pdf-background-v2-clean.png",
     assetFormat: "png",
     thumbnail: "/images/pdf/thumbs/classic.webp",
+    preview: "/images/pdf/preview/classic.webp",
     cardWindow: { x: 219, y: 417, width: 586, height: 631 },
     footer: { placement: "below", frameBottom: 1062, gap: 30 },
     palette: NIGHT_PALETTE,
@@ -114,6 +118,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/web/neon.jpg",
     assetFormat: "jpg",
     thumbnail: "/images/pdf/thumbs/neon.webp",
+    preview: "/images/pdf/preview/neon.webp",
     cardWindow: { x: 221, y: 419, width: 582, height: 794 },
     footer: { placement: "below", frameBottom: 1238, gap: 18 },
     palette: { ...NIGHT_PALETTE, page: "#001a40" },
@@ -125,6 +130,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/web/ivory-gold.jpg",
     assetFormat: "jpg",
     thumbnail: "/images/pdf/thumbs/ivory-gold.webp",
+    preview: "/images/pdf/preview/ivory-gold.webp",
     cardWindow: { x: 218, y: 390, width: 588, height: 816 },
     footer: { placement: "inside" },
     palette: { page: "#f8ead0", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#b8862f", mist: "#4a5568" },
@@ -137,6 +143,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/web/noir-silver.jpg",
     assetFormat: "jpg",
     thumbnail: "/images/pdf/thumbs/noir-silver.webp",
+    preview: "/images/pdf/preview/noir-silver.webp",
     cardWindow: { x: 240, y: 395, width: 544, height: 761 },
     footer: { placement: "inside" },
     palette: { page: "#0f0f0f", ink: "#f4f1ea", accent: BRAND_ORANGE, ornament: "#d1a554", mist: "#d6d2ca" },
@@ -148,6 +155,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/web/botanical.jpg",
     assetFormat: "jpg",
     thumbnail: "/images/pdf/thumbs/botanical.webp",
+    preview: "/images/pdf/preview/botanical.webp",
     cardWindow: { x: 237, y: 426, width: 550, height: 741 },
     footer: { placement: "inside" },
     palette: { page: "#02382c", ink: "#f4efe2", accent: BRAND_ORANGE, ornament: "#d4a85a", mist: "#d8e4d6" },
@@ -159,6 +167,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     asset: "/images/pdf/web/soft-gradient.jpg",
     assetFormat: "jpg",
     thumbnail: "/images/pdf/thumbs/soft-gradient.webp",
+    preview: "/images/pdf/preview/soft-gradient.webp",
     cardWindow: { x: 220, y: 387, width: 585, height: 788 },
     footer: { placement: "inside" },
     palette: { page: "#e9e4f7", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#c99a3c", mist: "#4b5470" },
