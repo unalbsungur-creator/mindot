@@ -31,7 +31,7 @@ function isTextField(element: Element | null): element is HTMLElement {
 }
 
 /**
- * Phones and tablets: a small live preview pinned under the header once the
+ * Phones and tablets: a small live preview pinned at the top of the screen once the
  * form's preview has scrolled (or been pushed by the keyboard) out of sight.
  * Tapping it makes it larger or smaller. It follows the visual viewport, so
  * with the keyboard up it shrinks and the field being typed in is scrolled
@@ -59,12 +59,14 @@ export function PinnedPreview({ note, anchorRef, formRef }: PinnedPreviewProps) 
       const height = viewport?.height ?? window.innerHeight;
       const offset = viewport?.offsetTop ?? 0;
       const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-      const top = Math.max(header, offset);
-      const rect = anchor.getBoundingClientRect();
-      const seen = Math.min(rect.bottom, offset + height) - Math.max(rect.top, top);
       const writing = isTextField(document.activeElement) && Boolean(formRef.current?.contains(document.activeElement));
+      // Under the header; while typing, over it — the keyboard leaves no room for both.
+      const top = writing ? offset : Math.max(header, offset);
+      const rect = anchor.getBoundingClientRect();
+      const clear = Math.max(header, offset);
+      const seen = Math.min(rect.bottom, offset + height) - Math.max(rect.top, clear);
       // Out of sight above, or — while typing — hidden below, behind the keyboard.
-      const visible = seen < rect.height / 2 && (rect.top < top || writing);
+      const visible = seen < rect.height / 2 && (rect.top < clear || writing);
       setTyping(writing);
       setFrame((previous) => (previous.visible === visible && previous.top === top && previous.viewport === height ? previous : { visible, top, viewport: height }));
     }
@@ -133,7 +135,7 @@ export function PinnedPreview({ note, anchorRef, formRef }: PinnedPreviewProps) 
         event.preventDefault();
         setLarge((value) => !value);
       }}
-      className="fixed inset-x-0 z-[var(--z-panel)] flex cursor-pointer items-center justify-center overflow-hidden border-b border-border bg-canvas/95 shadow-card backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange lg:hidden"
+      className="fixed inset-x-0 z-[calc(var(--z-header)+1)] flex cursor-pointer items-center justify-center overflow-hidden border-b border-border bg-canvas/95 shadow-card backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange lg:hidden"
       style={{ top: frame.top, height }}
     >
       <div className="flex shrink-0 items-center justify-center" style={{ transform: `scale(${scale})`, visibility: cardSize.height ? "visible" : "hidden" }}>
