@@ -145,6 +145,8 @@ export interface Dictionary {
     lineByLineLabel: string;
     /** Accessible name and placeholder of one line box; "{n}" is its number. */
     lineLabel: string;
+    /** The pinned phone preview's tap target. */
+    previewResizeLabel: string;
     templateLabel: string;
     templateStandardLabel: string;
     templateOccasionLabel: string;

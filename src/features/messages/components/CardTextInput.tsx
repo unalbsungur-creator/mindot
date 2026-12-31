@@ -9,9 +9,11 @@ import {
   toFreeDraft,
   toLineBoxes,
   toLineByLineDraft,
+  type LineAlign,
   type LineEdit,
 } from "@/features/notes/lib/lineText";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { cn } from "@/lib/cn";
 
 interface CardTextInputProps {
   id: string;
@@ -28,14 +30,27 @@ interface CardTextInputProps {
   rows: number;
   placeholder?: string;
   className: string;
+  /** Line by line: each box's own alignment; a missing entry follows the card. */
+  lineAligns: (LineAlign | undefined)[];
+  onLineAlignsChange: (aligns: (LineAlign | undefined)[]) => void;
+  /** What a line without its own alignment shows: the card's alignment. */
+  cardAlign: LineAlign;
+  /** False on a card that is always centred (the football disc). */
+  alignable: boolean;
 }
+
+const LINE_ALIGNS: { value: LineAlign; labelKey: "textAlignLeftLabel" | "textAlignCenterLabel" | "textAlignRightLabel"; path: string }[] = [
+  { value: "left", labelKey: "textAlignLeftLabel", path: "M2 4h12M2 8h7M2 12h10" },
+  { value: "center", labelKey: "textAlignCenterLabel", path: "M2 4h12M4.5 8h7M3 12h10" },
+  { value: "right", labelKey: "textAlignRightLabel", path: "M2 4h12M7 8h7M4 12h10" },
+];
 
 /**
  * A card's text field, shared by the writing form and the edit dialog: the
  * "write line by line" choice, then either one textarea (Enter breaks the
  * line, at most six) or six one-line boxes (notes/lib/lineText.ts).
  */
-export function CardTextInput({ id, label, ariaLabel, value, onValueChange, lineByLine, onLineByLineChange, maxLength, rows, placeholder, className }: CardTextInputProps) {
+export function CardTextInput({ id, label, ariaLabel, value, onValueChange, lineByLine, onLineByLineChange, maxLength, rows, placeholder, className, lineAligns, onLineAlignsChange, cardAlign, alignable }: CardTextInputProps) {
   const { dictionary } = useLocale();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const caret = useRef<{ index: number; caret: number } | null>(null);
@@ -54,6 +69,7 @@ export function CardTextInput({ id, label, ariaLabel, value, onValueChange, line
 
   function apply(edit: LineEdit) {
     caret.current = { index: edit.index, caret: edit.caret };
+    onLineAlignsChange(edit.aligns);
     const next = edit.lines.join("\n");
     if (next !== value) onValueChange(next);
     else boxes.current[edit.index]?.focus();
@@ -63,7 +79,7 @@ export function CardTextInput({ id, label, ariaLabel, value, onValueChange, line
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     event.preventDefault();
     const { selectionStart, selectionEnd } = event.currentTarget;
-    apply(breakLine(lines, index, selectionStart ?? lines[index].length, selectionEnd ?? lines[index].length));
+    apply(breakLine(lines, index, selectionStart ?? lines[index].length, selectionEnd ?? lines[index].length, lineAligns));
   }
 
   function handleLinePaste(event: ClipboardEvent<HTMLInputElement>, index: number) {
@@ -71,7 +87,7 @@ export function CardTextInput({ id, label, ariaLabel, value, onValueChange, line
     if (!/[\r\n\u2028\u2029]/.test(text)) return;
     event.preventDefault();
     const { selectionStart, selectionEnd } = event.currentTarget;
-    apply(pasteLines(lines, index, selectionStart ?? lines[index].length, selectionEnd ?? lines[index].length, text, maxLength));
+    apply(pasteLines(lines, index, selectionStart ?? lines[index].length, selectionEnd ?? lines[index].length, text, maxLength, lineAligns));
   }
 
   return (
@@ -89,6 +105,8 @@ export function CardTextInput({ id, label, ariaLabel, value, onValueChange, line
             const next = event.target.checked;
             const draft = next ? toLineByLineDraft(value) : toFreeDraft(value);
             if (draft !== value) onValueChange(draft);
+            // The lines are re-made, so none keeps an alignment of its own.
+            onLineAlignsChange([]);
             onLineByLineChange(next);
           }}
           className="h-4 w-4 shrink-0 cursor-pointer accent-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
@@ -99,26 +117,50 @@ export function CardTextInput({ id, label, ariaLabel, value, onValueChange, line
         <div className="flex flex-col gap-2">
           {lines.map((line, index) => {
             const name = dictionary.write.lineLabel.replace("{n}", String(index + 1));
+            const shown = lineAligns[index] ?? cardAlign;
             return (
-              <input
-                key={index}
-                ref={(element) => {
-                  boxes.current[index] = element;
-                }}
-                id={`${id}-line-${index + 1}`}
-                type="text"
-                value={line}
-                aria-label={name}
-                placeholder={name}
-                enterKeyHint={index < MAX_CARD_LINES - 1 ? "next" : "done"}
-                // What the other lines leave of the card's limit.
-                maxLength={Math.max(0, maxLength - (total - [...line].length))}
-                onChange={(event) => onValueChange(lines.map((current, i) => (i === index ? event.target.value : current)).join("\n"))}
-                onKeyDown={(event) => handleLineKeyDown(event, index)}
-                onPaste={(event) => handleLinePaste(event, index)}
-                // 16px: anything smaller makes Mobile Safari zoom the page on focus.
-                className={`${className} !py-2.5 !text-base`}
-              />
+              <div key={index} className="flex items-center gap-1.5">
+                <input
+                  ref={(element) => {
+                    boxes.current[index] = element;
+                  }}
+                  id={`${id}-line-${index + 1}`}
+                  type="text"
+                  value={line}
+                  aria-label={name}
+                  placeholder={name}
+                  enterKeyHint={index < MAX_CARD_LINES - 1 ? "next" : "done"}
+                  // What the other lines leave of the card's limit.
+                  maxLength={Math.max(0, maxLength - (total - [...line].length))}
+                  onChange={(event) => onValueChange(lines.map((current, i) => (i === index ? event.target.value : current)).join("\n"))}
+                  onKeyDown={(event) => handleLineKeyDown(event, index)}
+                  onPaste={(event) => handleLinePaste(event, index)}
+                  // 16px: anything smaller makes Mobile Safari zoom the page on focus.
+                  className={`${className} min-w-0 flex-1 !py-2.5 !text-base`}
+                />
+                {alignable && (
+                  <div role="group" aria-label={`${name}: ${dictionary.write.textAlignLabel}`} className="flex shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+                    {LINE_ALIGNS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-label={`${name}: ${dictionary.write[option.labelKey]}`}
+                        aria-pressed={shown === option.value}
+                        title={dictionary.write[option.labelKey]}
+                        onClick={() => onLineAlignsChange(Array.from({ length: MAX_CARD_LINES }, (_, i) => (i === index ? option.value : lineAligns[i])))}
+                        className={cn(
+                          "flex h-10 w-8 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange",
+                          shown === option.value ? "bg-navy text-white" : "text-ink-soft hover:text-navy"
+                        )}
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-none stroke-current" strokeWidth={1.6} strokeLinecap="round">
+                          <path d={option.path} />
+                        </svg>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

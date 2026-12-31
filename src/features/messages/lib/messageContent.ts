@@ -1,4 +1,4 @@
-import { encodeLineByLine, MAX_CARD_LINES, mergeOverflowLines } from "@/features/notes/lib/lineText";
+import { encodeLineByLine, MAX_CARD_LINES, mergeOverflowLines, stripLineAlignMarks, toLineAlign } from "@/features/notes/lib/lineText";
 
 /**
  * The stored form of a thought's text, applied by the server to both a new
@@ -19,7 +19,7 @@ import { encodeLineByLine, MAX_CARD_LINES, mergeOverflowLines } from "@/features
  * shortens the text, so it never pushes a message over its card's limit.
  */
 export function normalizeMessageContent(raw: string): string {
-  const text = raw
+  const text = stripLineAlignMarks(raw)
     .replace(/\r\n?|[\u2028\u2029]/g, "\n")
     .replace(/^[ \t]+|[ \t]+$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
@@ -31,10 +31,12 @@ export function normalizeMessageContent(raw: string): string {
 /**
  * `normalizeMessageContent`, or — for a card written line by line — its lines
  * in their stored form (notes/lib/lineText.ts): blank ones skipped, at most
- * six, separated by the line-by-line marker.
+ * six, separated by the line-by-line marker. `lineAligns` (client-sent,
+ * parallel to the lines of `raw`) gives a line its own alignment.
  */
-export function normalizeCardContent(raw: string, lineByLine: boolean): string {
+export function normalizeCardContent(raw: string, lineByLine: boolean, lineAligns?: unknown): string {
   const text = normalizeMessageContent(raw);
   if (!lineByLine) return text;
-  return encodeLineByLine(raw.split(/\r\n?|\n|[\u2028\u2029]/));
+  const aligns = Array.isArray(lineAligns) ? lineAligns.slice(0, 200).map(toLineAlign) : [];
+  return encodeLineByLine(raw.split(/\r\n?|\n|[\u2028\u2029]/), aligns);
 }

@@ -15,10 +15,11 @@ import { locales, localeLabels, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { submitMessage, type SubmitMessageError } from "../actions";
 import { CONTENT_CONSENT_VERSION } from "../consent";
+import { MESSAGE_MAX_LENGTH as maxLength } from "../types";
 import { consumeWriteDraft, saveWriteDraft } from "../lib/draftPersistence";
-import { maxMessageLength } from "../lib/messageLength";
 import { normalizeCardContent } from "../lib/messageContent";
-import { toLineBoxes } from "@/features/notes/lib/lineText";
+import { MAX_CARD_LINES, toLineAlign, toLineBoxes, type LineAlign } from "@/features/notes/lib/lineText";
+import { PinnedPreview } from "./PinnedPreview";
 import { CardTextInput } from "./CardTextInput";
 import {
   ChoiceOption,
@@ -99,6 +100,10 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   const [content, setContent] = useState("");
   // "Write line by line": `content` then holds the six line boxes joined by "\n".
   const [lineByLine, setLineByLine] = useState(false);
+  // Line by line: a line's own alignment; a missing entry follows `textAlign`.
+  const [lineAligns, setLineAligns] = useState<(LineAlign | undefined)[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [templateId, setTemplateId] = useState(defaultTemplateId);
   const [fontFamily, setFontFamily] = useState<NoteTextFontFamily>("modern");
   // "auto" until the writer picks one — the card's own alignment, as every earlier message has.
@@ -151,6 +156,8 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     if (userEditedRef.current) return;
     setContent(draft.content);
     setLineByLine(draft.lineByLine === true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the same one-time restore as the fields around it
+    if (Array.isArray(draft.lineAligns)) setLineAligns(draft.lineAligns.slice(0, MAX_CARD_LINES).map(toLineAlign));
     setTemplateId(draft.templateId);
     setFontFamily(draft.fontFamily ?? "modern");
     setTextAlign(toNoteTextAlign(draft.textAlign));
@@ -181,6 +188,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     saveWriteDraft({
       content,
       lineByLine,
+      lineAligns,
       templateId,
       fontFamily,
       textAlign,
@@ -193,19 +201,15 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       consentAccepted: consentChecked,
       consentVersion: CONTENT_CONSENT_VERSION,
     });
-  }, [sessionUser, content, lineByLine, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
+  }, [sessionUser, content, lineByLine, lineAligns, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
 
   // The football disc ignores the choice (always centered); "auto" draws left everywhere else.
   const selectedIsFootball = getNoteTemplate(templateId).shape === "football";
   const displayedAlign: NoteTextAlign = selectedIsFootball ? "center" : textAlign === "auto" ? "left" : textAlign;
 
   // What the card would be stored as; its length is what the limit counts.
-  const cardText = lineByLine ? normalizeCardContent(content, true) : content;
+  const cardText = lineByLine ? normalizeCardContent(content, true, lineAligns) : content;
   const charCount = lineByLine ? toLineBoxes(content).reduce((sum, line) => sum + [...line].length, 0) : [...content].length;
-  // The selected card's limit: 150 (MESSAGE_MAX_LENGTH) for most cards, lower
-  // for cards with their own `maxCharacters`. Switching to a stricter card
-  // keeps the text as typed — it just turns over-limit until shortened.
-  const maxLength = maxMessageLength(templateId);
   const overLimit = charCount > maxLength;
   // EPIC 045: an "approaching the limit" visual cue — purely a color
   // change (no new copy needed; `characterCount`'s "{count} / {max}" text
@@ -281,6 +285,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       const result = await submitMessage({
         content,
         lineByLine,
+        lineAligns,
         templateId,
         fontFamily,
         textAlign,
@@ -296,6 +301,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       setOutcome({ ok: result.ok, error: result.error });
       if (result.ok) {
         setContent("");
+        setLineAligns([]);
         // The next thought is asked again — a quote's author never carries over.
         setAttribution(EMPTY_QUOTE_ATTRIBUTION);
         setShowDate(false);
@@ -319,8 +325,12 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-8 lg:items-start">
-      <div className="order-1 flex flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-1">
+    // Wide screens: everything to write and choose on the left, the preview on the right, staying put as
+    // the page scrolls. Narrower screens: one column, with a small preview pinned on top once this one
+    // is out of sight (PinnedPreview).
+    <div ref={formRef} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-8 lg:items-start">
+      <PinnedPreview note={previewNote} anchorRef={previewRef} formRef={formRef} />
+      <div className="order-1 flex min-w-0 flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-1">
         <CardTextInput
           id="content"
           label={dictionary.write.contentLabel}
@@ -334,8 +344,15 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
             markEdited();
             setLineByLine(next);
           }}
-          // The selected card's limit; line by line it counts all lines together.
+          // Line by line it counts all lines together.
           maxLength={maxLength}
+          lineAligns={lineAligns}
+          onLineAlignsChange={(next) => {
+            markEdited();
+            setLineAligns(next);
+          }}
+          cardAlign={displayedAlign as LineAlign}
+          alignable={!selectedIsFootball}
           rows={5}
           placeholder={dictionary.write.contentPlaceholder}
           className="w-full rounded-md border border-border bg-surface p-4 text-base leading-relaxed text-ink shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
@@ -366,16 +383,17 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         </div>
       </div>
 
-      <div className="order-2 flex min-w-0 flex-col items-center gap-3 rounded-lg border border-border bg-canvas p-8 lg:order-none lg:col-start-2 lg:row-start-1">
+      <div
+        ref={previewRef}
+        className="order-2 flex min-w-0 flex-col items-center gap-3 rounded-lg border border-border bg-canvas p-8 lg:sticky lg:top-[calc(6rem+var(--safe-top))] lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1"
+      >
         <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">
           {dictionary.write.previewLabel}
         </span>
         <Note note={previewNote} variant="static" />
       </div>
 
-      {/* Spans both columns on lg so the single-row card rail reaches the
-          preview's right edge and shows more cards at once. */}
-      <div className="order-3 flex min-w-0 flex-col gap-2 lg:order-none lg:col-span-2 lg:row-start-2">
+      <div className="order-3 flex min-w-0 flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-2">
         <span className="text-sm font-medium text-navy">{dictionary.write.templateLabel}</span>
         <TemplatePicker
           value={templateId}
@@ -387,11 +405,9 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         />
       </div>
 
-      {/* Full width on lg like the card picker above, so all font choices fit
-          in one row; narrower screens scroll the row sideways. */}
-      <div className="order-4 flex min-w-0 flex-col gap-2 lg:order-none lg:col-span-2 lg:row-start-3">
+      <div className="order-4 flex min-w-0 flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-3">
         <span className="text-sm font-medium text-navy">{dictionary.write.fontFamilyLabel}</span>
-        <div role="radiogroup" aria-label={dictionary.write.fontFamilyLabel} className="flex gap-2 overflow-x-auto p-0.5">
+        <div role="radiogroup" aria-label={dictionary.write.fontFamilyLabel} className="flex gap-2 overflow-x-auto p-0.5 lg:flex-wrap">
           {FONT_OPTIONS.map((option) => {
             const selected = fontFamily === option.value;
             return (
@@ -438,6 +454,8 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
                     markEdited();
                     setTextAlign(option.value);
                   }}
+                  // The card's alignment moves every line — also when the pressed one is already chosen.
+                  onClick={() => setLineAligns([])}
                   className="peer sr-only"
                 />
                 <span

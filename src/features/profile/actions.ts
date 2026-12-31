@@ -121,9 +121,7 @@ export async function setMessageWallVisibility(messageId: string, show: boolean)
  * clause). `empty-content`/`too-long` mirror `submitMessage`'s own
  * validation exactly (same normalization + Unicode-aware length check
  * against the same `MESSAGE_MAX_LENGTH`), so an edited note is held to the
- * identical bar a brand-new one already is — including its card's own,
- * stricter `maxCharacters` (read from the stored message, never from the
- * client). See `submitMessageRevisionForAuthor`. MB-01: `attribution`
+ * identical bar a brand-new one already is. MB-01: `attribution`
  * (optional — an older client sends none and keeps the live one) is part
  * of the same pending revision.
  */
@@ -132,7 +130,8 @@ export async function submitMessageRevision(
   content: string,
   attribution?: QuoteAttributionInput,
   showDate?: boolean,
-  lineByLine?: boolean
+  lineByLine?: boolean,
+  lineAligns?: unknown
 ): Promise<ProfileActionResult<{ queued: boolean }>> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "auth-required" };
@@ -144,6 +143,7 @@ export async function submitMessageRevision(
     ...(attribution ? { isQuote: attribution.isQuote, quoteAuthor: attribution.quoteAuthor, quoteAuthorUnknown: attribution.quoteAuthorUnknown } : {}),
     ...(typeof showDate === "boolean" ? { showDate } : {}),
     lineByLine: lineByLine === true,
+    lineAligns,
   });
   if (!result.ok) return { ok: false, error: result.error };
 

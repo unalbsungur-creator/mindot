@@ -7,10 +7,10 @@ import { MemoryNoteCard } from "@/features/sharing/services/noteCardSatori";
 import { Note } from "../components/Note";
 import { noteTemplates } from "../config/templates";
 import type { NoteData, NoteTextFontFamily } from "../types";
-import { cardTextGeometry, cardTextKind, layoutCardText, measureCardText } from "./cardText";
+import { cardTextGeometry, cardTextKind, layoutCardText, LINE_INSET_EM, measureCardText } from "./cardText";
 import { noteDisplayContent } from "./displayContent";
 import { estimateNoteFootprint } from "./footprint";
-import { breakLine, cardTextLength, encodeLineByLine, isLineByLine, LINE_SEPARATOR, pasteLines, plainCardText, toLineBoxes, toLineByLineDraft } from "./lineText";
+import { breakLine, cardLineAligns, cardTextLength, encodeLineByLine, isLineByLine, LINE_SEPARATOR, pasteLines, plainCardText, toLineBoxes, toLineByLineDraft } from "./lineText";
 
 const FONTS: NoteTextFontFamily[] = ["modern", "classic", "handwritten", "typewriter", "serif", "mono", "elegant", "bold"];
 const SAYING = ["Bazen,", "Akışına bırakmak gerekir;", "Yaprakları, suyu, mevsimleri,", "Olayları ve insanları...", "Ve bekleyip görmek gerekir", "sonuçları..."];
@@ -24,6 +24,16 @@ function texts(node: ReactNode): string[] {
   if (!isValidElement<{ children?: ReactNode }>(node)) return [];
   if (typeof node.type === "function") return texts((node.type as (props: unknown) => ReactNode)(node.props));
   return texts(node.props.children);
+}
+
+/** The `textAlign` of each line row a Satori card draws. */
+function rowAligns(node: ReactNode): string[] {
+  if (Array.isArray(node)) return node.flatMap(rowAligns);
+  if (!isValidElement<{ children?: ReactNode; style?: { width?: string; whiteSpace?: string; textAlign?: string } }>(node)) return [];
+  if (typeof node.type === "function") return rowAligns((node.type as (props: unknown) => ReactNode)(node.props));
+  const style = node.props.style;
+  if (style?.width === "100%" && style.whiteSpace === "pre") return [style.textAlign ?? "auto"];
+  return rowAligns(node.props.children);
 }
 
 describe("line by line: the stored text", () => {
@@ -59,6 +69,51 @@ describe("line by line: the stored text", () => {
   });
 });
 
+describe("line by line: a line's own alignment", () => {
+  const ALIGNED = encodeLineByLine(SAYING, ["left", "center", "right", undefined, "center", "right"]);
+  const EXPECTED = ["left", "center", "right", undefined, "center", "right"];
+
+  it("survives storing, quote-mark stripping and plain text", () => {
+    assert.deepEqual(cardLineAligns(ALIGNED), EXPECTED);
+    assert.deepEqual(cardLineAligns(noteDisplayContent("standard-quote", ALIGNED)), EXPECTED);
+    assert.equal(plainCardText(ALIGNED), SAYING.join("\n"));
+    assert.equal(cardTextLength(ALIGNED), cardTextLength(CARD));
+    assert.equal(normalizeMessageContent("\u2063Bir\u2064"), "Bir");
+  });
+
+  it("travels with its line on Enter and paste", () => {
+    const entered = breakLine(toLineBoxes("abcd\nef"), 0, 2, 2, ["right", "center"]);
+    assert.deepEqual(entered.lines.slice(0, 3), ["ab", "cd", "ef"]);
+    assert.deepEqual(entered.aligns.slice(0, 3), ["right", "right", "center"]);
+    const pasted = pasteLines(toLineBoxes("a\nz"), 0, 1, 1, "\nb", 150, ["center", "right"]);
+    assert.deepEqual(pasted.lines.slice(0, 2), ["ab", "z"]);
+    assert.deepEqual(pasted.aligns.slice(0, 2), ["center", "right"]);
+  });
+
+  it("is drawn on the DOM card and the share image / PDF, except the football disc", () => {
+    for (const templateId of ["classic-yellow", "standard-classic", "standard-quote", "valentines-heart"]) {
+      const note: NoteData = { id: "n", content: ALIGNED, authorName: "Ali", templateId, fontFamily: "modern", size: "md", rotation: 0, position: { top: "0%", left: "0%" } };
+      const dom = renderToStaticMarkup(<Note variant="static" note={note} />);
+      const drawn = [...dom.matchAll(/<span class="block w-full ?(text-\w+)?">/g)].map((match) => match[1]);
+      assert.deepEqual(drawn, EXPECTED.map((align) => (align ? `text-${align}` : undefined)), templateId);
+      const card = <MemoryNoteCard content={ALIGNED} authorName="Ali" templateId={templateId} fontFamily="modern" textAlign="center" rotation={0} width={600} artworkDataUri="data:image/png;base64," />;
+      assert.deepEqual(rowAligns(card), EXPECTED.map((align) => align ?? "center"), templateId);
+    }
+    const disc: NoteData = { id: "n", content: ALIGNED, authorName: "Ali", templateId: "sport-yellow-red", size: "md", rotation: 0, position: { top: "0%", left: "0%" } };
+    assert.ok(!renderToStaticMarkup(<Note variant="static" note={disc} />).includes("block w-full"));
+  });
+
+  it("keeps an image card's lines clear of the box's sides", () => {
+    for (const template of noteTemplates) {
+      const image = ["spacious", "compact"].includes(cardTextKind(template));
+      const layout = layoutCardText({ templateId: template.id, content: CARD, fontFamily: "modern", rows: { main: true } });
+      assert.equal(layout.inset, image ? layout.fontSize * LINE_INSET_EM : 0, template.id);
+      if (image) for (const line of layout.lines) assert.ok(measureCardText(line, "modern", layout.fontSize) <= layout.geometry.box.width - 2 * layout.inset, `${template.id}: ${line}`);
+      assert.equal(layoutCardText({ templateId: template.id, content: SAYING.join("\n"), fontFamily: "modern", rows: { main: true } }).inset, 0, template.id);
+    }
+  });
+});
+
 describe("line by line: the boxes", () => {
   it("turns existing text into lines", () => {
     assert.equal(toLineByLineDraft("Bir\n\nİki "), "Bir\nİki");
@@ -66,7 +121,7 @@ describe("line by line: the boxes", () => {
   });
 
   it("Enter moves to the next box, taking the text after the caret", () => {
-    assert.deepEqual(breakLine(toLineBoxes("BirİKi"), 0, 3, 3), { lines: ["Bir", "İKi", "", "", "", ""], index: 1, caret: 0 });
+    assert.deepEqual(breakLine(toLineBoxes("BirİKi"), 0, 3, 3), { lines: ["Bir", "İKi", "", "", "", ""], aligns: [undefined, undefined, undefined, undefined, undefined, undefined], index: 1, caret: 0 });
     assert.deepEqual(breakLine(toLineBoxes("ab\ncd"), 0, 1, 1).lines, ["a", "b", "cd", "", "", ""]);
     assert.equal(breakLine(toLineBoxes("ab"), 0, 2, 2).index, 1);
     assert.equal(breakLine(toLineBoxes("1\n2\n3\n4\n5\n6"), 5, 1, 1).index, 5);
@@ -93,7 +148,8 @@ describe("line by line: the card", () => {
         const content = noteDisplayContent(template.id, CARD);
         const layout = layoutCardText({ templateId: template.id, content, fontFamily, rows: { main: true } });
         // Only a line wider than the box at the smallest size may wrap: a fixed-width font on the small discs and Special Day boxes.
-        const holds = SAYING.every((line) => measureCardText(line, fontFamily, layout.geometry.minPx) <= layout.geometry.box.width * 0.99);
+        const inset = ["spacious", "compact"].includes(cardTextKind(template)) ? layout.geometry.minPx * LINE_INSET_EM : 0;
+        const holds = SAYING.every((line) => measureCardText(line, fontFamily, layout.geometry.minPx) <= layout.geometry.box.width * 0.99 - 2 * inset);
         if (template.contentTextSize === "spacious" || cardTextKind(template) === "growing" || fontFamily === "modern") assert.ok(holds, `${fontFamily} should hold the saying`);
         if (holds) assert.deepEqual(layout.lines, SAYING, fontFamily);
         else assert.equal(layout.lines.join(" "), SAYING.join(" "), fontFamily);

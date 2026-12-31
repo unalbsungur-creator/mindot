@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Invitation } from "@/features/invitations/types";
 import type { ModerationResult } from "@/features/moderation/types";
-import { getNoteTemplate, isTemplateAvailable } from "@/features/notes/config/templates";
+import { getActiveNoteTemplates, getNoteTemplate, isTemplateAvailable } from "@/features/notes/config/templates";
+import { cardLineAligns, cardLines } from "@/features/notes/lib/lineText";
 import type { User } from "@/features/users/types";
 import { CONTENT_CONSENT_VERSION } from "./consent";
 import {
@@ -16,9 +17,8 @@ import {
 } from "./service";
 import type { Message, NewMessageInput } from "./types";
 
-// Real registry entries: a 150-character card and a stricter 100-character one.
+// A real registry entry.
 const CARD_150 = "standard-classic";
-const CARD_100 = "standard-minimal";
 
 const AI_RESULT: ModerationResult = {
   decision: "review",
@@ -122,9 +122,8 @@ function assertNoAiOrCreate(calls: string[]) {
 }
 
 describe("submitMessageForAuthor — fixtures", () => {
-  it("uses real, currently available cards with the expected limits", () => {
+  it("uses real, currently available card", () => {
     assert.ok(isTemplateAvailable(getNoteTemplate(CARD_150)));
-    assert.ok(isTemplateAvailable(getNoteTemplate(CARD_100)));
   });
 });
 
@@ -192,14 +191,15 @@ describe("submitMessageForAuthor — refusals (in order)", () => {
     assertNoAiOrCreate(calls);
   });
 
-  it("applies the card's own, stricter limit after template validation", async () => {
-    const { deps, calls } = fake();
-    const result = await submitMessageForAuthor(params({ content: "a".repeat(101), templateId: CARD_100 }), deps);
-    assert.deepEqual(result, { ok: false, error: "too-long" });
-    assertNoAiOrCreate(calls);
-
-    const ok = fake();
-    assert.equal((await submitMessageForAuthor(params({ content: "a".repeat(100), templateId: CARD_100 }), ok.deps)).ok, true);
+  it("takes 150 characters on every card, free text and line by line", async () => {
+    for (const template of getActiveNoteTemplates()) {
+      const fits = fake();
+      assert.equal((await submitMessageForAuthor(params({ content: "a".repeat(150), templateId: template.id }), fits.deps)).ok, true, template.id);
+      const lines = fake();
+      assert.equal((await submitMessageForAuthor(params({ content: Array(6).fill("a".repeat(25)).join("\n"), lineByLine: true, templateId: template.id }), lines.deps)).ok, true, template.id);
+      const over = fake();
+      assert.deepEqual(await submitMessageForAuthor(params({ content: "a".repeat(151), templateId: template.id }), over.deps), { ok: false, error: "too-long" }, template.id);
+    }
   });
 
   it("refuses an unknown invitation token", async () => {
@@ -382,19 +382,15 @@ describe("submitMessageForAuthor — line breaks", () => {
     assertNoAiOrCreate(calls);
   });
 
-  it("counts the card limit after normalization, line breaks included", async () => {
-    // 98 letters + "\n\n" = 100 code points once the extra blank lines collapse.
-    const fits = `${"a".repeat(49)}\n\n\n\n\n${"b".repeat(49)}`;
+  it("counts the limit after normalization, line breaks included", async () => {
+    // 148 letters + "\n\n" = 150 code points once the extra blank lines collapse.
+    const fits = `${"a".repeat(74)}\n\n\n\n\n${"b".repeat(74)}`;
     const { deps, created } = fake();
-    assert.equal((await submitMessageForAuthor(params({ content: fits, templateId: CARD_100 }), deps)).ok, true);
-    assert.equal([...created[0].content].length, 100);
+    assert.equal((await submitMessageForAuthor(params({ content: fits }), deps)).ok, true);
+    assert.equal([...created[0].content].length, 150);
 
-    const tooLong = `${"a".repeat(50)}\n\n${"b".repeat(50)}`;
     const second = fake();
-    assert.deepEqual(await submitMessageForAuthor(params({ content: tooLong, templateId: CARD_100 }), second.deps), {
-      ok: false,
-      error: "too-long",
-    });
+    assert.deepEqual(await submitMessageForAuthor(params({ content: `${"a".repeat(75)}\n\n${"b".repeat(75)}` }), second.deps), { ok: false, error: "too-long" });
     assertNoAiOrCreate(second.calls);
   });
 });
@@ -467,25 +463,16 @@ describe("submitMessageRevisionForAuthor", () => {
     assert.deepEqual(calls, []);
   });
 
-  it("applies the stored card's own limit after normalization", async () => {
-    const card100 = { id: "msg-1", authorId: "user-1", templateId: CARD_100 };
-    const fits = revisionFake(card100);
-    assert.deepEqual(
-      await submitMessageRevisionForAuthor(revision(`${"a".repeat(49)}\n\n\n\n${"b".repeat(49)}`), fits.deps),
-      { ok: true }
-    );
-    assert.equal([...fits.revisions[0]].length, 100);
-
-    const tooLong = revisionFake(card100);
-    assert.deepEqual(await submitMessageRevisionForAuthor(revision("a".repeat(101)), tooLong.deps), {
-      ok: false,
-      error: "too-long",
-    });
-    assert.deepEqual(tooLong.calls, ["getById"]);
+  it("applies the same limit to a revision, after normalization", async () => {
+    const card = { id: "msg-1", authorId: "user-1", templateId: "standard-quote" };
+    const fits = revisionFake(card);
+    assert.deepEqual(await submitMessageRevisionForAuthor(revision(`${"a".repeat(74)}\n\n\n\n${"b".repeat(74)}`), fits.deps), { ok: true });
+    assert.equal([...fits.revisions[0]].length, 150);
+    assert.deepEqual(await submitMessageRevisionForAuthor(revision("a".repeat(151)), revisionFake(card).deps), { ok: false, error: "too-long" });
   });
 
-  it("answers forbidden for someone else's or a missing message, before the card limit", async () => {
-    for (const stored of [{ id: "msg-1", authorId: "someone-else", templateId: CARD_100 }, null]) {
+  it("answers forbidden for someone else's or a missing message, and nothing about the card", async () => {
+    for (const stored of [{ id: "msg-1", authorId: "someone-else", templateId: CARD_150 }, null]) {
       const { deps, calls } = revisionFake(stored);
       assert.deepEqual(await submitMessageRevisionForAuthor(revision("a".repeat(120)), deps), { ok: false, error: "forbidden" });
       assert.deepEqual(calls, ["getById"]);
@@ -751,9 +738,17 @@ describe("write line by line", () => {
     assert.equal(created[0].content, `${"a".repeat(75)}\u2028${"a".repeat(75)}`);
   });
 
+  it("stores each line's own alignment and ignores anything else", async () => {
+    const { deps, created } = fake();
+    await submitMessageForAuthor(params({ content: "Bir\n\nİki\nÜç", lineByLine: true, lineAligns: ["right", "left", "center", "yukarı"] }), deps);
+    assert.deepEqual(cardLineAligns(created[0].content), ["right", "center", undefined]);
+    assert.deepEqual(cardLines(created[0].content), ["Bir", "İki", "Üç"]);
+    const free = fake();
+    await submitMessageForAuthor(params({ content: "Bir\nİki", lineAligns: ["right"] }), free.deps);
+    assert.equal(free.created[0].content, "Bir\nİki");
+  });
   it("refuses lines that together pass the card's limit", async () => {
     assert.deepEqual(await submitMessageForAuthor(params({ content: lines(6, 26), lineByLine: true }), fake().deps), { ok: false, error: "too-long" });
-    assert.deepEqual(await submitMessageForAuthor(params({ content: lines(5, 21), lineByLine: true, templateId: CARD_100 }), fake().deps), { ok: false, error: "too-long" });
     assert.deepEqual(await submitMessageForAuthor(params({ content: " \n \n", lineByLine: true }), fake().deps), { ok: false, error: "empty-content" });
   });
 

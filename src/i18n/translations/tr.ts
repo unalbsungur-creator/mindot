@@ -114,6 +114,7 @@ export const tr: Dictionary = {
     characterCount: "{count} / {max}",
     lineByLineLabel: "Satır satır yaz",
     lineLabel: "{n}. satır",
+    previewResizeLabel: "Önizlemeyi büyüt ya da küçült",
     templateLabel: "Bir not seç",
     templateStandardLabel: "Standart",
     templateOccasionLabel: "Özel Günler",
@@ -999,7 +1000,7 @@ export const tr: Dictionary = {
         id: "write",
         title: "Kart yazma: “Bir Nokta Bırak”",
         paragraphs: [
-          "Kartın en fazla 150 karakterdir; bazı kart tasarımlarında bu sınır 100'dür. Kalan yeri yazarken görürsün.",
+          "Kartın en fazla 150 karakterdir. Kalan yeri yazarken görürsün.",
         ],
         steps: [
           "Üstteki “Bir Nokta Bırak” düğmesine bas ve düşünceni yaz. Dizelerini kendin bölmek istersen “Satır satır yaz”ı işaretle: en fazla 6 satır yazarsın, kart satırlarını olduğu gibi gösterir.",

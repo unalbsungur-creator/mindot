@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getNoteTemplate, noteTemplates } from "./templates";
-import { defineStandardCard, STANDARD_CARD_MAX_CHARACTERS, STANDARD_CARD_SAFE_AREA } from "./standardCards";
+import { defineStandardCard, STANDARD_CARD_SAFE_AREA } from "./standardCards";
 
 const percent = (value: string) => Number.parseFloat(value);
 
@@ -30,10 +30,8 @@ test("defineStandardCard fills the shared Standard card rules", () => {
       imageHeight: 600,
       contentArea: STANDARD_CARD_SAFE_AREA.preferred,
       contentTextSize: "spacious",
-      maxCharacters: 100,
     }
   );
-  assert.equal(STANDARD_CARD_MAX_CHARACTERS, 100);
 });
 
 test("Minimal and Quote keep their exact registered values", () => {
@@ -51,7 +49,6 @@ test("Minimal and Quote keep their exact registered values", () => {
     imageHeight: 612,
     contentArea: { top: "8%", left: "8%", width: "84%", height: "76%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
   });
   assert.deepEqual(getNoteTemplate("standard-quote"), {
     id: "standard-quote",
@@ -67,7 +64,6 @@ test("Minimal and Quote keep their exact registered values", () => {
     imageHeight: 601,
     contentArea: { top: "15%", left: "10%", width: "80%", height: "70%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
     decorativeQuoteMarks: true,
   });
 });
@@ -87,7 +83,6 @@ test("Archive is registered with its approved values", () => {
     imageHeight: 500,
     contentArea: { top: "14%", left: "10%", width: "80%", height: "72%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
   });
 });
 
@@ -106,7 +101,6 @@ test("Nature is registered with its approved values", () => {
     imageHeight: 500,
     contentArea: { top: "14%", left: "10%", width: "80%", height: "72%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
   });
 });
 
@@ -125,7 +119,6 @@ test("Artwork is registered with its approved values", () => {
     imageHeight: 500,
     contentArea: { top: "14%", left: "10%", width: "80%", height: "72%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
   });
 });
 
@@ -144,19 +137,17 @@ test("Creative is registered with its approved values", () => {
     imageHeight: 500,
     contentArea: { top: "14%", left: "10%", width: "80%", height: "72%" },
     contentTextSize: "spacious",
-    maxCharacters: 100,
   });
 });
 
 test("Classic stays outside the redesign rules", () => {
   const classic = getNoteTemplate("standard-classic");
-  assert.equal(classic.maxCharacters, undefined);
   assert.equal(classic.enabled, undefined);
   assert.deepEqual(classic.contentArea, { top: "8%", left: "8%", width: "84%", height: "68%" });
 });
 
-test("100-character Standard cards leave at least the minimum 80×70 text area", () => {
-  const cards = noteTemplates.filter((template) => template.maxCharacters === STANDARD_CARD_MAX_CHARACTERS);
+test("the redesigned Standard cards leave at least the minimum 80×70 text area", () => {
+  const cards = noteTemplates.filter((template) => template.id.startsWith("standard-") && template.id !== "standard-classic");
   assert.ok(cards.length >= 2);
   const minimum = STANDARD_CARD_SAFE_AREA.minimum;
   for (const card of cards) {

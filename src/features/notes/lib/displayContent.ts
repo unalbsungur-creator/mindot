@@ -1,5 +1,5 @@
 import { getNoteTemplate } from "../config/templates";
-import { encodeLineByLine, isLineByLine, plainCardText } from "./lineText";
+import { cardLineAligns, encodeLineByLine, isLineByLine, plainCardText } from "./lineText";
 
 /**
  * Quote marks a writer may wrap a quotation in: straight ", English “ ”,
@@ -41,5 +41,5 @@ export function stripWrappingQuoteMarks(content: string): string {
 export function noteDisplayContent(templateId: string, content: string): string {
   if (!getNoteTemplate(templateId).decorativeQuoteMarks) return content;
   if (!isLineByLine(content)) return stripWrappingQuoteMarks(content);
-  return encodeLineByLine(stripWrappingQuoteMarks(plainCardText(content)).split("\n"));
+  return encodeLineByLine(stripWrappingQuoteMarks(plainCardText(content)).split("\n"), cardLineAligns(content));
 }

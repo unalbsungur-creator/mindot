@@ -114,6 +114,7 @@ export const en: Dictionary = {
     characterCount: "{count} / {max}",
     lineByLineLabel: "Write line by line",
     lineLabel: "Line {n}",
+    previewResizeLabel: "Enlarge or shrink the preview",
     templateLabel: "Choose a note",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Special occasions",
@@ -999,7 +1000,7 @@ export const en: Dictionary = {
         id: "write",
         title: "Writing a card: “Leave a Dot”",
         paragraphs: [
-          "A card holds up to 150 characters; on some card designs the limit is 100. You see how much room is left as you type.",
+          "A card holds up to 150 characters. You see how much room is left as you type.",
         ],
         steps: [
           "Press “Leave a Dot” at the top and write your thought. To break the lines yourself, tick “Write line by line”: up to 6 lines, shown on the card exactly as you split them.",

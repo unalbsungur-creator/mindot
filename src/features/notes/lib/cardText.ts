@@ -1,6 +1,6 @@
 import { getNoteTemplate } from "../config/templates";
 import type { NoteTemplate, NoteTextFontFamily } from "../types";
-import { cardLines, isLineByLine } from "./lineText";
+import { cardLineAligns, cardLines, isLineByLine, type LineAlign } from "./lineText";
 import { NOTE_FONT_ADVANCES, NOTE_FONT_CHARSET } from "./noteFontMetrics.generated";
 import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT } from "./textScale";
 
@@ -42,7 +42,11 @@ import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT } from "./textScale";
  *   size is the largest, up to the card's own maximum, at which the longest
  *   line fits the width and all of them the height. Only if even the smallest
  *   readable size can't hold a line is that line — and no other — wrapped;
- *   the text is never cut.
+ *   the text is never cut. A line may carry its own alignment (`lineAligns`).
+ *   On the image cards the lines keep `LINE_INSET_EM` of their size clear of
+ *   both sides of the box, so the longest never touches the printed frame.
+ * - A fixed box that the message overflows even at `minPx` (150 characters on
+ *   the smallest boxes in the widest fonts) shrinks further rather than cut.
  * - The signature is one line, at a fixed small size that is never larger
  *   than the smallest size the message itself can have on that card; if it
  *   doesn't fit it shrinks in steps (to 80%), then ends in "…".
@@ -243,6 +247,9 @@ const GROWING_BYLINE_PX = 10.4;
 /** A growing card written line by line may shrink further than the tiers, so an ordinary line of verse stays whole. */
 const GROWING_LINE_MIN_PX = 8;
 
+/** The smallest size a fixed box draws a line-by-line card at before wrapping a line. */
+const BOX_LINE_MIN_PX = 5;
+
 /** Growing card: 16px padding on both sides at the baseline width (`GROWING_PADDING`, drawn in cqw so it scales with the card). */
 export const GROWING_PADDING = 16;
 const GROWING_BOX_WIDTH = CARD_BASELINE_WIDTH - GROWING_PADDING * 2;
@@ -306,8 +313,9 @@ export function cardTextGeometry(template: NoteTemplate, fontFamily: NoteTextFon
     box = { width: (parseFloat(area.width) / 100) * CARD_BASELINE_WIDTH, height: (parseFloat(area.height) / 100) * cardHeight };
     bylineWidth = box.width;
   }
-  // Line by line, a box may go as small as any card's text does, so an ordinary line of verse stays whole.
-  const minPx = isLineByLine(content) ? Math.min(bounds.minPx, KIND_BOUNDS.compact.minPx) : bounds.minPx;
+  // Line by line, a box may go a little below any card's smallest running-text size, so an ordinary
+  // line of verse stays whole (the image cards' side inset takes its room from the line, too).
+  const minPx = isLineByLine(content) ? Math.min(bounds.minPx, BOX_LINE_MIN_PX) : bounds.minPx;
   return { kind, box, bylineWidth, minPx: minPx * factor, maxPx: bounds.maxPx * factor, bylinePx: bounds.minPx, lineHeight };
 }
 
@@ -361,8 +369,12 @@ export interface CardTextLayout {
   textHeight: number;
   /** Signature reserve at the box bottom (gap included). */
   bylineReserve: number;
-  /** False only if even `minPx` overflows the box (a fixed-box card can't grow). */
+  /** False only if even `minPx` overflows the box (the message is then drawn smaller still). */
   fits: boolean;
+  /** Line by line: each drawn line's own alignment (`undefined` follows the card); empty otherwise. */
+  lineAligns: (LineAlign | undefined)[];
+  /** Kept clear on each side of the message and the signature, px at the baseline width (line-by-line image cards). */
+  inset: number;
 }
 
 export interface CardTextInput {
@@ -376,25 +388,34 @@ export interface CardTextInput {
 /** The last resort below `minPx`, when wrapped lines still overflow a fixed box: smaller, never cut. */
 const FLOOR_PX = 2;
 
+/** A line-by-line image card's side inset, per side, relative to the message size. */
+export const LINE_INSET_EM = 0.5;
+
 /** A line-by-line card: the writer's lines as they are, sized to fit (see the module comment). */
 function fitWriterLines(content: string, font: NoteTextFontFamily, geometry: CardTextGeometry, reserve: number) {
   const writerLines = cardLines(content);
-  const maxWidth = geometry.box.width * WIDTH_MARGIN;
+  const aligns = cardLineAligns(content);
+  const insetEm = geometry.kind === "spacious" || geometry.kind === "compact" ? LINE_INSET_EM : 0;
+  const widthAt = (px: number) => geometry.box.width * WIDTH_MARGIN - 2 * insetEm * px;
   const available = geometry.box.height === null ? Infinity : (geometry.box.height - reserve) * HEIGHT_MARGIN;
   const fitsHeight = (count: number, px: number) => count * px * geometry.lineHeight <= available;
   for (let px = geometry.maxPx; px >= geometry.minPx - 1e-9; px -= SIZE_STEP) {
-    if (fitsHeight(writerLines.length, px) && writerLines.every((line) => measureCardText(line, font, px) <= maxWidth)) {
-      return { fontSize: px, lines: writerLines, fits: true };
+    if (fitsHeight(writerLines.length, px) && writerLines.every((line) => measureCardText(line, font, px) <= widthAt(px))) {
+      return { fontSize: px, lines: writerLines, lineAligns: aligns, inset: insetEm * px, fits: true };
     }
   }
-  const wrapped = (px: number) => writerLines.flatMap((line) => (measureCardText(line, font, px) <= maxWidth ? [line] : wrapParagraph(line, font, px, maxWidth)));
+  // A wrapped line's pieces keep its alignment.
+  const wrapped = (px: number) =>
+    writerLines.flatMap((line, index) =>
+      (measureCardText(line, font, px) <= widthAt(px) ? [line] : wrapParagraph(line, font, px, widthAt(px))).map((text) => ({ text, align: aligns[index] }))
+    );
   let px = geometry.minPx;
-  let lines = wrapped(px);
-  while (!fitsHeight(lines.length, px) && px > FLOOR_PX) {
+  let rows = wrapped(px);
+  while (!fitsHeight(rows.length, px) && px > FLOOR_PX) {
     px = Math.max(FLOOR_PX, px - SIZE_STEP);
-    lines = wrapped(px);
+    rows = wrapped(px);
   }
-  return { fontSize: px, lines, fits: fitsHeight(lines.length, px) };
+  return { fontSize: px, lines: rows.map((row) => row.text), lineAligns: rows.map((row) => row.align), inset: insetEm * px, fits: fitsHeight(rows.length, px) };
 }
 
 const cache = new Map<string, CardTextLayout>();
@@ -413,8 +434,10 @@ export function layoutCardText({ templateId, content, fontFamily, rows }: CardTe
   let fontSize = geometry.minPx;
   let lines: string[] = [];
   let fits = true;
+  let lineAligns: (LineAlign | undefined)[] = [];
+  let inset = 0;
   if (isLineByLine(content)) {
-    ({ fontSize, lines, fits } = fitWriterLines(content, fontFamily, geometry, reserve));
+    ({ fontSize, lines, lineAligns, inset, fits } = fitWriterLines(content, fontFamily, geometry, reserve));
   } else if (geometry.box.height === null) {
     lines = wrapCardText(content, fontFamily, fontSize, maxWidth);
   } else {
@@ -430,12 +453,18 @@ export function layoutCardText({ templateId, content, fontFamily, rows }: CardTe
         break;
       }
     }
+    // Still too tall at the smallest readable size: smaller, never cut.
+    while (!fits && lines.length * fontSize * lineHeight > available && fontSize > FLOOR_PX) {
+      fontSize = Math.max(FLOOR_PX, fontSize - SIZE_STEP);
+      lines = wrapCardText(content, fontFamily, fontSize, maxWidth);
+    }
   }
 
   // The signature is never larger than the message, which a writer's long line may have made small.
-  if (isLineByLine(content) && geometry.bylinePx > fontSize) geometry = { ...geometry, bylinePx: fontSize };
+  if ((isLineByLine(content) || !fits) && geometry.bylinePx > fontSize) geometry = { ...geometry, bylinePx: fontSize };
+  if (inset > 0) geometry = { ...geometry, bylineWidth: geometry.bylineWidth - 2 * inset };
 
-  const layout: CardTextLayout = { geometry, fontSize, lineHeight, lines, textHeight: lines.length * fontSize * lineHeight, bylineReserve: reserve, fits };
+  const layout: CardTextLayout = { geometry, fontSize, lineHeight, lines, textHeight: lines.length * fontSize * lineHeight, bylineReserve: reserve, fits, lineAligns, inset };
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
   cache.set(key, layout);
   return layout;

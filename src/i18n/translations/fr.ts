@@ -112,6 +112,7 @@ export const fr: Dictionary = {
     characterCount: "{count} / {max}",
     lineByLineLabel: "Écrire ligne par ligne",
     lineLabel: "Ligne {n}",
+    previewResizeLabel: "Agrandir ou réduire l’aperçu",
     templateLabel: "Choisir une note",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Occasions spéciales",
@@ -997,7 +998,7 @@ export const fr: Dictionary = {
         id: "write",
         title: "Écrire une carte : « Laisse un point »",
         paragraphs: [
-          "Une carte contient jusqu'à 150 caractères ; certains modèles sont limités à 100. La place restante s'affiche pendant la saisie.",
+          "Une carte contient jusqu'à 150 caractères. La place restante s'affiche pendant la saisie.",
         ],
         steps: [
           "Appuyez sur « Laisse un point » en haut et écrivez votre pensée. Pour couper les lignes vous-même, cochez « Écrire ligne par ligne » : 6 lignes au maximum, affichées telles quelles sur la carte.",

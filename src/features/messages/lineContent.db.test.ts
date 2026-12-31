@@ -40,7 +40,7 @@ describe("line-by-line text on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TE
   it("stores the separators and finds a phrase across lines", async () => {
     const author = `user-${crypto.randomUUID()}`;
     await sql`insert into users (id, email, role, name) values (${author}, ${`${author}@example.test`}, 'user', 'Test Person')`;
-    for (const content of ["Akışına bırakmak\u2028gerekir satırlı", "Akışına bırakmak\n\ngerekir düz", "\u2028Akışına bırakmak gerekir tek"]) {
+    for (const content of ["Akışına bırakmak\u2028gerekir satırlı", "Akışına bırakmak\n\ngerekir düz", "\u2028Akışına bırakmak gerekir tek", "\u2064Akışına bırakmak\u2028\u2063gerekir hizalı"]) {
       const created = await messageRepository.create({
         content,
         authorId: author,
@@ -66,6 +66,6 @@ describe("line-by-line text on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TE
       assert.equal((await messageRepository.getById(created.id))?.content, content);
     }
     const found = await messageRepository.listByAuthor(author, { keyword: "bırakmak gerekir" });
-    assert.equal(found.length, 3);
+    assert.equal(found.length, 4);
   });
 });

@@ -416,7 +416,9 @@ function turkishSearchKeyword(keyword: string): string {
  * two lines is still found.
  */
 function contentMatches(keyword: string) {
-  const oneLine = sql`regexp_replace(${messages.content}, '[ ' || chr(10) || chr(8232) || ']+', ' ', 'g')`;
+  // Line-alignment marks (U+2062–U+2064) go first: they sit between a line break and its first word.
+  const unmarked = sql`translate(${messages.content}, chr(8290) || chr(8291) || chr(8292), '')`;
+  const oneLine = sql`regexp_replace(${unmarked}, '[ ' || chr(10) || chr(8232) || ']+', ' ', 'g')`;
   return ilike(oneLine, `%${turkishSearchKeyword(keyword)}%`);
 }
 

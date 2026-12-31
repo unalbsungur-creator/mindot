@@ -112,6 +112,7 @@ export const de: Dictionary = {
     characterCount: "{count} / {max}",
     lineByLineLabel: "Zeile für Zeile schreiben",
     lineLabel: "Zeile {n}",
+    previewResizeLabel: "Vorschau vergrößern oder verkleinern",
     templateLabel: "Notiz auswählen",
     templateStandardLabel: "Standard",
     templateOccasionLabel: "Besondere Anlässe",
@@ -997,7 +998,7 @@ export const de: Dictionary = {
         id: "write",
         title: "Eine Karte schreiben: „Hinterlasse einen Punkt“",
         paragraphs: [
-          "Eine Karte fasst bis zu 150 Zeichen; bei manchen Designs sind es 100. Beim Tippen siehst du, wie viel Platz bleibt.",
+          "Eine Karte fasst bis zu 150 Zeichen. Beim Tippen siehst du, wie viel Platz bleibt.",
         ],
         steps: [
           "Klick oben auf „Hinterlasse einen Punkt“ und schreib deinen Gedanken. Wenn du die Zeilen selbst umbrechen willst, hake „Zeile für Zeile schreiben“ an: bis zu 6 Zeilen, die die Karte genau so zeigt.",
