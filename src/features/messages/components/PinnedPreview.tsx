@@ -60,8 +60,9 @@ export function PinnedPreview({ note, anchorRef, formRef }: PinnedPreviewProps) 
       const offset = viewport?.offsetTop ?? 0;
       const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
       const writing = isTextField(document.activeElement) && Boolean(formRef.current?.contains(document.activeElement));
-      // Under the header; while typing, over it — the keyboard leaves no room for both.
-      const top = writing ? offset : Math.max(header, offset);
+      // The top of the screen, over the header: under it (two rows on a phone) the two would cover
+      // half the screen.
+      const top = offset;
       const rect = anchor.getBoundingClientRect();
       const clear = Math.max(header, offset);
       const seen = Math.min(rect.bottom, offset + height) - Math.max(rect.top, clear);
@@ -135,7 +136,7 @@ export function PinnedPreview({ note, anchorRef, formRef }: PinnedPreviewProps) 
         event.preventDefault();
         setLarge((value) => !value);
       }}
-      className="fixed inset-x-0 z-[calc(var(--z-header)+1)] flex cursor-pointer items-center justify-center overflow-hidden border-b border-border bg-canvas/95 shadow-card backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange lg:hidden"
+      className="fixed inset-x-0 z-[calc(var(--z-header)+1)] flex cursor-pointer items-center justify-center overflow-hidden border-b border-border bg-canvas/95 pt-[var(--safe-top)] shadow-card backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange lg:hidden"
       style={{ top: frame.top, height }}
     >
       <div className="flex shrink-0 items-center justify-center" style={{ transform: `scale(${scale})`, visibility: cardSize.height ? "visible" : "hidden" }}>
