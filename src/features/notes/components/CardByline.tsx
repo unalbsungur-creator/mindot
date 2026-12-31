@@ -28,6 +28,7 @@ export function CardByline({
   maxWidth,
   withGap = true,
   className,
+  color,
 }: {
   authorName: string;
   isQuote: boolean;
@@ -39,6 +40,8 @@ export function CardByline({
   /** Space above the signature (the fixed-box cards; a growing card's own `gap` already separates it). */
   withGap?: boolean;
   className?: string;
+  /** A flat colored card's ink; other cards use the soft ink of the page. */
+  color?: string;
 }) {
   const context = useOptionalLocale();
   const t = (context?.dictionary ?? getDictionary(defaultLocale)).quote;
@@ -48,7 +51,7 @@ export function CardByline({
   return (
     <span
       className={cn("flex shrink-0 flex-col text-ink-soft", className)}
-      style={{ paddingTop: withGap ? cardCqw(px * BYLINE_GAP) : undefined, lineHeight: BYLINE_LINE_HEIGHT }}
+      style={{ paddingTop: withGap ? cardCqw(px * BYLINE_GAP) : undefined, lineHeight: BYLINE_LINE_HEIGHT, color }}
     >
       <span className="block overflow-hidden whitespace-nowrap" style={{ fontSize: cardCqw(main.px) }}>
         {main.text}

@@ -1,23 +1,23 @@
 /**
- * Guarded production migration — current release: the deleted-card trail
- * (0033_deleted_card_traces: one new table, nothing existing changes). Take
- * and verify a Neon restore point first. Uses only an explicit direct
- * production URL; never reads .env.local.
+ * Guarded production migration — current release: the design a pending
+ * revision proposes (0034_message_pending_template: one new nullable column
+ * on messages, nothing existing changes). Take and verify a Neon restore
+ * point first. Uses only an explicit direct production URL; never reads
+ * .env.local.
  *
- * Release order: staging 0033 → staging verification → Neon backup branch →
- * production 0033 (this script) → PR merge (code deploy). The previous code
- * never touches the new table, so migrate first, deploy after; the new code
- * needs the table (card deletion, admin moderation and users, account
- * deletion), so never merge before this has run.
- * Only a known journal state (0024–0032) is accepted as the starting point;
- * an already-applied 0033 is accepted too, so a re-run is a no-op.
+ * Release order: staging 0034 → staging verification → Neon backup branch →
+ * production 0034 (this script) → PR merge (code deploy). The previous code
+ * never reads the column, so migrate first, deploy after; the new code
+ * selects it with every message, so never merge before this has run.
+ * Only a known journal state (0024–0033) is accepted as the starting point;
+ * an already-applied 0034 is accepted too, so a re-run is a no-op.
  */
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 async function main(): Promise<void> {
-const CONFIRMATION = "MINDOT-PRODUCTION-CARD-TRACES-0033";
+const CONFIRMATION = "MINDOT-PRODUCTION-PENDING-TEMPLATE-0034";
 const PRODUCTION_HOST_PREFIX = "ep-cool-art-b2nhe8o2";
 const ALLOWED_LATEST = new Set([
   "1791809597974", "1791975595810", "1791989814430",
@@ -30,10 +30,12 @@ const ALLOWED_LATEST = new Set([
   "1794873600000",
   // 0032_message_show_date (applied 2026-12-17).
   "1794960000000",
-  // 0033_deleted_card_traces — already applied: the migrator skips it.
+  // 0033_deleted_card_traces (applied 2026-12-25).
   "1795046400000",
+  // 0034_message_pending_template — already applied: the migrator skips it.
+  "1795132800000",
 ]);
-const EXPECTED_LATEST = "1795046400000";
+const EXPECTED_LATEST = "1795132800000";
 function fail(message: string): never { throw new Error(message); }
 const urlText = process.env.PRODUCTION_DATABASE_URL?.trim();
 if (!urlText) fail("Set PRODUCTION_DATABASE_URL in the shell; .env.local is never read.");
@@ -95,21 +97,17 @@ try {
   const after = await walletLedgerViolations(db);
   if (after !== 0) fail(`After migration, wallet/ledger invariant failed for ${after} account(s).`);
   const [verified] = await db.unsafe(`SELECT max(created_at)::text AS latest FROM "${safeSchema}"."__drizzle_migrations"`);
-  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0033 journal marker.");
+  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0034 journal marker.");
   const columns = await db`
-    SELECT column_name, is_nullable FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'deleted_card_traces' ORDER BY column_name
+    SELECT data_type, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'pending_template_id'
   `;
-  const shape = columns.map((column) => `${column.column_name}:${column.is_nullable}`).join(",");
-  if (shape !== "deleted_at:NO,message_id:NO,reported:NO,status_before:NO,user_id:NO") {
-    fail("deleted_card_traces does not have the expected NOT NULL columns after the migration.");
+  if (columns.length !== 1 || columns[0].data_type !== "text" || columns[0].is_nullable !== "YES") {
+    fail("messages.pending_template_id does not have the expected nullable text column after the migration.");
   }
-  const [after_] = await db`
-    SELECT (SELECT count(*)::int FROM public.messages) AS messages,
-           (SELECT count(*)::int FROM public.deleted_card_traces) AS traces
-  `;
+  const [after_] = await db`SELECT count(*)::int AS messages FROM public.messages`;
   if (after_.messages !== counts.messages) fail("Message count changed during the migration.");
-  console.log(`Production migration complete: 0033 applied; ${after_.messages} messages, ${after_.traces} traces; balances reconcile.`);
+  console.log(`Production migration complete: 0034 applied; ${after_.messages} messages; balances reconcile.`);
 } catch (error) {
   const safeMessage = error instanceof Error ? error.message.replaceAll(urlText, "[redacted connection string]") : "Unknown error";
   console.error(`Production migration failed: ${safeMessage}`);

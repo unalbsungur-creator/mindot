@@ -2,9 +2,11 @@ import { and, desc, eq, gt, gte, ilike, inArray, isNull, lte, notInArray, or, sq
 import { DELETED_CARD_CONTENT } from "./lib/deletedCard";
 import { getDb } from "@/lib/db/client";
 import { messageLikes, messages } from "@/lib/db/schema";
-import { computePlacement, findEmptyTile, hasCollision, neighborTiles, tileForSequence, type NoteFootprint, type OccupantFootprint } from "@/features/board/lib/placement";
+import { computePlacement, findEmptyTile, hasCollision, neighborTiles, resolveCollisionFreePosition, tileForSequence, type NoteFootprint, type OccupantFootprint } from "@/features/board/lib/placement";
+import { TILE_PX } from "@/features/board/lib/worldGeometry";
 import { estimateNoteFootprint } from "@/features/notes/lib/footprint";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
+import type { NoteTextAlign } from "@/features/notes/types";
 import { CONTENT_CONSENT_VERSION } from "./consent";
 import type { QuoteAttribution } from "./lib/quoteAttribution";
 import type { Message, MessageStatus, NewMessageInput } from "./types";
@@ -310,7 +312,7 @@ export interface MessageRepository {
    * leftover `revisionRejectionReason` from a previous rejected attempt, so
    * a fresh submission never shows a stale rejection message.
    */
-  submitRevision(id: string, authorId: string, content: string, attribution: QuoteAttribution): Promise<Message | null>;
+  submitRevision(id: string, authorId: string, content: string, attribution: QuoteAttribution, templateId?: string): Promise<Message | null>;
   /**
    * Applies a pending revision: `content` becomes `pendingContent`, then
    * every revision-tracking field is cleared in the same atomic UPDATE —
@@ -343,6 +345,17 @@ export interface MessageRepository {
    * approved) is the boundary.
    */
   setShowDate(id: string, authorId: string, value: boolean): Promise<Message | null>;
+
+  /** The card's alignment: like the date setting, applied at once (it adds no content). Author + approved. */
+  setTextAlign(id: string, authorId: string, value: NoteTextAlign): Promise<Message | null>;
+
+  /**
+   * Replaces only the lines' own alignment marks: `content` must be `from`
+   * apart from them (the caller checks). The WHERE clause — author, approved,
+   * still exactly `from`, nothing pending — is the boundary, so an approval
+   * in between can never be overwritten.
+   */
+  setLineAligns(id: string, authorId: string, from: string, content: string): Promise<Message | null>;
 }
 
 function toMessage(row: typeof messages.$inferSelect): Message {
@@ -385,6 +398,7 @@ function toMessage(row: typeof messages.$inferSelect): Message {
     pendingContent: row.pendingContent,
     pendingIsQuote: row.pendingIsQuote,
     pendingQuoteAuthor: row.pendingIsQuote ? row.pendingQuoteAuthor : null,
+    pendingTemplateId: row.pendingTemplateId,
     revisionSubmittedAt: row.revisionSubmittedAt?.toISOString() ?? null,
     revisionReviewedAt: row.revisionReviewedAt?.toISOString() ?? null,
     revisionReviewedBy: row.revisionReviewedBy,
@@ -617,12 +631,7 @@ class DrizzleMessageRepository implements MessageRepository {
       }
 
       if (!resolved) {
-        const occupiedTileKeys = new Set(
-          (await db.select({ tileX: messages.tileX, tileY: messages.tileY }).from(messages))
-            .filter((t) => t.tileX !== null && t.tileY !== null)
-            .map((t) => `${t.tileX},${t.tileY}`)
-        );
-        const emptyTile = findEmptyTile(occupiedTileKeys);
+        const emptyTile = findEmptyTile(await this.occupiedTileKeys());
         const emptyPlacement = computePlacement(sequence, id, footprint, []);
         placement = { ...emptyPlacement, tileX: emptyTile.tileX, tileY: emptyTile.tileY };
       }
@@ -651,10 +660,10 @@ class DrizzleMessageRepository implements MessageRepository {
   }
 
   /** Real siblings already placed in one tile, as plain footprints — the shape `resolveCollisionFreePosition`/`hasCollision` need. Shared by `approve()`'s primary attempt and its neighbor-tile overflow search so both read tile occupancy identically. */
-  private async occupantsOf(tileX: number, tileY: number): Promise<OccupantFootprint[]> {
+  private async occupantsOf(tileX: number, tileY: number, exceptId?: string): Promise<OccupantFootprint[]> {
     const tileOccupants = await this.listApprovedByTile(tileX, tileY);
     return tileOccupants
-      .filter((m) => m.positionX !== null && m.positionY !== null && m.rotation !== null)
+      .filter((m) => m.id !== exceptId && m.positionX !== null && m.positionY !== null && m.rotation !== null)
       .map((m) => ({
         positionX: m.positionX!,
         positionY: m.positionY!,
@@ -1020,7 +1029,35 @@ class DrizzleMessageRepository implements MessageRepository {
     return row ? toMessage(row) : null;
   }
 
-  async submitRevision(id: string, authorId: string, content: string, attribution: QuoteAttribution): Promise<Message | null> {
+  async setTextAlign(id: string, authorId: string, value: NoteTextAlign): Promise<Message | null> {
+    const db = getDb();
+    const [row] = await db
+      .update(messages)
+      .set({ textAlign: value, updatedAt: new Date() })
+      .where(and(eq(messages.id, id), eq(messages.authorId, authorId), eq(messages.status, "approved")))
+      .returning();
+    return row ? toMessage(row) : null;
+  }
+
+  async setLineAligns(id: string, authorId: string, from: string, content: string): Promise<Message | null> {
+    const db = getDb();
+    const [row] = await db
+      .update(messages)
+      .set({ content, updatedAt: new Date() })
+      .where(
+        and(
+          eq(messages.id, id),
+          eq(messages.authorId, authorId),
+          eq(messages.status, "approved"),
+          eq(messages.content, from),
+          sql`${messages.pendingContent} is null`
+        )
+      )
+      .returning();
+    return row ? toMessage(row) : null;
+  }
+
+  async submitRevision(id: string, authorId: string, content: string, attribution: QuoteAttribution, templateId?: string): Promise<Message | null> {
     const db = getDb();
     const now = new Date();
     const [row] = await db
@@ -1029,6 +1066,7 @@ class DrizzleMessageRepository implements MessageRepository {
         pendingContent: content,
         pendingIsQuote: attribution.isQuote,
         pendingQuoteAuthor: attribution.isQuote ? attribution.quoteAuthor : null,
+        pendingTemplateId: templateId ?? null,
         revisionSubmittedAt: now,
         revisionRejectionReason: null,
         updatedAt: now,
@@ -1048,10 +1086,14 @@ class DrizzleMessageRepository implements MessageRepository {
   async approveRevision(id: string, moderatorId: string): Promise<Message | null> {
     const db = getDb();
     const now = new Date();
+    const current = await this.getById(id);
+    if (!current) return null;
     const [row] = await db
       .update(messages)
       .set({
         content: sql`${messages.pendingContent}`,
+        templateId: sql`coalesce(${messages.pendingTemplateId}, ${messages.templateId})`,
+        pendingTemplateId: null,
         // A revision from before MB-01 (pendingIsQuote null) keeps the live attribution.
         isQuote: sql`coalesce(${messages.pendingIsQuote}, ${messages.isQuote})`,
         quoteAuthor: sql`case when ${messages.pendingIsQuote} is null then ${messages.quoteAuthor} else ${messages.pendingQuoteAuthor} end`,
@@ -1066,7 +1108,46 @@ class DrizzleMessageRepository implements MessageRepository {
       })
       .where(and(eq(messages.id, id), sql`${messages.pendingContent} is not null`))
       .returning();
-    return row ? toMessage(row) : null;
+    if (!row) return null;
+    const approved = toMessage(row);
+    return current.templateId === approved.templateId ? approved : this.makeRoom(current, approved);
+  }
+
+  /**
+   * A card that changed to a taller design may no longer fit where it was
+   * placed. Only then is it moved — to the nearest free spot, as a new
+   * approval would be; its rotation stays. Every other approved card keeps
+   * its place for good.
+   */
+  private async makeRoom(before: Message, after: Message): Promise<Message> {
+    const { tileX, tileY, positionX, positionY, rotation } = after;
+    if (tileX === null || tileY === null || positionX === null || positionY === null || rotation === null) return after;
+    const old = estimateNoteFootprint(before.templateId, before.content, before.fontFamily);
+    const footprint = estimateNoteFootprint(after.templateId, after.content, after.fontFamily);
+    if (footprint.width <= old.width && footprint.height <= old.height) return after;
+
+    const others = await this.occupantsOf(tileX, tileY, after.id);
+    const overEdge = positionX * TILE_PX + footprint.width > TILE_PX || positionY * TILE_PX + footprint.height > TILE_PX;
+    if (!overEdge && !this.overlapsAny({ positionX, positionY, rotation }, footprint, others)) return after;
+
+    let spot: { tileX: number; tileY: number; positionX: number; positionY: number } | null = null;
+    for (const tile of [{ tileX, tileY }, ...neighborTiles(tileX, tileY)]) {
+      const occupants = await this.occupantsOf(tile.tileX, tile.tileY, after.id);
+      const position = resolveCollisionFreePosition(after.id, footprint, rotation, occupants);
+      if (!this.overlapsAny({ ...position, rotation }, footprint, occupants)) {
+        spot = { ...tile, ...position };
+        break;
+      }
+    }
+    if (!spot) spot = { ...findEmptyTile(await this.occupiedTileKeys()), ...resolveCollisionFreePosition(after.id, footprint, rotation, []) };
+
+    const [row] = await getDb().update(messages).set(spot).where(eq(messages.id, after.id)).returning();
+    return row ? toMessage(row) : after;
+  }
+
+  private async occupiedTileKeys(): Promise<Set<string>> {
+    const tiles = await getDb().select({ tileX: messages.tileX, tileY: messages.tileY }).from(messages);
+    return new Set(tiles.filter((t) => t.tileX !== null && t.tileY !== null).map((t) => `${t.tileX},${t.tileY}`));
   }
 
   async rejectRevision(id: string, moderatorId: string, reason: string | null): Promise<Message | null> {
@@ -1078,6 +1159,7 @@ class DrizzleMessageRepository implements MessageRepository {
         pendingContent: null,
         pendingIsQuote: null,
         pendingQuoteAuthor: null,
+        pendingTemplateId: null,
         revisionSubmittedAt: null,
         revisionReviewedAt: now,
         revisionReviewedBy: moderatorId,

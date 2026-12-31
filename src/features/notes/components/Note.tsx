@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { getNoteTemplate } from "../config/templates";
 import { NoteActionTooltip } from "./NoteActionTooltip";
 import { CardByline } from "./CardByline";
+import { CardMark } from "./CardMark";
 import { FrostDrift, renderNoteDecoration } from "../lib/noteDecorations";
 import { footballBallBackground } from "../lib/sportsBall";
 import { noteDisplayContent } from "../lib/displayContent";
@@ -236,6 +237,9 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
   // path (currently just "birthday-confetti"); every other template is
   // byte-for-byte unaffected.
   const isImageBacked = Boolean(template.image && template.contentArea);
+  // A flat colored card (the MINDOT card): its own color and ink, its image only the paper grain.
+  const surface = template.surface;
+  const inkStyle: CSSProperties | undefined = surface ? { color: surface.ink } : undefined;
   // The text as drawn — e.g. without the quote marks a "standard-quote" card already prints (lib/displayContent.ts).
   const content = noteDisplayContent(note.templateId, note.content);
   // `note.id` is already unique per rendered note (real message id, or a
@@ -283,6 +287,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
       maxWidth={textLayout.geometry.bylineWidth}
       withGap={withGap}
       className={className}
+      color={surface?.ink}
     />
   );
 
@@ -337,7 +342,8 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
         // comes from the template's own artwork (`imageWidth`/`imageHeight`)
         // rather than a constant — set via inline style below since
         // Tailwind can't compile an arbitrary per-template aspect-ratio.
-        isImageBacked && "overflow-hidden",
+        // A flat card clips inside its paper (below), so its shadow is not cut off here.
+        isImageBacked && !surface && "overflow-hidden",
         variant === "board" &&
           "sm:absolute sm:top-[var(--note-top)] sm:left-[var(--note-left)] sm:rotate-[var(--note-rotate)]",
         variant === "static" && "rotate-[var(--note-rotate)]",
@@ -447,7 +453,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
           // the fixed, content-independent circle every other safeguard
           // here already assumes.
           isFootball && "items-center justify-center overflow-hidden rounded-full p-0",
-          isImageBacked && "overflow-hidden rounded-sm p-0",
+          isImageBacked && (surface ? "overflow-hidden rounded-md p-0" : "overflow-hidden rounded-sm p-0"),
           !isFootball && !isImageBacked && paperClasses[template.paper],
           !isHeart && !isFootball && !isImageBacked && shapeClasses[template.shape]
         )}
@@ -461,7 +467,9 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
             : isFootball
               ? footballBallBackground(template.primaryColor!, template.secondaryColor!, template.accentColor)
               : isImageBacked
-                ? undefined
+                ? surface
+                  ? { backgroundColor: surface.background }
+                  : undefined
                 : // A growing card's 16px padding (at the baseline width) in cqw, so a smaller or larger
                   // card keeps the text box the card-text fit measured (lib/cardText.ts).
                   { padding: cardCqw(GROWING_PADDING), ...(template.shape === "polaroid" ? { paddingBottom: "2rem" } : {}) }
@@ -514,13 +522,14 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
               }}
             >
               <div className="flex min-h-0 flex-1 flex-col justify-center">
-                <p lang={note.language} className={cn(wrapClass, "text-ink", fontFamilyClass, alignClass)} style={textStyle}>
+                <p lang={note.language} className={cn(wrapClass, "text-ink", fontFamilyClass, alignClass)} style={surface ? { ...textStyle, ...inkStyle } : textStyle}>
                   {drawn}
                 </p>
               </div>
               {/* The signature sits at the bottom of the box, whatever the message's length. */}
               {byline(alignClass)}
             </div>
+            {surface && <CardMark color={surface.ink} />}
           </>
         ) : isFootball ? (
           // EPIC 039: the ball's colored surface (set via `style` above)

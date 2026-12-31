@@ -26,5 +26,9 @@ export function templateDisplayName(template: NoteTemplate, dictionary: Dictiona
       ? `${t.sportsCardNamePrefix} — ${primary}, ${secondary} & ${accent}`
       : `${t.sportsCardNamePrefix} — ${primary} & ${secondary}`;
   }
+  if (template.mindot) {
+    const name = `${t.mindotCardName} — ${t.cardColorNames[template.mindot.color]}`;
+    return template.mindot.format === "portrait" ? `${name} (${t.cardFormatPortrait})` : name;
+  }
   return t.templateNames[template.id] ?? template.name;
 }

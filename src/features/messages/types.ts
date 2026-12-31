@@ -71,6 +71,8 @@ export interface Message {
   /** MB-01: the attribution a pending revision proposes; `null` keeps the live one. */
   pendingIsQuote: boolean | null;
   pendingQuoteAuthor: string | null;
+  /** The design a pending revision proposes; `null` keeps the live one. */
+  pendingTemplateId: string | null;
   revisionSubmittedAt: string | null;
   revisionReviewedAt: string | null;
   revisionReviewedBy: string | null;

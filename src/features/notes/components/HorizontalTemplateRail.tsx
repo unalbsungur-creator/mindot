@@ -204,7 +204,8 @@ export function HorizontalTemplateRail({
 
           return (
             <button
-              key={template.id}
+              // The MINDOT card keeps its button while its color or format changes.
+              key={template.mindot ? "mindot" : template.id}
               ref={(el) => {
                 buttonRefs.current[index] = el;
               }}
@@ -216,7 +217,7 @@ export function HorizontalTemplateRail({
               onClick={() => onChange(template.id)}
               className="group/option relative w-32 shrink-0 rounded-lg p-1 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange"
             >
-              {template.contentArea ? (
+              {template.contentArea && !template.surface ? (
                 <>
                   {/* Same mask-based selection glow as the picker used before
                       this EPIC — unchanged, just moved into this file. */}
@@ -256,16 +257,20 @@ export function HorizontalTemplateRail({
                   aria-hidden="true"
                   className={cn(
                     "relative flex justify-center rounded-md p-1 transition-shadow duration-[var(--motion-fast)]",
+                    // A portrait card is as wide as the others' slot, not taller than it needs.
+                    template.mindot?.format === "portrait" && "px-3",
                     selected ? "ring-2 ring-orange" : "group-hover/option:ring-2 group-hover/option:ring-orange/40"
                   )}
                 >
-                  <span className="pointer-events-none block" style={{ zoom: 112 / 144 }}>
+                  <span className="pointer-events-none block" style={{ zoom: (template.mindot?.format === "portrait" ? 96 : 112) / 144 }}>
                     <Note
                       variant="static"
                       note={{
                         id: `thumb-${template.id}`,
                         content: "Aa",
                         authorName: templateName(template),
+                        // The MINDOT card's own mark is at the bottom: no byline over it.
+                        ...(template.surface ? { isQuote: true, quoteAuthor: "" } : {}),
                         templateId: template.id,
                         size: "sm",
                         rotation: 0,

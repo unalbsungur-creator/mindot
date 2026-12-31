@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { Invitation } from "@/features/invitations/types";
 import type { ModerationResult } from "@/features/moderation/types";
 import { getActiveNoteTemplates, getNoteTemplate, isTemplateAvailable } from "@/features/notes/config/templates";
-import { cardLineAligns, cardLines } from "@/features/notes/lib/lineText";
+import { cardLineAligns, cardLines, encodeLineByLine } from "@/features/notes/lib/lineText";
 import type { User } from "@/features/users/types";
 import { CONTENT_CONSENT_VERSION } from "./consent";
 import {
@@ -430,6 +430,12 @@ describe("submitMessageRevisionForAuthor", () => {
           calls.push("getById");
           return stored as Message | null;
         },
+        async setTextAlign() {
+          return null;
+        },
+        async setLineAligns() {
+          return null;
+        },
         async setShowDate() {
           calls.push("setShowDate");
           return stored as Message | null;
@@ -485,6 +491,12 @@ describe("submitMessageRevisionForAuthor", () => {
       messages: {
         async getById() {
           return { id: "msg-1", authorId: "user-1", templateId: CARD_150, textAlign: "right" } as Message;
+        },
+        async setTextAlign() {
+          return null;
+        },
+        async setLineAligns() {
+          return null;
         },
         async setShowDate() {
           return null;
@@ -603,6 +615,12 @@ describe("Show the date", () => {
           calls.push("submitRevision");
           return stored;
         },
+        async setTextAlign() {
+          return null;
+        },
+        async setLineAligns() {
+          return null;
+        },
         async setShowDate(_id, _authorId, value) {
           calls.push(`setShowDate:${value}`);
           return stored;
@@ -678,6 +696,12 @@ describe("MB-01 quote attribution — submitMessageRevisionForAuthor", () => {
       messages: {
         async getById() {
           return { id: "msg-1", authorId: "user-1", templateId: CARD_150, ...stored } as Message;
+        },
+        async setTextAlign() {
+          return null;
+        },
+        async setLineAligns() {
+          return null;
         },
         async setShowDate() {
           return null;
@@ -782,6 +806,12 @@ describe("write line by line", () => {
         async getById() {
           return stored as Message;
         },
+        async setTextAlign() {
+          return null;
+        },
+        async setLineAligns() {
+          return null;
+        },
         async setShowDate() {
           return stored as Message;
         },
@@ -795,5 +825,86 @@ describe("write line by line", () => {
     assert.deepEqual(await submitMessageRevisionForAuthor({ ...base, lineByLine: true, showDate: true }, deps), { ok: true, queued: false });
     await submitMessageRevisionForAuthor({ ...base, showDate: true }, deps);
     assert.deepEqual(queued, ["Bir\nİki"]);
+  });
+});
+
+describe("submitMessageForAuthor — retired and unknown designs", () => {
+  it("refuses a retired design, an unknown color or format, and accepts every MINDOT card", async () => {
+    for (const templateId of ["classic-yellow", "polaroid", "pink-square", "mindot-gold", "mindot-yellow-tall", "mindot-yellow-square", "mindot", ""]) {
+      const { deps, created } = fake();
+      assert.deepEqual(await submitMessageForAuthor(params({ templateId }), deps), { ok: false, error: "invalid-template" }, templateId);
+      assert.equal(created.length, 0);
+    }
+    for (const templateId of ["mindot-yellow", "mindot-night-portrait", "standard-classic"]) {
+      const { deps, created } = fake();
+      assert.equal((await submitMessageForAuthor(params({ templateId }), deps)).ok, true, templateId);
+      assert.equal(created[0].templateId, templateId);
+    }
+  });
+});
+
+describe("submitMessageRevisionForAuthor — presentation changes and design changes", () => {
+  const LINES = encodeLineByLine(["Ne olursan ol", "yine gel."], [undefined, "right"]);
+
+  function setup(stored: Partial<Message> = {}) {
+    const calls: unknown[][] = [];
+    const record = (name: string) => async (...args: unknown[]) => {
+      calls.push([name, ...args.slice(2)]);
+      return {} as Message;
+    };
+    const card = { id: "msg-1", authorId: "user-1", templateId: "polaroid", content: LINES, textAlign: "auto", showDate: false, isQuote: false, quoteAuthor: null, ...stored };
+    const deps: SubmitRevisionDeps = {
+      messages: {
+        async getById() {
+          return card as Message;
+        },
+        setShowDate: record("setShowDate"),
+        setTextAlign: record("setTextAlign"),
+        setLineAligns: record("setLineAligns"),
+        submitRevision: record("submitRevision"),
+      },
+    };
+    const submit = (change: Record<string, unknown>) =>
+      submitMessageRevisionForAuthor(
+        { messageId: "msg-1", authorId: "user-1", content: "Ne olursan ol\nyine gel.", lineByLine: true, lineAligns: [undefined, "right"], ...change },
+        deps
+      );
+    return { submit, calls };
+  }
+
+  it("applies a change of the card's alignment at once", async () => {
+    const { submit, calls } = setup();
+    assert.deepEqual(await submit({ textAlign: "left" }), { ok: true, queued: false });
+    assert.deepEqual(calls, [["setTextAlign", "left"]]);
+  });
+
+  it("applies a change of only the lines' alignment at once", async () => {
+    const { submit, calls } = setup();
+    assert.deepEqual(await submit({ lineAligns: ["center", undefined] }), { ok: true, queued: false });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], "setLineAligns");
+    assert.deepEqual(cardLineAligns(calls[0][2] as string), ["center", undefined]);
+  });
+
+  it("sends a change of text, lines or design to review", async () => {
+    for (const change of [{ content: "Başka\nbir söz." }, { lineByLine: false }, { templateId: "mindot-night-portrait" }]) {
+      const { submit, calls } = setup();
+      assert.deepEqual(await submit(change), { ok: true }, JSON.stringify(change));
+      assert.equal(calls[0][0], "submitRevision");
+    }
+    const { submit, calls } = setup();
+    await submit({ templateId: "mindot-mint" });
+    assert.equal(calls[0].at(-1), "mindot-mint");
+  });
+
+  it("keeps a retired design while editing, but refuses changing to another or to an unknown one", async () => {
+    const kept = setup();
+    assert.deepEqual(await kept.submit({ templateId: "polaroid", content: "Yeni\nsöz." }), { ok: true });
+    assert.equal(kept.calls[0].length, 3, "no design is proposed");
+    for (const templateId of ["classic-yellow", "kraft-tag", "mindot-gold", "nope"]) {
+      const { submit, calls } = setup();
+      assert.deepEqual(await submit({ templateId }), { ok: false, error: "invalid-template" }, templateId);
+      assert.deepEqual(calls, []);
+    }
   });
 });

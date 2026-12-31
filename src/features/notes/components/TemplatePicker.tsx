@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { getActiveNoteTemplates } from "../config/templates";
+import { DEFAULT_TEMPLATE_ID, mindotTemplateId } from "../config/mindotCards";
+import { getActiveNoteTemplates, getNoteTemplate } from "../config/templates";
 import { templateDisplayName } from "../lib/templateDisplayName";
 import { HorizontalTemplateRail } from "./HorizontalTemplateRail";
+import { MindotCardControls } from "./MindotCardControls";
 import { TemplateCategoryNav, type TemplateCategoryFilter } from "./TemplateCategoryNav";
 import type { NoteTemplate } from "../types";
 
@@ -13,6 +15,8 @@ interface TemplatePickerProps {
   onChange: (templateId: string) => void;
   /** Accessible group label for the picker as a whole — announced once, ahead of the category chips (the per-category radiogroup itself gets its own, more specific label — see HorizontalTemplateRail's `groupLabel`). */
   label: string;
+  /** The design a card already has (editing): offered even if retired, so it can be kept. */
+  currentTemplateId?: string;
 }
 
 function isStandard(template: NoteTemplate) {
@@ -42,14 +46,26 @@ function categoryOf(templates: NoteTemplate[], templateId: string): TemplateCate
  * `NoteTemplate.category`. Switching category only swaps which rail is
  * mounted — never scrolls the page, never touches `value` itself.
  */
-export function TemplatePicker({ value, onChange, label }: TemplatePickerProps) {
+export function TemplatePicker({ value, onChange, label, currentTemplateId }: TemplatePickerProps) {
   const { dictionary } = useLocale();
   const t = dictionary.write;
 
   function templateName(template: NoteTemplate): string {
     return templateDisplayName(template, dictionary);
   }
-  const templates = useMemo(() => getActiveNoteTemplates(), []);
+  // The MINDOT card is one entry in the rail, shown in the color and format
+  // last chosen; the controls under the rail pick between its registry entries.
+  const [mindot, setMindot] = useState(() => getNoteTemplate(value).mindot ?? getNoteTemplate(DEFAULT_TEMPLATE_ID).mindot!);
+  const chosenMindot = getNoteTemplate(value).mindot;
+  if (chosenMindot && (chosenMindot.color !== mindot.color || chosenMindot.format !== mindot.format)) setMindot(chosenMindot);
+  const mindotId = mindotTemplateId(mindot.color, mindot.format);
+
+  const templates = useMemo(() => {
+    const active = getActiveNoteTemplates().filter((tpl) => !tpl.mindot);
+    const current = currentTemplateId ? getNoteTemplate(currentTemplateId) : null;
+    const kept = current?.retired ? [current] : [];
+    return [getNoteTemplate(mindotId), ...kept, ...active];
+  }, [mindotId, currentTemplateId]);
 
   const standardTemplates = useMemo(() => templates.filter(isStandard), [templates]);
   const occasionTemplates = useMemo(() => templates.filter((tpl) => tpl.category === "seasonal"), [templates]);
@@ -119,6 +135,9 @@ export function TemplatePicker({ value, onChange, label }: TemplatePickerProps) 
         sportsAriaLabel={sportsAriaLabel}
         templateName={templateName}
       />
+      {chosenMindot && visibleTemplates.some((tpl) => tpl.id === value) && (
+        <MindotCardControls color={chosenMindot.color} format={chosenMindot.format} onChange={(color, format) => onChange(mindotTemplateId(color, format))} />
+      )}
     </div>
   );
 }

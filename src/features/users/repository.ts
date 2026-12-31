@@ -601,6 +601,7 @@ class DrizzleUserRepository implements UserRepository {
           showOnPersonalWall: false,
           invitationId: null,
           pendingContent: null,
+          pendingTemplateId: null,
           revisionSubmittedAt: null,
           revisionRejectionReason: null,
           updatedAt: now,

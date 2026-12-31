@@ -71,7 +71,12 @@ function excerptStyle(content: string): { whiteSpace?: "pre-wrap" } {
 
 function paperColorFor(templateId: string): string {
   const template = getNoteTemplate(templateId);
-  return PDF_PAPER_COLORS[template.paper] ?? PDF_PAPER_COLORS.white;
+  return template.surface?.background ?? PDF_PAPER_COLORS[template.paper] ?? PDF_PAPER_COLORS.white;
+}
+
+/** A neighbour excerpt's text color: a flat card's own ink, else `fallback`. */
+function inkColorFor(templateId: string, fallback: string): string {
+  return getNoteTemplate(templateId).surface?.ink ?? fallback;
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -249,7 +254,7 @@ function renderWithMasterBackground(
                         boxShadow: "0 1px 2px rgba(32,29,24,0.05), 0 2px 6px rgba(32,29,24,0.06)",
                       }}
                     >
-                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
+                      <span style={{ fontSize: 16, lineHeight: 1.35, color: inkColorFor(note.templateId, PDF_COLORS.ink), ...excerptStyle(note.content) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
                     </div>
                   ))}
                 </div>
@@ -448,7 +453,7 @@ function renderFullyDrawnShareCard(
                         boxShadow: "0 1px 2px rgba(32,29,24,0.05), 0 2px 6px rgba(32,29,24,0.06)",
                       }}
                     >
-                      <span style={{ fontSize: 16, lineHeight: 1.35, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>
+                      <span style={{ fontSize: 16, lineHeight: 1.35, color: inkColorFor(note.templateId, PDF_COLORS.ink), ...excerptStyle(note.content) }}>
                         {truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}
                       </span>
                     </div>
@@ -558,7 +563,7 @@ export async function renderWallShareCard({ displayName, notes, format, slogan }
                     padding: 22,
                   }}
                 >
-                  <span style={{ fontSize: 20, lineHeight: 1.4, color: PDF_COLORS.ink, ...excerptStyle(note.content) }}>
+                  <span style={{ fontSize: 20, lineHeight: 1.4, color: inkColorFor(note.templateId, PDF_COLORS.ink), ...excerptStyle(note.content) }}>
                     {truncate(plainCardText(note.content), WALL_EXCERPT_CHARS)}
                   </span>
                 </div>
