@@ -97,6 +97,12 @@ const FONT_METRICS: Record<
   bold: { charsPerLine: 17, lineHeight: 21, fontSize: 15.2, family: "Noto Sans", fontWeight: 700 },
 };
 
+/** The share-font file a card's own text is drawn with. */
+export function noteFontFace(fontFamily: NoteTextFontFamily): { name: string; weight: number } {
+  const metrics = FONT_METRICS[fontFamily];
+  return { name: metrics.family, weight: metrics.fontWeight ?? 400 };
+}
+
 /** The Satori text style for a note's own font choice at `fontSize` px: family, weight and letter spacing together. */
 function noteTextFontStyle(fontFamily: NoteTextFontFamily, fontSize: number, fontPrefix: string) {
   const metrics = FONT_METRICS[fontFamily];

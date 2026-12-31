@@ -172,58 +172,58 @@ export function PersonalPdfAccess({
     return <p className={cn("max-w-xs text-sm text-ink-soft", className)}>{t.notEligibleTitle}</p>;
   }
 
-  if (unlocked) {
-    return (
-      <div className={cn("flex flex-col gap-2", className)}>
-        <p className="text-sm text-navy">{t.pdfReady}</p>
-        {picker}
-        <div className="flex flex-wrap items-start gap-2">
-          {/* nativeLink: plain <a>, so Next never prefetches or client-fetches the PDF route. */}
-          <Button
-            href={memoryPdfUrl(projectId, { backgroundId, inline: true })}
-            nativeLink
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="ghost"
-            size="sm"
-          >
-            {dictionary.adminOrders.viewPdfButton}
-          </Button>
-          {downloads}
-        </div>
-        <p className="text-xs text-ink-soft">{balanceLabel}</p>
-        {viewer}
-      </div>
-    );
-  }
-
+  // The large preview sits at the same place in both states, so unlocking from
+  // inside it keeps it open instead of closing and reopening it.
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      {picker}
-      <p className="text-xs font-medium text-ink-soft">{t.pdfPriceNote}</p>
-      {balance >= 1 ? (
-        <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={isPending}>
-          {isPending ? t.pdfUnlocking : t.pdfUnlockButton}
-        </Button>
+    <>
+      {unlocked ? (
+        <div className={cn("flex flex-col gap-2", className)}>
+          <p className="text-sm text-navy">{t.pdfReady}</p>
+          {picker}
+          <div className="flex flex-wrap items-start gap-2">
+            {/* nativeLink: plain <a>, so Next never prefetches or client-fetches the PDF route. */}
+            <Button
+              href={memoryPdfUrl(projectId, { backgroundId, inline: true })}
+              nativeLink
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="ghost"
+              size="sm"
+            >
+              {dictionary.adminOrders.viewPdfButton}
+            </Button>
+            {downloads}
+          </div>
+          <p className="text-xs text-ink-soft">{balanceLabel}</p>
+        </div>
       ) : (
-        zeroBalance
+        <div className={cn("flex flex-col gap-2", className)}>
+          {picker}
+          <p className="text-xs font-medium text-ink-soft">{t.pdfPriceNote}</p>
+          {balance >= 1 ? (
+            <Button size="sm" onClick={() => setConfirmOpen(true)} disabled={isPending}>
+              {isPending ? t.pdfUnlocking : t.pdfUnlockButton}
+            </Button>
+          ) : (
+            zeroBalance
+          )}
+          <p className="text-xs text-ink-soft">{balanceLabel}</p>
+          {errorMessage}
+          <ConfirmDialog
+            open={confirmOpen}
+            title={t.pdfUnlockConfirmTitle}
+            body={t.pdfUnlockConfirmBody}
+            cancelLabel={t.pdfUnlockCancel}
+            confirmLabel={isPending ? t.pdfUnlocking : t.pdfUnlockConfirmButton}
+            confirmDisabled={isPending}
+            onConfirm={handleConfirm}
+            onCancel={() => {
+              if (!isPending) setConfirmOpen(false);
+            }}
+          />
+        </div>
       )}
-      <p className="text-xs text-ink-soft">{balanceLabel}</p>
-      {errorMessage}
       {viewer}
-      {/* After the viewer: it opens over it. */}
-      <ConfirmDialog
-        open={confirmOpen}
-        title={t.pdfUnlockConfirmTitle}
-        body={t.pdfUnlockConfirmBody}
-        cancelLabel={t.pdfUnlockCancel}
-        confirmLabel={isPending ? t.pdfUnlocking : t.pdfUnlockConfirmButton}
-        confirmDisabled={isPending}
-        onConfirm={handleConfirm}
-        onCancel={() => {
-          if (!isPending) setConfirmOpen(false);
-        }}
-      />
-    </div>
+    </>
   );
 }

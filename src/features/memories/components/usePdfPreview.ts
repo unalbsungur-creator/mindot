@@ -16,8 +16,12 @@ export function usePdfPreview(projectId: string): PdfPreview | null | undefined 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [data] = await Promise.all([getPdfPreviewData(projectId), loadPreviewFonts()]);
-      const next = data && { ...data, backing: await previewCardBacking(data.primary.templateId), measureSlogan: canvasSloganMeasure() };
+      const data = await getPdfPreviewData(projectId);
+      let next: PdfPreview | null = null;
+      if (data) {
+        const [backing] = await Promise.all([previewCardBacking(data.primary.templateId), loadPreviewFonts(data.primary.fontFamily)]);
+        next = { ...data, backing, measureSlogan: canvasSloganMeasure() };
+      }
       if (!cancelled) setPreview(next);
     })().catch(() => {
       if (!cancelled) setPreview(null);

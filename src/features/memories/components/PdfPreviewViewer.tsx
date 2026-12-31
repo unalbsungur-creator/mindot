@@ -46,7 +46,8 @@ export function PdfPreviewViewer({
   function handlePointerUp(event: PointerEvent) {
     const from = swipeFrom.current;
     swipeFrom.current = null;
-    if (from === null) return;
+    // Zoomed in, a finger moving sideways is looking around, not turning the page.
+    if (from === null || (window.visualViewport?.scale ?? 1) > 1.01) return;
     const moved = event.clientX - from;
     if (Math.abs(moved) >= SWIPE_PX) step(moved < 0 ? 1 : -1);
   }
@@ -86,7 +87,7 @@ export function PdfPreviewViewer({
           {/* The largest 2:3 page the space holds. */}
           <div className="flex h-full min-h-0 min-w-0 flex-1 items-center justify-center [container-type:size] sm:max-w-3xl">
             <div
-              className="relative w-[min(100cqw,calc(100cqh*2/3))] touch-pan-y"
+              className="relative w-[min(100cqw,calc(100cqh*2/3))] touch-pinch-zoom"
               onPointerDown={(event) => (swipeFrom.current = event.clientX)}
               onPointerUp={handlePointerUp}
               onPointerCancel={() => (swipeFrom.current = null)}
@@ -94,7 +95,7 @@ export function PdfPreviewViewer({
             >
               <PdfPagePreview key={design.id} preview={preview} design={design} backgroundSrc={design.preview} />
               {locked && (
-                <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-md bg-navy/45 px-3 py-1 text-sm font-semibold uppercase tracking-widest text-surface/85">
+                <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-navy/55 px-2 py-0.5 text-xs font-semibold uppercase tracking-widest text-surface/90">
                   {t.pdfPreviewWatermark}
                 </span>
               )}

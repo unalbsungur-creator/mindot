@@ -2,26 +2,37 @@
 
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { cardBackingFromAlpha, type CardBacking } from "@/features/sharing/services/cardBackingStyle";
-import { SHARE_FONT_FILES } from "@/features/sharing/services/shareFontFiles";
+import { noteFontFace } from "@/features/sharing/services/noteCardSatori";
+import { SHARE_FONT_FAMILY, SHARE_FONT_FILES } from "@/features/sharing/services/shareFontFiles";
+import type { NoteTextFontFamily } from "@/features/notes/types";
 import { PDF_SLOGAN_LETTER_SPACING_EM } from "../lib/pdfDownloadLayout";
 
 /** Keeps the share fonts apart from any page font of the same name. */
 export const PREVIEW_FONT_PREFIX = "Preview ";
 
-let fonts: Promise<void> | null = null;
+const faces = new Map<string, Promise<void>>();
 
-/** The very WOFF files the download is drawn with, so lines measure and break the same. */
-export function loadPreviewFonts(): Promise<void> {
-  if (!fonts) {
-    fonts = Promise.all(
-      SHARE_FONT_FILES.map(async ({ name, file, weight }) => {
-        const face = new FontFace(`${PREVIEW_FONT_PREFIX}${name}`, `url(${file})`, { weight: String(weight) });
-        document.fonts.add(await face.load());
-      })
-    ).then(() => undefined);
-    fonts.catch(() => (fonts = null));
-  }
-  return fonts;
+/**
+ * The very WOFF files the download is drawn with, so lines measure and break
+ * the same — only those this card needs: the page's own two (Noto Sans) and the
+ * card's typeface.
+ */
+export function loadPreviewFonts(fontFamily: NoteTextFontFamily): Promise<void> {
+  const own = noteFontFace(fontFamily);
+  const needed = SHARE_FONT_FILES.filter(({ name, weight }) => name === SHARE_FONT_FAMILY || (name === own.name && weight === own.weight));
+  return Promise.all(
+    needed.map(({ name, file, weight }) => {
+      let loaded = faces.get(file);
+      if (!loaded) {
+        loaded = new FontFace(`${PREVIEW_FONT_PREFIX}${name}`, `url(${file})`, { weight: String(weight) }).load().then((face) => {
+          document.fonts.add(face);
+        });
+        loaded.catch(() => faces.delete(file));
+        faces.set(file, loaded);
+      }
+      return loaded;
+    })
+  ).then(() => undefined);
 }
 
 /** The slogan's width in bold Noto Sans with its letter spacing — the canvas twin of `sloganMeasure` on the server. */
