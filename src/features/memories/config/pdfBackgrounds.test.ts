@@ -4,6 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { readImageSize } from "../lib/imageSize";
+import { loadPdfBackground } from "../services/pdfBackground";
 import { INSIDE_FOOTER_DATE_PT, INSIDE_FOOTER_HEIGHT_PT, insideFooterHeight, layoutPdfDownload, PDF_SLOGAN_EXTRA_LINE_PT, V2_PAGE_HEIGHT_PT, V2_PAGE_WIDTH_PT, type PdfRect } from "../lib/pdfDownloadLayout";
 import {
   DEFAULT_PDF_BACKGROUND_ID,
@@ -266,5 +267,14 @@ test("each stretched artwork exists at the page size, stays small, and was made 
     assert.ok(bytes.length <= 500 * 1024, `${artwork.asset} is over 500 KB`);
     assert.ok(statSync(publicFile(artwork.thumbnail)).size <= 30 * 1024, artwork.thumbnail);
     assert.ok(statSync(publicFile(artwork.preview)).size <= 160 * 1024, artwork.preview);
+  }
+});
+
+test("the square and the portrait artwork of one design never answer for each other from the loader's cache", async () => {
+  for (const background of pdfBackgrounds.filter((design) => design.portraitExtension > 0)) {
+    for (const portrait of [true, false, true]) {
+      const design = pdfDesignFor(background, portrait);
+      assert.ok((await loadPdfBackground(design)).equals(readFileSync(publicFile(design.asset))), design.asset);
+    }
   }
 });
