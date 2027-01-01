@@ -3,7 +3,7 @@
 import { cardTextLength, cardLineAligns, isLineByLine, plainCardText, toLineBoxes } from "@/features/notes/lib/lineText";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { effectiveTextAlign } from "@/features/notes/lib/textAlign";
-import { formTextAlign, isAtaturkCard } from "@/features/notes/config/ataturkCards";
+import { ataturkLabelLocale, formTextAlign, isAtaturkCard } from "@/features/notes/config/ataturkCards";
 import type { NoteData, NoteTextAlign } from "@/features/notes/types";
 import { TemplatePicker } from "@/features/notes/components/TemplatePicker";
 import { TextAlignField } from "@/features/messages/components/TextAlignField";
@@ -708,7 +708,7 @@ function EditMessageAction({
           ) : (
             <>
               <p className="text-sm leading-relaxed text-ink-soft">{dictionary.archive.editExplanation}</p>
-              {open && <TemplatePicker value={design} onChange={setDesign} label={dictionary.write.templateLabel} currentTemplateId={templateId} />}
+              {open && <TemplatePicker value={design} onChange={setDesign} label={dictionary.write.templateLabel} currentTemplateId={templateId} labelLocale={ataturkLabelLocale(templateId) ?? undefined} />}
               <div className="mx-auto w-44">
                 <Note
                   variant="static"

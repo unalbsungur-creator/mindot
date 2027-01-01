@@ -157,6 +157,9 @@ export interface Dictionary {
     templateStandardLabel: string;
     templateCategoryAtaturkLabel: string;
     ataturkRespectNote: string;
+    ataturkGroupPortraits: string;
+    ataturkGroupReforms: string;
+    ataturkGroupPrinciples: string;
     templateOccasionLabel: string;
     /** EPIC 039: category chip labels for the "Bir not seç" category + horizontal-rail picker. "Standard"/"Special occasions" reuse the two keys above — these are the two new categories. */
     templateCategoryAllLabel: string;
@@ -727,6 +730,7 @@ export interface Dictionary {
   adminCredits: {
     title: string;
     intro: string;
+    drawingLabel: string;
     cardLabel: string;
     sourceLabel: string;
     licenseLabel: string;

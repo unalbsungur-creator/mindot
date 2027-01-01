@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/config";
 export type NotePaperTone =
   | "yellow"
   | "cream"
@@ -258,6 +259,8 @@ export interface NoteTemplate {
    * the board's search treats these like any standard card.
    */
   collection?: "ataturk";
+  /** An Atatürk card's group in its tab; `locale` is the language of the name on it (reforms, principles). */
+  ataturk?: { group: "portrait" | "reform" | "principle"; key: string; locale?: Locale };
   /** Which MINDOT card this entry is — what the color and format controls read. */
   mindot?: { color: CardColorKey; format: CardFormat };
 }

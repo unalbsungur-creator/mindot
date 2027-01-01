@@ -1,0 +1,43 @@
+{
+  "harf": {
+    "tr": "Harf İnkılabı · 1 Kasım 1928",
+    "en": "Alphabet Reform · 1 November 1928",
+    "de": "Schriftreform · 1. November 1928",
+    "fr": "Réforme de l’alphabet · 1er novembre 1928",
+    "es": "Reforma del alfabeto · 1 de noviembre de 1928"
+  },
+  "sapka": {
+    "tr": "Şapka ve Kıyafet Düzenlemesi · 1925",
+    "en": "Hat and Dress Reform · 1925",
+    "de": "Hut- und Kleiderreform · 1925",
+    "fr": "Réforme du chapeau et du vêtement · 1925",
+    "es": "Reforma del sombrero y la vestimenta · 1925"
+  },
+  "kadin": {
+    "tr": "Kadın Hakları · 1926–1934",
+    "en": "Women’s Rights · 1926–1934",
+    "de": "Frauenrechte · 1926–1934",
+    "fr": "Droits des femmes · 1926–1934",
+    "es": "Derechos de la mujer · 1926–1934"
+  },
+  "cumhuriyet": {
+    "tr": "Cumhuriyetin İlanı · 29 Ekim 1923",
+    "en": "Proclamation of the Republic · 29 October 1923",
+    "de": "Ausrufung der Republik · 29. Oktober 1923",
+    "fr": "Proclamation de la République · 29 octobre 1923",
+    "es": "Proclamación de la República · 29 de octubre de 1923"
+  },
+  "olcu": {
+    "tr": "Ölçü, Takvim ve Saat · 1925–1931",
+    "en": "Measures, Calendar and Time · 1925–1931",
+    "de": "Maße, Kalender und Uhrzeit · 1925–1931",
+    "fr": "Mesures, calendrier et heure · 1925–1931",
+    "es": "Medidas, calendario y hora · 1925–1931"
+  },
+  "cumhuriyetcilik": { "tr": "1 · Cumhuriyetçilik", "en": "1 · Republicanism", "de": "1 · Republikanismus", "fr": "1 · Républicanisme", "es": "1 · Republicanismo" },
+  "laiklik": { "tr": "2 · Laiklik", "en": "2 · Secularism", "de": "2 · Laizismus", "fr": "2 · Laïcité", "es": "2 · Laicismo" },
+  "halkcilik": { "tr": "3 · Halkçılık", "en": "3 · Populism", "de": "3 · Populismus", "fr": "3 · Populisme", "es": "3 · Populismo" },
+  "inkilapcilik": { "tr": "4 · İnkılapçılık", "en": "4 · Revolutionism", "de": "4 · Revolutionismus", "fr": "4 · Révolutionnarisme", "es": "4 · Revolucionismo" },
+  "devletcilik": { "tr": "5 · Devletçilik", "en": "5 · Statism", "de": "5 · Etatismus", "fr": "5 · Étatisme", "es": "5 · Estatismo" },
+  "milliyetcilik": { "tr": "6 · Milliyetçilik", "en": "6 · Nationalism", "de": "6 · Nationalismus", "fr": "6 · Nationalisme", "es": "6 · Nacionalismo" }
+}
