@@ -156,6 +156,12 @@ export interface MemoryNoteCardInput {
    * the share fonts it loads can't collide with the page's own.
    */
   fontPrefix?: string;
+  /**
+   * Leaves out the shadow of a card drawn without artwork. It follows the
+   * card's box, not its shape, which shows as a dark rectangle around a round
+   * or cut card on the share images' navy page.
+   */
+  withoutBoxShadow?: boolean;
 }
 
 /**
@@ -453,7 +459,7 @@ function textAlignStyle(align: NoteTextAlign): { textAlign?: "left" | "center" |
   return { textAlign: align, justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center" };
 }
 
-export function MemoryNoteCard({ content: rawContent, authorName, quote, templateId, fontFamily, textAlign, rotation, width, artworkDataUri, fontPrefix = "" }: MemoryNoteCardInput): ReactNode {
+export function MemoryNoteCard({ content: rawContent, authorName, quote, templateId, fontFamily, textAlign, rotation, width, artworkDataUri, fontPrefix = "", withoutBoxShadow }: MemoryNoteCardInput): ReactNode {
   const template = getNoteTemplate(templateId);
   // The text as drawn (lib/displayContent.ts) — the same rule Note.tsx applies.
   const content = noteDisplayContent(templateId, rawContent);
@@ -598,7 +604,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
         display: "flex",
         width,
         transform: `rotate(${rotation}deg)`,
-        boxShadow: `0 ${1 * scale}px ${2 * scale}px rgba(32,29,24,0.1), 0 ${10 * scale}px ${20 * scale}px rgba(32,29,24,0.22)`,
+        ...(withoutBoxShadow ? {} : { boxShadow: `0 ${1 * scale}px ${2 * scale}px rgba(32,29,24,0.1), 0 ${10 * scale}px ${20 * scale}px rgba(32,29,24,0.22)` }),
       }}
     >
       {isFootball ? (

@@ -9,6 +9,7 @@ import { BlockUserButton } from "@/features/blocks/components/BlockUserButton";
 import type { PublicWallResult } from "@/features/profile/types";
 import { WallNotes } from "@/features/profile/components/WallNotes";
 import { ShareCardPicker } from "@/features/sharing/components/ShareCardPicker";
+import { wallShareImageUrl } from "@/features/sharing/lib/shareImageUrl";
 import { useLocale } from "@/i18n/LocaleProvider";
 
 interface PublicWallContentProps {
@@ -138,7 +139,7 @@ export function PublicWallContent({ publicId, wall, page, totalPages, canBlock }
       {wall.notes.length > 0 && (
         <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
           <span className="text-center text-sm font-medium text-navy">{dictionary.publicWall.shareWallButton}</span>
-          <ShareCardPicker imageEndpoint={(formatId) => `/api/share/wall/${publicId}/${formatId}`} fileNamePrefix="mindot-wall" />
+          <ShareCardPicker imageEndpoint={(formatId) => wallShareImageUrl(publicId, formatId)} fileNamePrefix="mindot-wall" />
         </div>
       )}
     </PageContainer>

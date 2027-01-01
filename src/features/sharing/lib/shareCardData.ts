@@ -27,10 +27,3 @@ export function toShareCardNote(message: BoardTileMessage): ShareCardNote {
 export function sloganForLanguage(language: string): string {
   return getDictionary(matchBrowserLocale(language)).boardPage.slogan;
 }
-
-/** MB-01: the wordmark's tagline ("A thought. A dot. An endless story."), in the note's own language — the share masters no longer carry it baked in Turkish. */
-export function taglineForLanguage(language: string): BrandTagline {
-  return getDictionary(matchBrowserLocale(language)).hero.brandTagline;
-}
-
-export type BrandTagline = { lead: string; highlight: string; tail: string };
