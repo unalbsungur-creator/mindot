@@ -19,16 +19,17 @@ const MAX_BYTES = 300 * 1024;
  * point. `crop` is the part of the master used — `x` centred on the sitter,
  * from `y` down — `width` how wide it is drawn on the card, and `top` where it
  * starts, both as fractions of the card. It is centred, and what reaches past
- * the bottom edge is cut there: below the shoulders, behind the mark. `oval`
- * rounds the sides and top of a photograph with a backdrop, so no rectangle
- * shows; `gamma` lifts the shadows of a dark one. `tone` is the colour a black
+ * the bottom edge is cut there: below the shoulders, behind the mark. `keep`
+ * lists soft ellipses (centre and radii, in fractions of the master) over the
+ * head and the body of a photograph with a backdrop, which fades away outside
+ * them, so no rectangle shows; `gamma` lifts the shadows of a dark one. `tone` is the colour a black
  * (on navy: a white) point of the photograph moves the paper towards.
  */
 const CARDS = [
-  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, opacity: 0.25, oval: true, gamma: 1.2, crop: { x: [0.17, 0.89], y: 0.04 }, width: 0.62, top: 0.47 },
-  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, opacity: 0.25, crop: { x: [0, 0.93], y: 0 }, width: 0.65, top: 0.48 },
-  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, opacity: 0.25, oval: true, gamma: 1.4, crop: { x: [0.05, 1], y: 0 }, width: 0.63, top: 0.47 },
-  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, grain: 3, mottle: 0, opacity: 0.28, oval: true, gamma: 0.55, crop: { x: [0.04, 1], y: 0.12 }, width: 0.66, top: 0.47 },
+  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, opacity: 0.25, gamma: 1.2, keep: [[0.68, 0.17, 0.27, 0.17], [0.5, 0.45, 0.36, 0.34]], crop: { x: [0.17, 0.89], y: 0.04 }, width: 0.62, top: 0.485 },
+  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, opacity: 0.25, crop: { x: [0, 0.93], y: 0 }, width: 0.65, top: 0.49 },
+  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, opacity: 0.25, gamma: 1.4, keep: [[0.5, 0.3, 0.32, 0.31], [0.52, 0.86, 0.6, 0.42]], crop: { x: [0.05, 1], y: 0 }, width: 0.63, top: 0.485 },
+  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, grain: 3, mottle: 0, opacity: 0.28, gamma: 0.55, keep: [[0.52, 0.37, 0.28, 0.26], [0.52, 0.87, 0.58, 0.42]], crop: { x: [0.04, 1], y: 0.12 }, width: 0.66, top: 0.485 },
 ];
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -89,12 +90,13 @@ for (const [index, card] of CARDS.entries()) {
       if (px >= 0 && py >= 0 && px < width && py < visible) {
         const value = (gray.data[(py * width + px) * channels] / 255) ** (card.gamma ?? 1);
         // Soft at the top, where the signature can reach, and gone by the bottom edge behind the mark.
-        const side = Math.abs(px / width - 0.5) * 2;
-        const rise = Math.max(0, 1 - py / (visible * 0.45));
-        const feather =
-          (card.oval ? smooth((1 - Math.hypot(side * 0.88, rise)) / 0.3) * smooth((1 - side) / 0.28) : smooth((1 - side) / 0.3)) *
-          smooth(py / (visible * 0.2)) *
-          smooth((visible - py) / (visible * 0.22));
+        let mask = smooth((1 - Math.abs(px / width - 0.5) * 2) / 0.3);
+        if (card.keep) {
+          const u = (region.left + (px / width) * region.width) / meta.width;
+          const v = (region.top + (py / height) * region.height) / meta.height;
+          mask = Math.max(...card.keep.map(([cx, cy, rx, ry]) => smooth((1.25 - Math.hypot((u - cx) / rx, (v - cy) / ry)) / 0.45))) * smooth((1 - Math.abs(px / width - 0.5) * 2) / 0.16);
+        }
+        const feather = mask * smooth(py / (visible * 0.28)) * smooth((visible - py) / (visible * 0.22));
         amount = card.opacity * feather * (card.light ? value : 1 - value);
       }
       for (let c = 0; c < 3; c++) {
