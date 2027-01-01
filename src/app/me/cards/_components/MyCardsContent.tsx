@@ -3,6 +3,7 @@
 import { cardTextLength, cardLineAligns, isLineByLine, plainCardText, toLineBoxes } from "@/features/notes/lib/lineText";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { effectiveTextAlign } from "@/features/notes/lib/textAlign";
+import { formTextAlign, isAtaturkCard } from "@/features/notes/config/ataturkCards";
 import type { NoteData, NoteTextAlign } from "@/features/notes/types";
 import { TemplatePicker } from "@/features/notes/components/TemplatePicker";
 import { TextAlignField } from "@/features/messages/components/TextAlignField";
@@ -592,7 +593,9 @@ function EditMessageAction({
   const [lineByLine, setLineByLine] = useState(() => isLineByLine(content));
   const [lineAligns, setLineAligns] = useState(() => (isLineByLine(content) ? cardLineAligns(content) : []));
   const [design, setDesign] = useState(templateId);
-  const [align, setAlign] = useState<NoteTextAlign>(textAlign ?? "auto");
+  const [pickedAlign, setAlign] = useState<NoteTextAlign>(textAlign ?? "auto");
+  // Moving a card onto an Atatürk design centres it, unless an alignment was chosen; a card already on one is left as it is.
+  const align = isAtaturkCard(templateId) ? pickedAlign : formTextAlign(pickedAlign, design);
   // What a line without its own alignment shows: the card's (the football disc is always centred).
   const shape = getNoteTemplate(design).shape;
   const chosenAlign = effectiveTextAlign(align, shape);

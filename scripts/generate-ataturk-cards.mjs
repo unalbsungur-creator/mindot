@@ -14,22 +14,21 @@ import sharp from "sharp";
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const MAX_BYTES = 300 * 1024;
-/** The watermark's strength at its darkest (lightest, on navy) point. */
-const OPACITY = 0.15;
-
 /**
- * `oval` fades a photograph with a dark backdrop to an ellipse around the
- * sitter, so no rectangle shows; `gamma` lifts the shadows of a dark one.
- * `box` is where the portrait goes, in fractions of the card: it sits in the
- * lower part, beside the centre line, so the face stays below the text box
- * (which ends at 56%). `tone` is the colour a black (on navy: a white) point of
- * the photograph moves the paper towards.
+ * `opacity` is the watermark's strength at its darkest (lightest, on navy)
+ * point. `crop` is the part of the master used — `x` centred on the sitter,
+ * from `y` down — `width` how wide it is drawn on the card, and `top` where it
+ * starts, both as fractions of the card. It is centred, and what reaches past
+ * the bottom edge is cut there: below the shoulders, behind the mark. `oval`
+ * rounds the sides and top of a photograph with a backdrop, so no rectangle
+ * shows; `gamma` lifts the shadows of a dark one. `tone` is the colour a black
+ * (on navy: a white) point of the photograph moves the paper towards.
  */
 const CARDS = [
-  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, box: { left: 0.57, top: 0.56, height: 0.44 } },
-  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, box: { left: 0.57, top: 0.565, height: 0.435 } },
-  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, oval: true, box: { left: 0.01, top: 0.575, height: 0.425 } },
-  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, oval: true, opacity: 0.3, gamma: 0.55, grain: 3, mottle: 0, box: { left: 0.02, top: 0.525, height: 0.475 } },
+  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, opacity: 0.25, oval: true, gamma: 1.2, crop: { x: [0.17, 0.89], y: 0.04 }, width: 0.62, top: 0.47 },
+  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, opacity: 0.25, crop: { x: [0, 0.93], y: 0 }, width: 0.65, top: 0.48 },
+  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, opacity: 0.25, oval: true, gamma: 1.4, crop: { x: [0.05, 1], y: 0 }, width: 0.63, top: 0.47 },
+  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, grain: 3, mottle: 0, opacity: 0.28, oval: true, gamma: 0.55, crop: { x: [0.04, 1], y: 0.12 }, width: 0.66, top: 0.47 },
 ];
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -62,11 +61,18 @@ mkdirSync("public/images/cards/ataturk", { recursive: true });
 for (const [index, card] of CARDS.entries()) {
   const source = `assets/portraits/ataturk/${card.master}.jpg`;
   const meta = await sharp(source).metadata();
-  const height = Math.round(card.box.height * HEIGHT);
-  const width = Math.round((height * meta.width) / meta.height);
-  const left = Math.round(card.box.left * WIDTH);
-  const top = Math.round(card.box.top * HEIGHT);
-  const gray = await sharp(source).resize(width, height).grayscale().normalise().raw().toBuffer({ resolveWithObject: true });
+  const [from, to] = card.crop.x;
+  const region = { left: Math.round(from * meta.width), top: Math.round(card.crop.y * meta.height) };
+  region.width = Math.round((to - from) * meta.width);
+  region.height = meta.height - region.top;
+  const width = Math.round(card.width * WIDTH);
+  const height = Math.round((width * region.height) / region.width);
+  const left = Math.round((WIDTH - width) / 2);
+  const top = Math.round(card.top * HEIGHT);
+  const visible = Math.min(height, HEIGHT - top);
+  // Normalised after the crop, so the tones are those of what is shown.
+  const cropped = await sharp(source).extract(region).resize(width, height).toBuffer();
+  const gray = await sharp(cropped).grayscale().normalise().raw().toBuffer({ resolveWithObject: true });
   const channels = gray.info.channels;
 
   const background = rgb(card.background);
@@ -80,13 +86,16 @@ for (const [index, card] of CARDS.entries()) {
       const px = x - left;
       const py = y - top;
       let amount = 0;
-      if (px >= 0 && py >= 0 && px < width && py < height) {
+      if (px >= 0 && py >= 0 && px < width && py < visible) {
         const value = (gray.data[(py * width + px) * channels] / 255) ** (card.gamma ?? 1);
-        // Feathered edges: wide at the sides and top, short where the card itself ends.
-        const feather = card.oval
-          ? smooth((1 - Math.hypot((px / width - 0.5) / 0.52, (py / height - 0.5) / 0.54)) / 0.4) * smooth((height - py) / (height * 0.12))
-          : smooth(px / (width * 0.22)) * smooth((width - px) / (width * 0.22)) * smooth(py / (height * 0.14)) * smooth((height - py) / (height * 0.16));
-        amount = (card.opacity ?? OPACITY) * feather * (card.light ? value : 1 - value);
+        // Soft at the top, where the signature can reach, and gone by the bottom edge behind the mark.
+        const side = Math.abs(px / width - 0.5) * 2;
+        const rise = Math.max(0, 1 - py / (visible * 0.45));
+        const feather =
+          (card.oval ? smooth((1 - Math.hypot(side * 0.88, rise)) / 0.3) * smooth((1 - side) / 0.28) : smooth((1 - side) / 0.3)) *
+          smooth(py / (visible * 0.2)) *
+          smooth((visible - py) / (visible * 0.22));
+        amount = card.opacity * feather * (card.light ? value : 1 - value);
       }
       for (let c = 0; c < 3; c++) {
         const paper = background[c] + shift;

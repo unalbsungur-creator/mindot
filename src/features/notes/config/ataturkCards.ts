@@ -1,4 +1,4 @@
-import type { NoteTemplate } from "../types";
+import type { NoteTemplate, NoteTextAlign } from "../types";
 
 /**
  * The Atatürk cards: four 4:5 flat cards whose paper carries a public-domain
@@ -70,6 +70,15 @@ const IDS = new Set(ataturkCards.map((card) => card.id));
 
 export function isAtaturkCard(templateId: string | null | undefined): boolean {
   return IDS.has(templateId ?? "");
+}
+
+/**
+ * The alignment a writing form shows and sends: an Atatürk design starts
+ * centred until the writer picks one. The stored `auto` keeps its meaning (the
+ * card draws left), so cards written before this are drawn as they were.
+ */
+export function formTextAlign(picked: NoteTextAlign, templateId: string): NoteTextAlign {
+  return picked === "auto" && isAtaturkCard(templateId) ? "center" : picked;
 }
 
 /** A card drawn on, or asking to move to, an Atatürk design — what moderation labels and filters. */
