@@ -11,7 +11,7 @@ import { DEFAULT_TEMPLATE_ID } from "@/features/notes/config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "@/features/notes/config/templates";
 import { TextAlignField } from "./TextAlignField";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
-import { formTextAlign } from "@/features/notes/config/ataturkCards";
+import { formTextAlign, withAtaturkLocale } from "@/features/notes/config/ataturkCards";
 import type { NoteData, NoteTextAlign, NoteTextFontFamily } from "@/features/notes/types";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -71,7 +71,9 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   const [lineAligns, setLineAligns] = useState<(LineAlign | undefined)[]>([]);
   const formRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
-  const [templateId, setTemplateId] = useState(defaultTemplateId);
+  const [pickedTemplateId, setTemplateId] = useState(defaultTemplateId);
+  // A named Atatürk card takes the language the site is in now.
+  const templateId = withAtaturkLocale(pickedTemplateId, locale);
   const [fontFamily, setFontFamily] = useState<NoteTextFontFamily>("modern");
   // "auto" until the writer picks one — the card's own alignment, as every earlier message has.
   const [pickedAlign, setTextAlign] = useState<NoteTextAlign>("auto");

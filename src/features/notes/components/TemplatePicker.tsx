@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { isAtaturkCard } from "../config/ataturkCards";
+import { ATATURK_GROUPS, isAtaturkCard } from "../config/ataturkCards";
 import { DEFAULT_TEMPLATE_ID, mindotTemplateId } from "../config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "../config/templates";
 import { templateDisplayName } from "../lib/templateDisplayName";
 import { HorizontalTemplateRail } from "./HorizontalTemplateRail";
 import { MindotCardControls } from "./MindotCardControls";
 import { TemplateCategoryNav, type TemplateCategoryFilter } from "./TemplateCategoryNav";
+import type { Locale } from "@/i18n/config";
 import type { NoteTemplate } from "../types";
 
 interface TemplatePickerProps {
@@ -18,6 +19,8 @@ interface TemplatePickerProps {
   label: string;
   /** The design a card already has (editing): offered even if retired, so it can be kept. */
   currentTemplateId?: string;
+  /** The language the named Atatürk cards are offered in; the interface's unless the card already has one. */
+  labelLocale?: Locale;
 }
 
 function isStandard(template: NoteTemplate) {
@@ -48,8 +51,9 @@ function categoryOf(templates: NoteTemplate[], templateId: string): TemplateCate
  * `NoteTemplate.category`, "Atatürk" on `NoteTemplate.collection`. Switching category only swaps which rail is
  * mounted — never scrolls the page, never touches `value` itself.
  */
-export function TemplatePicker({ value, onChange, label, currentTemplateId }: TemplatePickerProps) {
-  const { dictionary } = useLocale();
+export function TemplatePicker({ value, onChange, label, currentTemplateId, labelLocale }: TemplatePickerProps) {
+  const { locale, dictionary } = useLocale();
+  const cardLocale = labelLocale ?? locale;
   const t = dictionary.write;
 
   function templateName(template: NoteTemplate): string {
@@ -63,11 +67,11 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
   const mindotId = mindotTemplateId(mindot.color, mindot.format);
 
   const templates = useMemo(() => {
-    const active = getActiveNoteTemplates().filter((tpl) => !tpl.mindot);
+    const active = getActiveNoteTemplates().filter((tpl) => !tpl.mindot && (!tpl.ataturk?.locale || tpl.ataturk.locale === cardLocale));
     const current = currentTemplateId ? getNoteTemplate(currentTemplateId) : null;
     const kept = current?.retired ? [current] : [];
     return [getNoteTemplate(mindotId), ...kept, ...active];
-  }, [mindotId, currentTemplateId]);
+  }, [mindotId, currentTemplateId, cardLocale]);
 
   const standardTemplates = useMemo(() => templates.filter(isStandard), [templates]);
   const ataturkTemplates = useMemo(() => templates.filter((tpl) => tpl.collection === "ataturk"), [templates]);
@@ -119,6 +123,24 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
   // being given) an Atatürk design, whichever tab is open.
   const showAtaturkNote = activeCategory === "ataturk" || (currentTemplateId !== undefined && isAtaturkCard(value));
 
+  const groupLabels = { portrait: t.ataturkGroupPortraits, reform: t.ataturkGroupReforms, principle: t.ataturkGroupPrinciples };
+
+  function rail(shown: NoteTemplate[], key: string, groupLabel: string) {
+    return (
+      <HorizontalTemplateRail
+        key={key}
+        templates={shown}
+        value={value}
+        onChange={onChange}
+        groupLabel={groupLabel}
+        prevLabel={t.templateRailPrevLabel}
+        nextLabel={t.templateRailNextLabel}
+        sportsAriaLabel={sportsAriaLabel}
+        templateName={templateName}
+      />
+    );
+  }
+
   function sportsAriaLabel(template: NoteTemplate): string {
     const colorNames = t.sportsColorNames;
     const primary = template.primaryColor ? colorNames[template.primaryColor] : "";
@@ -130,22 +152,22 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
     <div className="flex min-w-0 flex-col gap-3" aria-label={label}>
       <TemplateCategoryNav active={activeCategory} onChange={setActiveCategory} labels={categoryLabels} />
       {showAtaturkNote && <p className="text-xs leading-relaxed text-ink-soft">{t.ataturkRespectNote}</p>}
-      <HorizontalTemplateRail
+      {activeCategory === "ataturk" ? (
+        // Three short rails, one per group, each its own radio group.
+        ATATURK_GROUPS.map((group) => (
+          <div key={group} className="flex min-w-0 flex-col gap-1">
+            <h3 className="text-xs font-semibold tracking-wide text-ink-soft">{groupLabels[group]}</h3>
+            {rail(ataturkTemplates.filter((tpl) => tpl.ataturk?.group === group), `${group}-${cardLocale}`, `${label} — ${categoryLabels.ataturk} — ${groupLabels[group]}`)}
+          </div>
+        ))
+      ) : (
         // Remounts on category switch — without this, React reuses the
         // same scroll container across categories, so a rail scrolled
         // partway through a long category (e.g. "All") would carry that
         // same scroll offset into a shorter one, potentially opening on
         // blank space past its actual content.
-        key={activeCategory}
-        templates={visibleTemplates}
-        value={value}
-        onChange={onChange}
-        groupLabel={`${label} — ${categoryLabels[activeCategory]}`}
-        prevLabel={t.templateRailPrevLabel}
-        nextLabel={t.templateRailNextLabel}
-        sportsAriaLabel={sportsAriaLabel}
-        templateName={templateName}
-      />
+        rail(visibleTemplates, activeCategory, `${label} — ${categoryLabels[activeCategory]}`)
+      )}
       {chosenMindot && visibleTemplates.some((tpl) => tpl.id === value) && (
         <MindotCardControls color={chosenMindot.color} format={chosenMindot.format} onChange={(color, format) => onChange(mindotTemplateId(color, format))} />
       )}
