@@ -246,6 +246,13 @@
       "when": 1795132800000,
       "tag": "0034_message_pending_template",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795219200000,
+      "tag": "0035_card_fonts",
+      "breakpoints": true
     }
   ]
 }

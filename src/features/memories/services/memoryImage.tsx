@@ -46,7 +46,7 @@ export async function renderUnframedMemoryImage(
   const domain = new URL(PRODUCTION_SITE_URL).host.toUpperCase();
   const layout = layoutPdfDownload(design, base, { sloganLines: slogan.lines.length, hasDate: Boolean(date) });
   // The card rasterized as the PDF does it (so shadows end at the same edge), but at the size it takes here.
-  const [card, fonts] = await Promise.all([renderPdfCardImage(primary, surrounding, (layout.card.width * S) / base.width), loadShareFonts()]);
+  const [card, fonts] = await Promise.all([renderPdfCardImage(primary, surrounding, (layout.card.width * S) / base.width), loadShareFonts([primary.fontFamily])]);
   const mime = artwork.assetFormat === "png" ? "image/png" : "image/jpeg";
 
   return new ImageResponse(

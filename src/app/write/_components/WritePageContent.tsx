@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { PageContainer } from "@/components/layout/PageContainer";
+import type { FontChoice } from "@/features/fonts/server/choices";
 import { WriteThoughtForm } from "@/features/messages/components/WriteThoughtForm";
 import { useLocale } from "@/i18n/LocaleProvider";
 
 interface WritePageContentProps {
+  fonts: readonly FontChoice[];
   sessionUser: { name: string | null; email: string | null; image: string | null } | null;
   isSuspended?: boolean;
 }
@@ -19,7 +21,7 @@ interface WritePageContentProps {
  * prompt, which is exactly the "login before writing" order that EPIC
  * deliberately reversed.
  */
-export function WritePageContent({ sessionUser, isSuspended = false }: WritePageContentProps) {
+export function WritePageContent({ sessionUser, isSuspended = false, fonts }: WritePageContentProps) {
   const { dictionary } = useLocale();
 
   return (
@@ -34,7 +36,7 @@ export function WritePageContent({ sessionUser, isSuspended = false }: WritePage
         </Link>
       </div>
       <div className="mx-auto max-w-3xl lg:max-w-5xl">
-        <WriteThoughtForm sessionUser={sessionUser} isSuspended={isSuspended} />
+        <WriteThoughtForm sessionUser={sessionUser} isSuspended={isSuspended} fonts={fonts} />
       </div>
     </PageContainer>
   );

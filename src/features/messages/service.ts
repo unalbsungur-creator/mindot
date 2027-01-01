@@ -14,23 +14,8 @@ import { cardLineAligns, cardTextLength, isLineByLine, plainCardText } from "@/f
 import { OWN_WORDS, resolveQuoteAttribution, type QuoteAttribution, type QuoteAttributionError } from "./lib/quoteAttribution";
 import { messageRepository, type MessageRepository } from "./repository";
 import { MESSAGE_MAX_LENGTH, type Message } from "./types";
-
-// EPIC — Kart Yazı Tipi Seçenekleri: the closed set `WriteThoughtForm`'s
-// font picker can actually send — an unrecognized/missing value here
-// (a stale client build, a hand-crafted request) falls back to "modern",
-// the same default a pre-this-feature message already gets from the DB
-// column's own default — never trusted from the client without this check.
-const VALID_FONT_FAMILIES: readonly NoteTextFontFamily[] = [
-  "modern",
-  "classic",
-  "handwritten",
-  "typewriter",
-  "serif",
-  "mono",
-  "elegant",
-  "bold",
-];
-const DEFAULT_FONT_FAMILY: NoteTextFontFamily = "modern";
+import { DEFAULT_CARD_FONT, isSelectableFont } from "@/features/fonts/catalog";
+import { isFontSelectable } from "@/features/fonts/server/selectable";
 
 export interface SubmitMessageInput {
   content: string;
@@ -85,6 +70,7 @@ export type SubmitMessageError =
   | "empty-content"
   | "too-long"
   | "invalid-template"
+  | "invalid-font"
   | QuoteAttributionError
   | "invitation-invalid"
   | "invitation-inactive";
@@ -124,6 +110,8 @@ export interface SubmitMessageDeps {
   countDeletedRecent?: (authorId: string, windowMinutes: number) => Promise<number>;
   /** Resolved per submission, never at module load: the provider is chosen from the environment at call time. */
   moderation: () => ModerationService;
+  /** Which fonts a new card may use (features/fonts); without it, the shipped ones. */
+  isFontSelectable?: (id: string) => Promise<boolean>;
 }
 
 const defaultDeps: SubmitMessageDeps = {
@@ -131,6 +119,7 @@ const defaultDeps: SubmitMessageDeps = {
   messages: messageRepository,
   invitations: invitationRepository,
   moderation: getModerationService,
+  isFontSelectable,
   countDeletedRecent: (authorId, windowMinutes) => countDeletedSubmissions(getCacheKv(), authorId, windowMinutes),
 };
 
@@ -192,9 +181,12 @@ export async function submitMessageForAuthor(
     return { ok: false, error: "too-long" };
   }
 
-  const fontFamily: NoteTextFontFamily = VALID_FONT_FAMILIES.includes(params.fontFamily as NoteTextFontFamily)
-    ? (params.fontFamily as NoteTextFontFamily)
-    : DEFAULT_FONT_FAMILY;
+  // The server is the boundary: a switched-off or unknown font is refused, whatever the page offered.
+  const fontFamily: NoteTextFontFamily = params.fontFamily || DEFAULT_CARD_FONT;
+  const selectable = deps.isFontSelectable ?? (async (id: string) => isSelectableFont(id, []));
+  if (fontFamily !== DEFAULT_CARD_FONT && !(await selectable(fontFamily))) {
+    return { ok: false, error: "invalid-font" };
+  }
   const textAlign = toNoteTextAlign(params.textAlign);
 
   // Before the invitation, whose use is recorded as soon as it's accepted.

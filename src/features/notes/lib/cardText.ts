@@ -1,5 +1,6 @@
+import { getCardFont } from "@/features/fonts/registry";
 import { getNoteTemplate } from "../config/templates";
-import type { NoteTemplate, NoteTextFontFamily } from "../types";
+import type { LegacyTextFont, NoteTemplate, NoteTextFontFamily } from "../types";
 import { cardLineAligns, cardLines, isLineByLine, type LineAlign } from "./lineText";
 import { NOTE_FONT_ADVANCES, NOTE_FONT_CHARSET } from "./noteFontMetrics.generated";
 import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT } from "./textScale";
@@ -75,7 +76,7 @@ const SIZE_STEP = 0.25;
 
 type MetricsFace = keyof typeof NOTE_FONT_ADVANCES;
 
-const FONT_FACES: Record<NoteTextFontFamily, { face: MetricsFace; trackingEm: number }> = {
+const FONT_FACES: Record<LegacyTextFont, { face: MetricsFace; trackingEm: number }> = {
   modern: { face: "modern", trackingEm: 0 },
   bold: { face: "bold", trackingEm: 0 },
   classic: { face: "classic", trackingEm: 0 },
@@ -112,13 +113,16 @@ function tables(): Record<MetricsFace, Map<number, number>> {
 
 /** `text`'s width at `px` in the note font `font` ("byline": the signature's Noto Sans / Geist). */
 export function measureCardText(text: string, font: NoteTextFontFamily | "byline", px: number): number {
-  const { face, trackingEm } = font === "byline" ? FONT_FACES.modern : FONT_FACES[font];
+  const legacy = font === "byline" ? FONT_FACES.modern : FONT_FACES[font as LegacyTextFont];
+  const { face, trackingEm } = legacy ?? FONT_FACES.modern;
   const all = tables();
+  // An added card font measures with its own table (features/fonts/registry.ts).
+  const own = legacy ? undefined : getCardFont(font)?.widths;
   let em = 0;
   let count = 0;
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
-    em += all[face].get(cp) ?? all.modern.get(cp) ?? UNKNOWN_CHAR_EM;
+    em += own?.get(cp) ?? all[face].get(cp) ?? all.modern.get(cp) ?? UNKNOWN_CHAR_EM;
     count += 1;
   }
   return (em + trackingEm * count) * px;
@@ -224,14 +228,15 @@ const KIND_BOUNDS: Record<Exclude<CardTextKind, "growing">, { minPx: number; max
 };
 
 /** Caveat's small x-height reads a size smaller than the others at the same px. Never below 1, so the signature stays the smallest text. */
-const FONT_SIZE_FACTOR: Partial<Record<NoteTextFontFamily, number>> = { handwritten: 1.15 };
+const FONT_SIZE_FACTOR: Partial<Record<LegacyTextFont, number>> = { handwritten: 1.15 };
+const sizeFactor = (font: NoteTextFontFamily): number => FONT_SIZE_FACTOR[font as LegacyTextFont] ?? getCardFont(font)?.sizeFactor ?? 1;
 
 /**
  * A growing card's message size by length tier, px — the DOM's long-standing
  * `text-[0.95rem]`/`0.85rem`/`0.75rem` steps (handwritten `text-lg`/`base`/
  * `sm`; the monospace fonts a step smaller), which footprint.ts mirrors.
  */
-const GROWING_TIER_PX: Record<NoteTextFontFamily, { default: number; compact: number; dense: number }> = {
+const GROWING_TIER_PX: Record<LegacyTextFont, { default: number; compact: number; dense: number }> = {
   modern: { default: 15.2, compact: 13.6, dense: 12 },
   classic: { default: 15.2, compact: 13.6, dense: 12 },
   serif: { default: 15.2, compact: 13.6, dense: 12 },
@@ -241,6 +246,14 @@ const GROWING_TIER_PX: Record<NoteTextFontFamily, { default: number; compact: nu
   typewriter: { default: 13.6, compact: 12, dense: 10.4 },
   mono: { default: 13.6, compact: 12, dense: 10.4 },
 };
+/** An added font grows in the "modern" tiers, scaled by its own size factor. */
+function growingTiers(font: NoteTextFontFamily): { default: number; compact: number; dense: number } {
+  const legacy = GROWING_TIER_PX[font as LegacyTextFont];
+  if (legacy) return legacy;
+  const factor = sizeFactor(font);
+  const base = GROWING_TIER_PX.modern;
+  return { default: base.default * factor, compact: base.compact * factor, dense: base.dense * factor };
+}
 /** The smallest growing-card message size (the monospace "dense" tier). */
 const GROWING_BYLINE_PX = 10.4;
 
@@ -268,6 +281,8 @@ export const HEART_TEXT_BOX = { left: 38, right: 38, top: 40, bottom: 44 } as co
 const HEART_BYLINE_WIDTH = 70;
 
 function lineHeightFor(kind: CardTextKind, fontFamily: NoteTextFontFamily): number {
+  const added = getCardFont(fontFamily);
+  if (added) return added.lineHeight - (kind === "compact" ? 0.15 : kind === "football" ? 0.1 : 0);
   const handwritten = fontFamily === "handwritten";
   if (kind === "compact") return handwritten ? 1.05 : 1.15;
   if (kind === "football") return handwritten ? 1.15 : 1.25;
@@ -287,15 +302,15 @@ export function cardTextGeometry(template: NoteTemplate, fontFamily: NoteTextFon
   if (kind === "growing") {
     if (isLineByLine(content)) {
       // Up to the card's largest tier, down to the smallest size that is still readable.
-      const factor = FONT_SIZE_FACTOR[fontFamily] ?? 1;
-      return { kind, box: { width: GROWING_BOX_WIDTH, height: null }, bylineWidth: GROWING_BOX_WIDTH, minPx: GROWING_LINE_MIN_PX * factor, maxPx: GROWING_TIER_PX[fontFamily].default, bylinePx: GROWING_BYLINE_PX, lineHeight };
+      const factor = sizeFactor(fontFamily);
+      return { kind, box: { width: GROWING_BOX_WIDTH, height: null }, bylineWidth: GROWING_BOX_WIDTH, minPx: GROWING_LINE_MIN_PX * factor, maxPx: growingTiers(fontFamily).default, bylinePx: GROWING_BYLINE_PX, lineHeight };
     }
     const tier = noteTextSizeTier(content, STANDARD_LINE_BREAK_WEIGHT);
-    const px = GROWING_TIER_PX[fontFamily][tier === "xlarge" || tier === "large" ? "default" : tier];
+    const px = growingTiers(fontFamily)[tier === "xlarge" || tier === "large" ? "default" : tier];
     return { kind, box: { width: GROWING_BOX_WIDTH, height: null }, bylineWidth: GROWING_BOX_WIDTH, minPx: px, maxPx: px, bylinePx: GROWING_BYLINE_PX, lineHeight };
   }
   const bounds = KIND_BOUNDS[kind];
-  const factor = FONT_SIZE_FACTOR[fontFamily] ?? 1;
+  const factor = sizeFactor(fontFamily);
   let box: { width: number; height: number };
   let bylineWidth: number;
   if (kind === "football") {
@@ -423,6 +438,8 @@ const CACHE_LIMIT = 500;
 
 export function layoutCardText({ templateId, content, fontFamily, rows }: CardTextInput): CardTextLayout {
   const key = `${templateId}\u0000${fontFamily}\u0000${rows.main ? 1 : 0}\u0000${content}`;
+  // A font not loaded yet is measured as "modern": never remember that answer.
+  const remember = fontFamily in FONT_FACES || Boolean(getCardFont(fontFamily));
   const cached = cache.get(key);
   if (cached) return cached;
 
@@ -444,13 +461,20 @@ export function layoutCardText({ templateId, content, fontFamily, rows }: CardTe
     lines = wrapCardText(content, fontFamily, fontSize, maxWidth);
     const available = (geometry.box.height - reserve) * HEIGHT_MARGIN;
     fits = false;
+    // An added font (they are wider or larger than the original eight) also keeps every word whole if any size
+    // allows it. The original eight are laid out as they always were, so their cards don't change.
+    const words = getCardFont(fontFamily) ? content.split(/\s+/).filter(Boolean) : [];
     for (let px = geometry.maxPx; px >= geometry.minPx - 1e-9; px -= SIZE_STEP) {
       const candidate = wrapCardText(content, fontFamily, px, maxWidth);
       if (candidate.length * px * lineHeight <= available) {
-        fontSize = px;
-        lines = candidate;
-        fits = true;
-        break;
+        const whole = words.every((word) => measureCardText(word, fontFamily, px) <= maxWidth);
+        // The first size that fits, unless a smaller one fits without splitting a word.
+        if (!fits || whole) {
+          fontSize = px;
+          lines = candidate;
+          fits = true;
+        }
+        if (whole) break;
       }
     }
     // Still too tall at the smallest readable size: smaller, never cut.
@@ -466,7 +490,7 @@ export function layoutCardText({ templateId, content, fontFamily, rows }: CardTe
 
   const layout: CardTextLayout = { geometry, fontSize, lineHeight, lines, textHeight: lines.length * fontSize * lineHeight, bylineReserve: reserve, fits, lineAligns, inset };
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!);
-  cache.set(key, layout);
+  if (remember) cache.set(key, layout);
   return layout;
 }
 

@@ -32,6 +32,7 @@
     "test:db:alerts": "node scripts/token-db-test.mjs src/features/moderation/alerts/repository.db.test.ts",
     "test:db:prescreen": "node scripts/token-db-test.mjs src/features/moderation/prescreen.db.test.ts",
     "test:db:invitations": "node scripts/token-db-test.mjs src/features/invitations/repository.db.test.ts",
+    "test:db:card-fonts": "node scripts/token-db-test.mjs src/features/fonts/repository.db.test.ts",
     "test:memories": "tsx --experimental-test-module-mocks --test src/features/memories/captureMode.test.tsx src/features/memories/imageDownload.test.tsx src/features/memories/openCardPdf.test.tsx src/features/memories/pdfPreview.test.tsx src/features/profile/myCards.test.tsx src/features/profile/deleteMyCard.test.tsx",
     "test:wall-links": "tsx --experimental-test-module-mocks --test src/features/profile/publicWallLinks.test.tsx",
     "test:wall-consent": "tsx --experimental-test-module-mocks --test src/features/profile/wallConsent.test.tsx",

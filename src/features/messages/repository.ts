@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { messageLikes, messages } from "@/lib/db/schema";
 import { computePlacement, findEmptyTile, hasCollision, neighborTiles, resolveCollisionFreePosition, tileForSequence, type NoteFootprint, type OccupantFootprint } from "@/features/board/lib/placement";
 import { TILE_PX } from "@/features/board/lib/worldGeometry";
+import { prepareCardFonts } from "@/features/fonts/server/prepare";
 import { estimateNoteFootprint } from "@/features/notes/lib/footprint";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
 import type { NoteTextAlign } from "@/features/notes/types";
@@ -592,6 +593,7 @@ class DrizzleMessageRepository implements MessageRepository {
     // UPDATE's `WHERE status = 'pending'`.
     const current = await this.getById(id);
     if (!current) return null;
+    await prepareCardFonts([current.fontFamily]);
 
     const sequence = await nextPlacementSequence(db);
     const { tileX, tileY } = tileForSequence(sequence);
@@ -662,6 +664,7 @@ class DrizzleMessageRepository implements MessageRepository {
   /** Real siblings already placed in one tile, as plain footprints — the shape `resolveCollisionFreePosition`/`hasCollision` need. Shared by `approve()`'s primary attempt and its neighbor-tile overflow search so both read tile occupancy identically. */
   private async occupantsOf(tileX: number, tileY: number, exceptId?: string): Promise<OccupantFootprint[]> {
     const tileOccupants = await this.listApprovedByTile(tileX, tileY);
+    await prepareCardFonts(tileOccupants.map((m) => m.fontFamily));
     return tileOccupants
       .filter((m) => m.id !== exceptId && m.positionX !== null && m.positionY !== null && m.rotation !== null)
       .map((m) => ({
@@ -1122,6 +1125,7 @@ class DrizzleMessageRepository implements MessageRepository {
   private async makeRoom(before: Message, after: Message): Promise<Message> {
     const { tileX, tileY, positionX, positionY, rotation } = after;
     if (tileX === null || tileY === null || positionX === null || positionY === null || rotation === null) return after;
+    await prepareCardFonts([after.fontFamily]);
     const old = estimateNoteFootprint(before.templateId, before.content, before.fontFamily);
     const footprint = estimateNoteFootprint(after.templateId, after.content, after.fontFamily);
     if (footprint.width <= old.width && footprint.height <= old.height) return after;

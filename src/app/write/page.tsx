@@ -1,4 +1,5 @@
 import { auth } from "@/features/auth/auth";
+import { listFontChoices } from "@/features/fonts/server/choices";
 import { userRepository } from "@/features/users/repository";
 import { WritePageContent } from "./_components/WritePageContent";
 
@@ -16,6 +17,7 @@ export default async function WritePage() {
           : null
       }
       isSuspended={author?.status === "suspended"}
+      fonts={await listFontChoices()}
     />
   );
 }

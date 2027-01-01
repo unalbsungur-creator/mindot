@@ -15,6 +15,7 @@ import { BrandLockup, logoToneFor, MemorySeal, MemoryWatermark } from "./brandMa
 import { cardBackingFor, cardBackingStyle, type CardBacking } from "./cardBacking";
 import { loadTemplateArtwork } from "./noteCardArtwork";
 import { estimateMemoryCardSize, MemoryNoteCard } from "./noteCardSatori";
+import { prepareCardFonts } from "@/features/fonts/server/prepare";
 import { BRAND_FONT_FAMILY, loadShareFonts, SHARE_FONT_FAMILY, type LoadedFont } from "./shareFonts";
 import { layoutShareSlogan, shareSloganHeight, SloganSatori, type ShareSloganStyle } from "./sloganSatori";
 import { getMasterContentRegion, getMasterSafeArea, getMasterTextSlots, loadShareMasterImage, type LoadedMasterImage, type MasterSafeArea } from "./shareMasterImages";
@@ -120,7 +121,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<ImageRespo
   const master = !input.frame ? await loadShareMasterImage(input.format.id) : null;
   const safeArea = master ? getMasterSafeArea(input.format.id) : null;
   // The measure fonts: `MemoryNoteCard` fits a football card's multi-line text with them.
-  const [fonts] = await Promise.all([loadShareFonts(), ensurePdfMeasureFontsLoaded()]);
+  const [fonts] = await Promise.all([loadShareFonts([input.primary.fontFamily]), ensurePdfMeasureFontsLoaded()]);
   // EPIC: Special Day Clean Artwork + Share Visual Consistency — loaded
   // once here (never per-render-branch) so both composition strategies
   // below share the exact same artwork bytes Note.tsx itself renders;
@@ -630,7 +631,7 @@ export interface WallShareCardV2Input {
 export async function renderWallShareCardV2({ displayName, notes, format, slogan }: WallShareCardV2Input): Promise<ImageResponse> {
   if (format.id !== "square" && format.id !== "story") throw new Error(`renderWallShareCardV2: unsupported format "${format.id}"`);
   // The measure fonts: card heights (and a football card's text fit) are measured with them.
-  await ensurePdfMeasureFontsLoaded();
+  await Promise.all([ensurePdfMeasureFontsLoaded(), prepareCardFonts(notes.map((note) => note.fontFamily))]);
   const metrics = wallLayoutMetrics(format.width, format.height);
   const aspects = notes.map((note) => estimateMemoryCardSize(note.templateId, note.content, 1000, note.fontFamily).height / 1000);
   const layout = layoutWallCards(format.id as WallFormat, aspects, metrics);
@@ -639,7 +640,7 @@ export async function renderWallShareCardV2({ displayName, notes, format, slogan
 
   const templateIds = [...new Set(layout.cards.map((card) => notes[card.index].templateId))];
   const [fonts, prepared] = await Promise.all([
-    loadShareFonts(),
+    loadShareFonts(layout.cards.map((card) => notes[card.index].fontFamily)),
     Promise.all(
       templateIds.map(async (id) => {
         const template = getNoteTemplate(id);

@@ -1,5 +1,7 @@
 "use client";
 
+import { FontPicker } from "@/features/fonts/components/FontPicker";
+import type { FontChoice } from "@/features/fonts/server/choices";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { SignInOptions } from "@/components/auth/SignInOptions";
@@ -9,7 +11,6 @@ import { DEFAULT_TEMPLATE_ID } from "@/features/notes/config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "@/features/notes/config/templates";
 import { TextAlignField } from "./TextAlignField";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
-import { noteFontFamilyClass } from "@/features/notes/lib/textScale";
 import type { NoteData, NoteTextAlign, NoteTextFontFamily } from "@/features/notes/types";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -54,41 +55,11 @@ interface WriteThoughtFormProps {
    * this itself from a fresh DB read regardless of what this prop says.
    */
   isSuspended?: boolean;
+  /** The typefaces on offer (features/fonts). */
+  fonts: readonly FontChoice[];
 }
 
-/**
- * EPIC — Kart Yazı Tipi Seçenekleri: the font choices, in the order
- * they're shown. Each button's own `className` renders its label in the
- * actual typeface it selects (`noteFontFamilyClass` — the same mapping
- * `Note.tsx` uses for the real card, so this preview is never a second,
- * possibly-drifting source of truth for "which Tailwind class means which
- * font"). "modern" has no extra class — it's the page's own default
- * `font-sans`, exactly like Note.tsx's default case.
- */
-const FONT_OPTIONS: {
-  value: NoteTextFontFamily;
-  labelKey:
-    | "fontModernLabel"
-    | "fontClassicLabel"
-    | "fontHandwrittenLabel"
-    | "fontTypewriterLabel"
-    | "fontSerifLabel"
-    | "fontMonoLabel"
-    | "fontElegantLabel"
-    | "fontBoldLabel";
-  className: string;
-}[] = [
-    { value: "modern", labelKey: "fontModernLabel", className: noteFontFamilyClass("modern") },
-    { value: "classic", labelKey: "fontClassicLabel", className: noteFontFamilyClass("classic") },
-    { value: "handwritten", labelKey: "fontHandwrittenLabel", className: noteFontFamilyClass("handwritten") },
-    { value: "typewriter", labelKey: "fontTypewriterLabel", className: noteFontFamilyClass("typewriter") },
-    { value: "serif", labelKey: "fontSerifLabel", className: noteFontFamilyClass("serif") },
-    { value: "mono", labelKey: "fontMonoLabel", className: noteFontFamilyClass("mono") },
-    { value: "elegant", labelKey: "fontElegantLabel", className: noteFontFamilyClass("elegant") },
-    { value: "bold", labelKey: "fontBoldLabel", className: noteFontFamilyClass("bold") },
-  ];
-
-export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = false }: WriteThoughtFormProps) {
+export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = false, fonts }: WriteThoughtFormProps) {
   const { locale, dictionary } = useLocale();
   const defaultTemplateId = DEFAULT_TEMPLATE_ID;
 
@@ -155,7 +126,8 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     if (Array.isArray(draft.lineAligns)) setLineAligns(draft.lineAligns.slice(0, MAX_CARD_LINES).map(toLineAlign));
     // A draft saved with a design that is no longer offered starts over on the default.
     if (getActiveNoteTemplates().some((template) => template.id === draft.templateId)) setTemplateId(draft.templateId);
-    setFontFamily(draft.fontFamily ?? "modern");
+    // A font that has since been switched off starts over on the default.
+    setFontFamily(fonts.some((font) => font.id === draft.fontFamily) ? draft.fontFamily! : "modern");
     setTextAlign(toNoteTextAlign(draft.textAlign));
     setIsAnonymous(draft.isAnonymous);
     setAttribution(draft.attribution ?? EMPTY_QUOTE_ATTRIBUTION);
@@ -268,6 +240,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     "empty-content": dictionary.write.errorEmpty,
     "too-long": dictionary.write.errorTooLong,
     "invalid-template": dictionary.write.errorGeneric,
+    "invalid-font": dictionary.write.errorInvalidFont,
     "quote-author-required": quoteAttributionErrorMessage("quote-author-required", dictionary.quote),
     "quote-author-too-long": quoteAttributionErrorMessage("quote-author-too-long", dictionary.quote),
     "invitation-invalid": dictionary.write.errorGeneric,
@@ -403,32 +376,14 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
 
       <div className="order-4 flex min-w-0 flex-col gap-2 lg:order-none lg:col-start-1 lg:row-start-3">
         <span className="text-sm font-medium text-navy">{dictionary.write.fontFamilyLabel}</span>
-        <div role="radiogroup" aria-label={dictionary.write.fontFamilyLabel} className="flex gap-2 overflow-x-auto p-0.5 lg:flex-wrap">
-          {FONT_OPTIONS.map((option) => {
-            const selected = fontFamily === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => {
-                  markEdited();
-                  setFontFamily(option.value);
-                }}
-                className={cn(
-                  "shrink-0 rounded-pill border px-4 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange",
-                  option.className,
-                  selected
-                    ? "border-navy bg-navy text-white"
-                    : "border-border bg-surface text-ink-soft hover:border-navy/40 hover:text-navy"
-                )}
-              >
-                {dictionary.write[option.labelKey]}
-              </button>
-            );
-          })}
-        </div>
+        <FontPicker
+          fonts={fonts}
+          value={fontFamily}
+          onChange={(id) => {
+            markEdited();
+            setFontFamily(id);
+          }}
+        />
         <TextAlignField
           value={displayedAlign}
           disabled={selectedIsFootball}

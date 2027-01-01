@@ -51,6 +51,12 @@ export type NoteFont = "hand" | "sans";
  * together.
  */
 export type NoteTextFontFamily =
+  | LegacyTextFont
+  // A card font added later: a shipped one ("lora") or an uploaded one ("u-…"), see features/fonts.
+  | (string & {});
+
+/** The eight choices every card had before fonts could be added; each has its own tables in the renderers. */
+export type LegacyTextFont =
   | "modern"
   | "classic"
   | "handwritten"

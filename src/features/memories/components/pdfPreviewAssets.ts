@@ -1,5 +1,8 @@
 "use client";
 
+import { loadUploadedFont } from "@/features/fonts/client/useCardFont";
+import { getCardFont } from "@/features/fonts/registry";
+import { isUploadedFontId } from "@/features/fonts/types";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { cardBackingFromAlpha, type CardBacking } from "@/features/sharing/services/cardBackingStyle";
 import { noteFontFace } from "@/features/sharing/services/noteCardSatori";
@@ -17,10 +20,16 @@ const faces = new Map<string, Promise<void>>();
  * the same — only those this card needs: the page's own two (Noto Sans) and the
  * card's typeface.
  */
-export function loadPreviewFonts(fontFamily: NoteTextFontFamily): Promise<void> {
+export async function loadPreviewFonts(fontFamily: NoteTextFontFamily): Promise<void> {
+  // An uploaded font's numbers come from the server before anything is measured.
+  if (isUploadedFontId(fontFamily)) await loadUploadedFont(fontFamily);
   const own = noteFontFace(fontFamily);
-  const needed = SHARE_FONT_FILES.filter(({ name, weight }) => name === SHARE_FONT_FAMILY || (name === own.name && weight === own.weight));
-  return Promise.all(
+  const added = getCardFont(fontFamily);
+  const needed = [
+    ...SHARE_FONT_FILES.filter(({ name, weight }) => name === SHARE_FONT_FAMILY || (name === own.name && weight === own.weight)),
+    ...(added ? [{ name: own.name, file: added.engineUrl, weight: added.weight }] : []),
+  ];
+  await Promise.all(
     needed.map(({ name, file, weight }) => {
       let loaded = faces.get(file);
       if (!loaded) {
@@ -32,7 +41,7 @@ export function loadPreviewFonts(fontFamily: NoteTextFontFamily): Promise<void> 
       }
       return loaded;
     })
-  ).then(() => undefined);
+  );
 }
 
 /** The slogan's width in bold Noto Sans with its letter spacing — the canvas twin of `sloganMeasure` on the server. */

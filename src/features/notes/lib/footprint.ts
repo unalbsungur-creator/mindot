@@ -21,7 +21,8 @@ import { layoutCardText } from "./cardText";
 import { noteDisplayContent } from "./displayContent";
 import { isLineByLine } from "./lineText";
 import { noteTextSizeTier, STANDARD_LINE_BREAK_WEIGHT, type NoteTextSizeTier } from "./textScale";
-import type { NoteTextFontFamily } from "../types";
+import { getCardFont } from "@/features/fonts/registry";
+import type { LegacyTextFont, NoteTextFontFamily } from "../types";
 
 export interface NoteFootprint {
   /** World px at zoom = 1 — matches Note.tsx's fixed "md" board/world size. */
@@ -74,7 +75,7 @@ const MAX_ESTIMATED_LINES = 8;
  * relationship `features/memories/services/pdfPalette.ts` already has with
  * `tokens.css`.
  */
-const FONT_METRICS: Record<NoteTextFontFamily, Record<Exclude<NoteTextSizeTier, "xlarge" | "large">, { charsPerLine: number; lineHeight: number }>> = {
+const FONT_METRICS: Record<LegacyTextFont, Record<Exclude<NoteTextSizeTier, "xlarge" | "large">, { charsPerLine: number; lineHeight: number }>> = {
   modern: {
     default: { charsPerLine: 18, lineHeight: 21 },
     compact: { charsPerLine: 21, lineHeight: 19 },
@@ -133,6 +134,16 @@ function estimateLineCount(content: string, charsPerLine: number): number {
   return Math.min(Math.max(lines, 1), MAX_ESTIMATED_LINES);
 }
 
+/** The same two numbers for a font added later, from its own widths (the "modern" tier sizes, scaled). */
+function addedFontMetrics(fontFamily: NoteTextFontFamily, size: "default" | "compact" | "dense") {
+  const font = getCardFont(fontFamily);
+  const base = FONT_METRICS.modern[size];
+  if (!font) return base;
+  const average = [..."abcdefghijklmnopqrstuvwxyz "].reduce((sum, ch) => sum + (font.widths.get(ch.codePointAt(0)!) ?? 0.5), 0) / 27;
+  const px = { default: 15.2, compact: 13.6, dense: 12 }[size] * font.sizeFactor;
+  return { charsPerLine: Math.max(8, Math.floor(144 / (average * px))), lineHeight: Math.round(px * font.lineHeight) };
+}
+
 /**
  * Estimates the rendered (width, height) of a note for the given template,
  * content, and the writer's own chosen text font, in the same world-px
@@ -178,7 +189,8 @@ export function estimateNoteFootprint(
 
   // Line-aware, like Note.tsx. The two short tiers keep the "default" size on every card this estimates (only fixed-box Standard cards size them up).
   const tier = noteTextSizeTier(content, STANDARD_LINE_BREAK_WEIGHT);
-  const metrics = FONT_METRICS[fontFamily][tier === "xlarge" || tier === "large" ? "default" : tier];
+  const size = tier === "xlarge" || tier === "large" ? "default" : tier;
+  const metrics = FONT_METRICS[fontFamily as LegacyTextFont]?.[size] ?? addedFontMetrics(fontFamily, size);
 
   const textHeight = lineByLine ? lineByLine.textHeight : estimateLineCount(content, metrics.charsPerLine) * metrics.lineHeight;
   let height = paddingY + textHeight + CONTENT_TO_AUTHOR_GAP + AUTHOR_LINE_HEIGHT;
