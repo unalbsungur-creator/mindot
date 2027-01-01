@@ -11,7 +11,7 @@ import type { FrameTemplate } from "@/features/memories/config/frameTemplates";
 import type { ShareFormat } from "../types";
 import { cardShareLayout, wallShareLayout, type ShareLayout } from "../lib/shareDesign";
 import { layoutWallCards, MAX_WALL_CARDS, type WallFormat } from "../lib/wallLayout";
-import { brandedImage, placedCard } from "./brandedShare";
+import { brandedImage, loadCardShadow, placedCard } from "./brandedShare";
 import { BrandLockup, logoToneFor, MemorySeal, MemoryWatermark } from "./brandMarkSatori";
 import { cardBackingFor, cardBackingStyle, type CardBacking } from "./cardBacking";
 import { loadTemplateArtwork } from "./noteCardArtwork";
@@ -139,7 +139,7 @@ async function renderBrandedShareCard(
   const { height } = estimateMemoryCardSize(primary.templateId, primary.content, width, primary.fontFamily);
   const top = area.y + (area.height - reserve - height) / 2;
   const chipWidth = (area.width - (SURROUNDING_PER_ROW - 1) * gap) / SURROUNDING_PER_ROW;
-  const backing = await cardBackingFor(getNoteTemplate(primary.templateId));
+  const [backing, shadow] = await Promise.all([cardBackingFor(getNoteTemplate(primary.templateId)), loadCardShadow()]);
 
   return brandedImage({
     layout,
@@ -156,6 +156,7 @@ async function renderBrandedShareCard(
           width,
           height,
           backing,
+          shadow,
           children: (
             <MemoryNoteCard content={primary.content} authorName={primary.authorName} quote={primary.quote} templateId={primary.templateId} fontFamily={primary.fontFamily} textAlign={primary.textAlign} rotation={0} width={width} artworkDataUri={artworkDataUri} withoutBoxShadow />
           ),
@@ -472,7 +473,8 @@ export async function renderWallShareCardV2({ displayName, notes, format, slogan
   const grid = layoutWallCards(format.id as WallFormat, aspects, layout.cards, layout.panel.width * 0.025);
 
   const templateIds = [...new Set(grid.cards.map((card) => notes[card.index].templateId))];
-  const [fonts, prepared] = await Promise.all([
+  const [shadow, fonts, prepared] = await Promise.all([
+    loadCardShadow(),
     loadShareFonts(grid.cards.map((card) => notes[card.index].fontFamily)),
     Promise.all(
       templateIds.map(async (id) => {
@@ -502,6 +504,7 @@ export async function renderWallShareCardV2({ displayName, notes, format, slogan
             width: placed.width,
             height: placed.height,
             backing,
+            shadow,
             children: (
               <MemoryNoteCard
                 content={note.content}

@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as fontkit from "fontkit";
 import sharp from "sharp";
-import { shareBackgroundLayouts, type ShareLayout } from "../src/features/sharing/lib/shareDesign";
+import { CARD_SHADOW, shareBackgroundLayouts, type ShareLayout } from "../src/features/sharing/lib/shareDesign";
 
 const NAVY = "#021428";
 const GLOW = "#143460";
@@ -148,7 +148,16 @@ async function keyedLogo(width: number): Promise<{ input: Buffer; height: number
   return { input, height };
 }
 
+async function writeCardShadow(): Promise<void> {
+  const { card, margin, blur, opacity, file } = CARD_SHADOW;
+  const size = card + margin * 2;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect x="${margin}" y="${margin}" width="${card}" height="${card}" rx="8" fill="#000" fill-opacity="${opacity}"/></svg>`;
+  const info = await sharp(Buffer.from(svg)).blur(blur).png({ compressionLevel: 9 }).toFile(path.join(root, "public/images/share", `${file}.png`));
+  console.log(`${file}.png ${info.width}×${info.height} ${Math.round(info.size / 1024)} KB`);
+}
+
 async function main() {
+  await writeCardShadow();
   for (const layout of shareBackgroundLayouts()) {
     const logo = await keyedLogo(layout.logo.width);
     const file = path.join(root, "public/images/share", `${layout.background}.png`);

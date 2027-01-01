@@ -157,9 +157,10 @@ export interface MemoryNoteCardInput {
    */
   fontPrefix?: string;
   /**
-   * Leaves out the shadow of a card drawn without artwork. It follows the
-   * card's box, not its shape, which shows as a dark rectangle around a round
-   * or cut card on the share images' navy page.
+   * Leaves out the card's own blurred shadow. The share images draw theirs
+   * (a blur is the most expensive thing Satori renders), and the shadow of a
+   * card drawn without artwork follows its box, not its shape, which shows as
+   * a dark rectangle around a round or cut card on their navy page.
    */
   withoutBoxShadow?: boolean;
 }
@@ -535,7 +536,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
             ? {
                 background: surface.background,
                 borderRadius: 6 * scale,
-                boxShadow: `0 ${1 * scale}px ${2 * scale}px rgba(32,29,24,0.1), 0 ${3 * scale}px ${7 * scale}px rgba(32,29,24,0.2)`,
+                ...(withoutBoxShadow ? {} : { boxShadow: `0 ${1 * scale}px ${2 * scale}px rgba(32,29,24,0.1), 0 ${3 * scale}px ${7 * scale}px rgba(32,29,24,0.2)` }),
               }
             : {}),
         }}

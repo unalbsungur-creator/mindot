@@ -14,6 +14,14 @@
 /** Bump when the images' look changes: it is part of every share image URL the app asks for. */
 export const SHARE_DESIGN_VERSION = "2";
 
+/**
+ * The soft shadow under a card: one small prepared picture of a blurred
+ * square, stretched to the card's shape. `card` is the square's side in it,
+ * `margin` the room around it for the blur; `drop` moves it down, as a
+ * fraction of the card's width.
+ */
+export const CARD_SHADOW = { file: "card-shadow", card: 200, margin: 28, blur: 10, opacity: 0.6, drop: 0.025 } as const;
+
 export interface ShareBox {
   x: number;
   y: number;

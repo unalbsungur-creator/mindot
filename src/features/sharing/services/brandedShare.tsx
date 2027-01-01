@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ImageResponse } from "next/og";
 import { getNoteTemplate } from "@/features/notes/config/templates";
-import { PDF_PAPER_COLORS } from "@/features/memories/services/pdfPalette";
 import { ensurePdfMeasureFontsLoaded, sloganMeasure } from "@/features/memories/services/pdfTextMeasure";
-import type { ShareLayout, ShareLine } from "../lib/shareDesign";
+import { CARD_SHADOW, type ShareLayout, type ShareLine } from "../lib/shareDesign";
 import { layoutSlogan } from "../lib/sloganLayout";
 import { cardBackingStyle, type CardBacking } from "./cardBackingStyle";
 import { isImageBacked } from "./noteCardSatori";
@@ -23,9 +22,13 @@ const MUTED = "#AAB6C8";
 
 const SLOGAN_LETTER_SPACING_EM = 0.22;
 
-export async function loadShareBackground(layout: ShareLayout): Promise<string> {
-  const bytes = await readPublicAsset(`/images/share/${layout.background}.png`);
+async function loadShareImage(name: string): Promise<string> {
+  const bytes = await readPublicAsset(`/images/share/${name}.png`);
   return `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
+}
+
+export function loadCardShadow(): Promise<string> {
+  return loadShareImage(CARD_SHADOW.file);
 }
 
 const centred = (line: ShareLine, height: number): CSSProperties => ({
@@ -89,39 +92,29 @@ function textLine(line: ShareLine, text: string, color: string, weight: 400 | 70
   );
 }
 
-/**
- * The soft shadow under a card: drawn by a box of the card's own shape behind
- * it. Only the rectangular cards get one — a shaped, round or see-through card
- * would show the box (which is also why these images ask `MemoryNoteCard` to
- * leave its own box shadow out).
- */
-function shadowBoxFor(templateId: string, width: number): CSSProperties | null {
+/** A shaped, round or see-through card would show the shadow's square corners. */
+function castsShadow(templateId: string): boolean {
   const template = getNoteTemplate(templateId);
-  const scale = width / 176;
-  let background: string;
-  let radius: number;
-  if (template.surface) {
-    background = template.surface.background;
-    radius = 6 * scale;
-  } else if (!isImageBacked(template) && ["sticky", "rect", "index", "notebook", "polaroid", "minimal", "vintage"].includes(template.shape)) {
-    background = PDF_PAPER_COLORS[template.paper] ?? PDF_PAPER_COLORS.white;
-    radius = (template.shape === "minimal" ? 8 : 4) * scale;
-  } else {
-    return null;
-  }
-  return {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    width: "100%",
-    height: "100%",
-    background,
-    borderRadius: radius,
-    boxShadow: `0 ${Math.round(width * 0.028)}px ${Math.round(width * 0.075)}px rgba(0,0,0,0.5)`,
-  };
+  if (template.surface) return true;
+  return !isImageBacked(template) && ["sticky", "rect", "index", "notebook", "polaroid", "minimal", "vintage"].includes(template.shape);
 }
 
-/** A card in its place: its backing (see-through cards would show the navy page), its shadow, then the card. */
+/**
+ * The soft shadow under a card (lib/shareDesign.ts `CARD_SHADOW`). A prepared
+ * picture, not `boxShadow`: Satori's blur costs about half a second for one
+ * large card, and stacked see-through rectangles nearly as much.
+ */
+function cardShadow(picture: string, width: number, height: number): ReactNode {
+  const marginX = (width * CARD_SHADOW.margin) / CARD_SHADOW.card;
+  const marginY = (height * CARD_SHADOW.margin) / CARD_SHADOW.card;
+  const size = { width: Math.round(width + marginX * 2), height: Math.round(height + marginY * 2) };
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- server-generated composite, not an optimizable next/image asset
+    <img src={picture} alt="" {...size} style={{ position: "absolute", left: -marginX, top: width * CARD_SHADOW.drop - marginY, ...size }} />
+  );
+}
+
+/** A card in its place: its shadow, its backing (see-through cards would show the navy page), then the card. */
 export function placedCard({
   key,
   templateId,
@@ -130,6 +123,7 @@ export function placedCard({
   width,
   height,
   backing,
+  shadow,
   children,
 }: {
   key: number | string;
@@ -139,13 +133,14 @@ export function placedCard({
   width: number;
   height: number;
   backing: CardBacking;
+  /** `loadCardShadow()`'s picture. */
+  shadow: string;
   children: ReactNode;
 }): ReactNode {
-  const shadow = shadowBoxFor(templateId, width);
   return (
     <div key={key} style={{ position: "absolute", left: x, top: y, width, height, display: "flex" }}>
+      {castsShadow(templateId) && cardShadow(shadow, width, height)}
       {backing && <div style={cardBackingStyle(backing, getNoteTemplate(templateId), width, height)} />}
-      {shadow && <div style={shadow} />}
       {children}
     </div>
   );
@@ -163,7 +158,7 @@ export interface BrandedImageInput {
 }
 
 export async function brandedImage({ layout, fonts, slogan, date, name, children }: BrandedImageInput): Promise<ImageResponse> {
-  const [background] = await Promise.all([loadShareBackground(layout), ensurePdfMeasureFontsLoaded()]);
+  const [background] = await Promise.all([loadShareImage(layout.background), ensurePdfMeasureFontsLoaded()]);
   const { width, height } = layout;
   return new ImageResponse(
     (
