@@ -6,7 +6,8 @@ import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { sloganForLanguage } from "@/features/sharing/lib/shareCardData";
 import { renderShareCard, type ShareCardNote } from "@/features/sharing/services/shareCardRenderer";
 import type { FrameTemplate } from "../config/frameTemplates";
-import { getPdfBackground, type PdfBackground } from "../config/pdfBackgrounds";
+import { getPdfBackground, pdfDesignFor, type PdfBackground } from "../config/pdfBackgrounds";
+import { isPortraitCard } from "../lib/pdfCardBlock";
 import { formatPdfDownloadDate } from "../lib/pdfDownloadDate";
 import type { MemoryProject } from "../types";
 import { ensurePdfFontsRegistered, ensurePdfYogaWasmUrlConfigured } from "./fonts";
@@ -89,10 +90,11 @@ export async function renderUnframedMemoryPdf(
   design: PdfBackground = getPdfBackground()
 ): Promise<Buffer> {
   const locale = matchBrowserLocale(language);
-  const [background, card] = await Promise.all([loadPdfBackground(design), renderPdfCardImage(primary, surrounding)]);
+  const artwork = pdfDesignFor(design, isPortraitCard(primary.templateId));
+  const [background, card] = await Promise.all([loadPdfBackground(artwork), renderPdfCardImage(primary, surrounding)]);
   return renderToBuffer(
     <PdfDownloadDocument
-      design={design}
+      design={artwork}
       background={background}
       card={card}
       slogan={sloganForLanguage(language)}

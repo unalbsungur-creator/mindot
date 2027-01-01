@@ -73,6 +73,24 @@ export type NoteTextAlign = "auto" | "left" | "center" | "right";
 
 export type NoteSize = "sm" | "md" | "lg";
 
+/** The MINDOT card's twelve paper colors (config/mindotCards.ts). */
+export type CardColorKey =
+  | "yellow"
+  | "cream"
+  | "kraft"
+  | "sky"
+  | "mint"
+  | "pink"
+  | "lavender"
+  | "peach"
+  | "white"
+  | "orange"
+  | "night"
+  | "anthracite";
+
+/** 1:1 or 4:5. */
+export type CardFormat = "square" | "portrait";
+
 export type NoteTemplateCategory = "standard" | "seasonal" | "sports";
 
 /**
@@ -216,6 +234,20 @@ export interface NoteTemplate {
   primaryColor?: SportsColorKey;
   secondaryColor?: SportsColorKey;
   accentColor?: SportsColorKey;
+  /**
+   * No longer offered: not selectable for a new card, nor as a change of
+   * design. Cards already written with it are drawn exactly as before, and
+   * editing one keeps it.
+   */
+  retired?: boolean;
+  /**
+   * A flat colored card: `background` under `image` (its paper grain), `ink`
+   * for the message and the signature, rounded corners, a soft shadow and the
+   * MINDOT mark at the bottom centre. Such a card also sets `contentArea`.
+   */
+  surface?: { background: string; ink: string };
+  /** Which MINDOT card this entry is — what the color and format controls read. */
+  mindot?: { color: CardColorKey; format: CardFormat };
 }
 
 /**

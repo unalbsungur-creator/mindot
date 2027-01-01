@@ -41,7 +41,7 @@ export async function deleteMyCard(
   return { ok: true };
 }
 
-export type ProfileActionError = "auth-required" | "forbidden" | "empty-content" | "too-long" | "consent-required" | QuoteAttributionError;
+export type ProfileActionError = "auth-required" | "forbidden" | "empty-content" | "too-long" | "consent-required" | "invalid-template" | QuoteAttributionError;
 
 export interface ProfileActionResult<T = undefined> {
   ok: boolean;
@@ -131,7 +131,8 @@ export async function submitMessageRevision(
   attribution?: QuoteAttributionInput,
   showDate?: boolean,
   lineByLine?: boolean,
-  lineAligns?: unknown
+  lineAligns?: unknown,
+  style?: { templateId?: string; textAlign?: string }
 ): Promise<ProfileActionResult<{ queued: boolean }>> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "auth-required" };
@@ -144,12 +145,21 @@ export async function submitMessageRevision(
     ...(typeof showDate === "boolean" ? { showDate } : {}),
     lineByLine: lineByLine === true,
     lineAligns,
+    ...(typeof style?.templateId === "string" ? { templateId: style.templateId } : {}),
+    ...(typeof style?.textAlign === "string" ? { textAlign: style.textAlign } : {}),
   });
   if (!result.ok) return { ok: false, error: result.error };
 
   const queued = result.queued !== false;
   // MN-01: an edit request joined the review queue — alert the admins after the response (never affects this result).
   if (queued) scheduleModerationAlert();
+  else {
+    // An alignment change shows on the board at once, like a moderation decision does.
+    const card = await messageRepository.getById(messageId);
+    const keys = [HOME_CACHE_KEY];
+    if (card && card.tileX != null && card.tileY != null) keys.push(tileCacheKey(card.tileX, card.tileY));
+    await invalidateKvCache(keys);
+  }
   revalidatePath("/me/cards");
   return { ok: true, data: { queued } };
 }

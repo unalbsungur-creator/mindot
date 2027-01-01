@@ -6,7 +6,7 @@ const backgroundPromises = new Map<string, Promise<Buffer>>();
 
 /**
  * A PDF Download V2 background's raw bytes (config/pdfBackgrounds.ts), read
- * once per design per isolate (the same `readPublicAsset` path the fonts and
+ * once per asset per isolate (the same `readPublicAsset` path the fonts and
  * card artwork use — the Worker's `ASSETS` binding in production) and handed
  * to react-pdf as a Buffer, not a base64 data URI: pdfkit embeds an opaque
  * RGB PNG's compressed data, or a JPEG's bytes, as-is, so the page costs no
@@ -17,7 +17,8 @@ const backgroundPromises = new Map<string, Promise<Buffer>>();
  * silently misplacing the card.
  */
 export function loadPdfBackground(background: PdfBackground): Promise<Buffer> {
-  let promise = backgroundPromises.get(background.id);
+  // By asset, not design id: a design's portrait artwork has the same id (`pdfDesignFor`).
+  let promise = backgroundPromises.get(background.asset);
   if (!promise) {
     promise = readPublicAsset(background.asset).then((arrayBuffer) => {
       const buffer = Buffer.from(arrayBuffer);
@@ -30,8 +31,8 @@ export function loadPdfBackground(background: PdfBackground): Promise<Buffer> {
       }
       return buffer;
     });
-    promise.catch(() => backgroundPromises.delete(background.id));
-    backgroundPromises.set(background.id, promise);
+    promise.catch(() => backgroundPromises.delete(background.asset));
+    backgroundPromises.set(background.asset, promise);
   }
   return promise;
 }

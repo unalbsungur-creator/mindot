@@ -1,4 +1,5 @@
 import type { NoteTemplate, NoteTemplateCategory } from "../types";
+import { mindotCards } from "./mindotCards";
 import { defineStandardCard } from "./standardCards";
 
 /**
@@ -18,6 +19,7 @@ import { defineStandardCard } from "./standardCards";
 export const noteTemplates: NoteTemplate[] = [
   {
     id: "classic-yellow",
+    retired: true,
     name: "Classic Yellow Sticky",
     paper: "yellow",
     shape: "sticky",
@@ -29,6 +31,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "warm-cream",
+    retired: true,
     name: "Warm Cream Note",
     paper: "cream",
     shape: "sticky",
@@ -40,6 +43,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "torn-kraft",
+    retired: true,
     name: "Torn Kraft Paper",
     paper: "kraft",
     shape: "torn",
@@ -51,6 +55,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "folded-blue",
+    retired: true,
     name: "Folded Corner",
     paper: "blue",
     shape: "folded",
@@ -62,6 +67,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "minimal-white",
+    retired: true,
     name: "Minimal Card",
     paper: "white",
     shape: "minimal",
@@ -73,6 +79,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "vintage-cream",
+    retired: true,
     name: "Vintage Paper",
     paper: "cream",
     shape: "vintage",
@@ -84,6 +91,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "pinned-index",
+    retired: true,
     name: "Pinned Index Card",
     paper: "cream",
     shape: "index",
@@ -95,6 +103,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "tape-white",
+    retired: true,
     name: "Tape-Attached Note",
     paper: "white",
     shape: "sticky",
@@ -106,6 +115,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "polaroid",
+    retired: true,
     name: "Polaroid-Inspired",
     paper: "white",
     shape: "polaroid",
@@ -117,6 +127,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "notebook",
+    retired: true,
     name: "Notebook Paper",
     paper: "white",
     shape: "notebook",
@@ -128,6 +139,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "mint-square",
+    retired: true,
     name: "Mint Square",
     paper: "mint",
     shape: "sticky",
@@ -139,6 +151,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "blue-rect",
+    retired: true,
     name: "Blue Rectangle",
     paper: "blue",
     shape: "rect",
@@ -152,6 +165,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "kraft-tag",
+    retired: true,
     name: "Kraft Tag",
     paper: "kraft",
     shape: "tag",
@@ -163,6 +177,7 @@ export const noteTemplates: NoteTemplate[] = [
   },
   {
     id: "pink-square",
+    retired: true,
     name: "Pink Square",
     paper: "pink",
     shape: "sticky",
@@ -775,6 +790,9 @@ export const noteTemplates: NoteTemplate[] = [
     secondaryColor: "red",
     accentColor: "white",
   }, // echoes: Amed SFK (tricolor)
+  // The MINDOT card's twelve colors in two formats (mindotCards.ts). Last, so
+  // `getNoteTemplate`'s fallback for an unknown id stays what it was.
+  ...mindotCards,
 ];
 
 export function getNoteTemplate(id: string): NoteTemplate {
@@ -782,14 +800,14 @@ export function getNoteTemplate(id: string): NoteTemplate {
 }
 
 /**
- * A template is available when it's enabled (the default) and, if it
+ * A template is available when it's enabled (the default), not retired and, if it
  * carries a schedule, the current date falls inside it. `availableFrom`/
  * `availableUntil` accept a full ISO date (`"2027-02-07"`) for a one-off
  * window, or a recurring `"--MM-DD"` form (no year) for something that
  * comes back every year, like Valentine's Day.
  */
 export function isTemplateAvailable(template: NoteTemplate, now: Date = new Date()): boolean {
-  if (template.enabled === false) return false;
+  if (template.enabled === false || template.retired) return false;
   if (template.availableFrom && compareToBound(now, template.availableFrom) < 0) return false;
   if (template.availableUntil && compareToBound(now, template.availableUntil) > 0) return false;
   return true;

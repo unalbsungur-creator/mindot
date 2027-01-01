@@ -156,6 +156,7 @@ export async function deleteOwnCard(messageId: string, userId: string): Promise<
           pendingContent: null,
           pendingIsQuote: null,
           pendingQuoteAuthor: null,
+          pendingTemplateId: null,
           revisionSubmittedAt: null,
           revisionRejectionReason: null,
           moderationReason: null,

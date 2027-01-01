@@ -3,7 +3,9 @@
 import { cardTextLength, cardLineAligns, isLineByLine, plainCardText, toLineBoxes } from "@/features/notes/lib/lineText";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { effectiveTextAlign } from "@/features/notes/lib/textAlign";
-import type { NoteTextAlign } from "@/features/notes/types";
+import type { NoteData, NoteTextAlign } from "@/features/notes/types";
+import { TemplatePicker } from "@/features/notes/components/TemplatePicker";
+import { TextAlignField } from "@/features/messages/components/TextAlignField";
 import { normalizeCardContent } from "@/features/messages/lib/messageContent";
 import { CardTextInput } from "@/features/messages/components/CardTextInput";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -266,7 +268,11 @@ export function MyCardsContent({ isSignedIn, messages: initialMessages, savedCar
                         onDateSaved={(next) =>
                           setMessages((current) => current.map((m) => (m.id === message.id ? { ...m, showDate: next } : m)))
                         }
+                        fontFamily={message.fontFamily}
                         textAlign={message.textAlign}
+                        onAlignSaved={(textAlign, content) =>
+                          setMessages((current) => current.map((m) => (m.id === message.id ? { ...m, textAlign, content } : m)))
+                        }
                         templateId={message.templateId}
                         onSubmitted={(newContent) =>
                           setMessages((current) =>
@@ -560,8 +566,10 @@ function EditMessageAction({
   showDate,
   textAlign,
   templateId,
+  fontFamily,
   onSubmitted,
   onDateSaved,
+  onAlignSaved,
 }: {
   messageId: string;
   content: string;
@@ -570,7 +578,10 @@ function EditMessageAction({
   showDate: boolean;
   onDateSaved: (next: boolean) => void;
   textAlign: NoteTextAlign | undefined;
+  /** An alignment change that needed no review: the card as it is now. */
+  onAlignSaved: (textAlign: NoteTextAlign, content: string) => void;
   templateId: string;
+  fontFamily: NoteData["fontFamily"];
   onSubmitted: (newContent: string) => void;
 }) {
   const { dictionary } = useLocale();
@@ -580,9 +591,11 @@ function EditMessageAction({
   const [draft, setDraft] = useState(() => plainCardText(content));
   const [lineByLine, setLineByLine] = useState(() => isLineByLine(content));
   const [lineAligns, setLineAligns] = useState(() => (isLineByLine(content) ? cardLineAligns(content) : []));
+  const [design, setDesign] = useState(templateId);
+  const [align, setAlign] = useState<NoteTextAlign>(textAlign ?? "auto");
   // What a line without its own alignment shows: the card's (the football disc is always centred).
-  const shape = getNoteTemplate(templateId).shape;
-  const chosenAlign = effectiveTextAlign(textAlign, shape);
+  const shape = getNoteTemplate(design).shape;
+  const chosenAlign = effectiveTextAlign(align, shape);
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(() => quoteAttributionDraftFor(isQuote, quoteAuthor));
   const [dateDraft, setDateDraft] = useState(showDate);
   const [error, setError] = useState<string | null>(null);
@@ -603,6 +616,8 @@ function EditMessageAction({
     setLineAligns(isLineByLine(content) ? cardLineAligns(content) : []);
     setAttribution(quoteAttributionDraftFor(isQuote, quoteAuthor));
     setDateDraft(showDate);
+    setDesign(templateId);
+    setAlign(textAlign ?? "auto");
     setError(null);
     setSuccess(null);
     setOpen(true);
@@ -631,7 +646,10 @@ function EditMessageAction({
       return;
     }
     startTransition(async () => {
-      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft, lineByLine, lineAligns);
+      const result = await submitMessageRevision(messageId, trimmed, toQuoteAttributionInput(attribution), dateDraft, lineByLine, lineAligns, {
+        templateId: design,
+        textAlign: align,
+      });
       if (!result.ok) {
         setError(
           result.error === "quote-author-required" || result.error === "quote-author-too-long"
@@ -643,7 +661,12 @@ function EditMessageAction({
       const queued = result.data?.queued !== false;
       setSuccess(queued ? "queued" : "saved");
       if (dateDraft !== showDate) onDateSaved(dateDraft);
-      if (queued) onSubmitted(cardText);
+      // The card's own alignment applies at once either way; the lines' marks only when nothing is reviewed.
+      if (!queued) onAlignSaved(align, cardText);
+      else {
+        if (align !== (textAlign ?? "auto")) onAlignSaved(align, content);
+        onSubmitted(cardText);
+      }
     });
   }
 
@@ -662,7 +685,7 @@ function EditMessageAction({
         onClick={(event) => {
           if (event.target === dialogRef.current) closeDialog();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 shadow-card backdrop:bg-navy/50 backdrop:backdrop-blur-sm"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-border bg-surface p-0 shadow-card backdrop:bg-navy/50 backdrop:backdrop-blur-sm"
       >
         <div className="flex flex-col gap-4 p-5 sm:p-6">
           <h2 id={headingId} className="font-display text-lg font-medium text-navy">
@@ -671,7 +694,7 @@ function EditMessageAction({
           {success ? (
             <>
               <p className="text-sm leading-relaxed text-ink-soft">
-                {success === "saved" ? dictionary.archive.dateSavedMessage : dictionary.archive.editSuccessMessage}
+                {success === "saved" ? dictionary.archive.savedAtOnceMessage : dictionary.archive.editSuccessMessage}
               </p>
               <div className="flex justify-end pt-1">
                 <Button type="button" size="sm" onClick={closeDialog}>
@@ -682,6 +705,25 @@ function EditMessageAction({
           ) : (
             <>
               <p className="text-sm leading-relaxed text-ink-soft">{dictionary.archive.editExplanation}</p>
+              {open && <TemplatePicker value={design} onChange={setDesign} label={dictionary.write.templateLabel} currentTemplateId={templateId} />}
+              <div className="mx-auto w-44">
+                <Note
+                  variant="static"
+                  note={{
+                    id: `edit-${messageId}-preview`,
+                    content: normalizeCardContent(draft, lineByLine, lineAligns),
+                    authorName: "",
+                    templateId: design,
+                    fontFamily,
+                    textAlign: align,
+                    isQuote: attribution.choice === "quote",
+                    quoteAuthor: attribution.choice === "quote" && !attribution.quoteAuthorUnknown ? attribution.quoteAuthor : null,
+                    size: "md",
+                    rotation: 0,
+                    position: { top: "0%", left: "0%" },
+                  }}
+                />
+              </div>
               <CardTextInput
                 id={`edit-${messageId}-content`}
                 ariaLabel={dictionary.write.contentLabel}
@@ -700,6 +742,13 @@ function EditMessageAction({
               <span className="text-right text-xs text-ink-soft">
                 {lineByLine ? toLineBoxes(draft).reduce((sum, line) => sum + [...line].length, 0) : [...draft].length}/{MESSAGE_MAX_LENGTH}
               </span>
+              <TextAlignField
+                // As in the writing form: "auto" draws left everywhere but the football disc.
+                value={chosenAlign === "auto" ? "left" : chosenAlign}
+                disabled={shape === "football"}
+                onPick={setAlign}
+                onPressed={() => setLineAligns([])}
+              />
               <QuoteAttributionFields idPrefix={`edit-${messageId}`} value={attribution} onChange={setAttribution} showError={false} />
               <ShowDateField
                 id={`edit-${messageId}-show-date`}

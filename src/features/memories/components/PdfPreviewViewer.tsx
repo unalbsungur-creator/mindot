@@ -93,7 +93,7 @@ export function PdfPreviewViewer({
               onPointerCancel={() => (swipeFrom.current = null)}
               onContextMenu={(event) => event.preventDefault()}
             >
-              <PdfPagePreview key={design.id} preview={preview} design={design} backgroundSrc={design.preview} />
+              <PdfPagePreview key={design.id} preview={preview} design={design} size="preview" />
               {locked && (
                 <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-navy/55 px-2 py-0.5 text-xs font-semibold uppercase tracking-widest text-surface/90">
                   {t.pdfPreviewWatermark}

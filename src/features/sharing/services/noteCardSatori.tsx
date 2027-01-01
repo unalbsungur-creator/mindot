@@ -34,6 +34,7 @@ import { getNoteTemplate } from "@/features/notes/config/templates";
 import { SPORTS_COLOR_HEX } from "@/features/notes/lib/sportsBall";
 import type { QuoteBylineLines } from "@/features/notes/lib/quoteByline";
 import { effectiveTextAlign } from "@/features/notes/lib/textAlign";
+import { CARD_MARK } from "@/features/notes/config/mindotCards";
 import {
   BYLINE_GAP,
   BYLINE_LINE_HEIGHT,
@@ -216,6 +217,7 @@ function SignatureSatori({
   maxWidth,
   align,
   withGap = true,
+  color = PDF_COLORS.inkSoft,
 }: {
   authorName: string | null;
   quote?: QuoteBylineLines | null;
@@ -224,6 +226,7 @@ function SignatureSatori({
   maxWidth: number;
   align: ReturnType<typeof textAlignStyle>;
   withGap?: boolean;
+  color?: string;
 }): ReactNode {
   const px = layout.geometry.bylinePx;
   const mainText = quote ? quote.authorLine : authorName ? `— ${authorName}` : null;
@@ -235,7 +238,7 @@ function SignatureSatori({
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
-        color: PDF_COLORS.inkSoft,
+        color,
         ...(withGap ? { paddingTop: px * BYLINE_GAP * scale } : { marginTop: 12 * scale }),
         ...(align.textAlign ? { textAlign: align.textAlign } : {}),
       }}
@@ -444,6 +447,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
   const template = getNoteTemplate(templateId);
   // The text as drawn (lib/displayContent.ts) — the same rule Note.tsx applies.
   const content = noteDisplayContent(templateId, rawContent);
+  const surface = template.surface;
   const { height } = estimateMemoryCardSize(templateId, content, width, fontFamily);
   const alignStyle = textAlignStyle(effectiveTextAlign(textAlign, template.shape));
   const scale = width / BASELINE_WIDTH;
@@ -476,7 +480,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
         ...noteTextFontStyle(fontFamily, fontPx, fontPrefix),
         fontSize: fontPx,
         lineHeight: layout.lineHeight,
-        color: PDF_COLORS.ink,
+        color: surface?.ink ?? PDF_COLORS.ink,
         // A line-by-line card's lines are final; Satori must not break them again.
         whiteSpace: isLineByLine(content) ? "pre" : "pre-line",
         ...alignStyle,
@@ -488,7 +492,7 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
     </span>
   );
   const signature = (maxWidth: number, align = alignStyle, withGap = true) => (
-    <SignatureSatori authorName={authorName} quote={quote} layout={layout} scale={scale} maxWidth={maxWidth} align={align} withGap={withGap} />
+    <SignatureSatori authorName={authorName} quote={quote} layout={layout} scale={scale} maxWidth={maxWidth} align={align} withGap={withGap} color={surface?.ink} />
   );
 
   // EPIC: Special Day Clean Artwork + Share Visual Consistency — the exact
@@ -503,9 +507,25 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
     }
     const area = template.contentArea!;
     return (
-      <div style={{ position: "relative", display: "flex", width, height, transform: `rotate(${rotation}deg)`, overflow: "hidden" }}>
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          width,
+          height,
+          transform: `rotate(${rotation}deg)`,
+          overflow: "hidden",
+          ...(surface
+            ? {
+                background: surface.background,
+                borderRadius: 6 * scale,
+                boxShadow: `0 ${1 * scale}px ${2 * scale}px rgba(32,29,24,0.1), 0 ${3 * scale}px ${7 * scale}px rgba(32,29,24,0.2)`,
+              }
+            : {}),
+        }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori server-side render, not an optimizable next/image asset */}
-        <img src={artworkDataUri} alt="" width={width} height={height} style={{ position: "absolute", top: 0, left: 0, width, height, objectFit: "contain" }} />
+        <img src={artworkDataUri} alt="" width={width} height={height} style={{ position: "absolute", top: 0, left: 0, width, height, objectFit: "contain", ...(surface ? { borderRadius: 6 * scale } : {}) }} />
         <div
           style={{
             position: "absolute",
@@ -522,6 +542,29 @@ export function MemoryNoteCard({ content: rawContent, authorName, quote, templat
           {/* The signature at the bottom of the box, whatever the message's length. */}
           {signature(layout.geometry.bylineWidth)}
         </div>
+        {surface && (
+          // The MINDOT mark, as CardMark draws it in the DOM.
+          <div style={{ position: "absolute", left: 0, bottom: CARD_MARK.bottom * scale, width, display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{ display: "flex", width: CARD_MARK.dot * scale, height: CARD_MARK.dot * scale, borderRadius: "50%", background: surface.ink }} />
+            <span
+              style={{
+                display: "flex",
+                marginTop: CARD_MARK.gap * scale,
+                // The last letter's spacing would otherwise pull the word off centre.
+                paddingLeft: CARD_MARK.letterSpacingEm * CARD_MARK.textPx * scale,
+                fontFamily: `${fontPrefix}Noto Sans`,
+                fontWeight: 700,
+                fontSize: CARD_MARK.textPx * scale,
+                height: CARD_MARK.textHeight * scale,
+                lineHeight: CARD_MARK.textHeight / CARD_MARK.textPx,
+                letterSpacing: CARD_MARK.letterSpacingEm * CARD_MARK.textPx * scale,
+                color: surface.ink,
+              }}
+            >
+              MINDOT
+            </span>
+          </div>
+        )}
       </div>
     );
   }

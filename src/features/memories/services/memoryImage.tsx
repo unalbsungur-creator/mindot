@@ -7,7 +7,8 @@ import { sloganForLanguage } from "@/features/sharing/lib/shareCardData";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
 import { renderShareCard, type ShareCardNote } from "@/features/sharing/services/shareCardRenderer";
 import { loadShareFonts } from "@/features/sharing/services/shareFonts";
-import { getPdfBackground, type PdfBackground } from "../config/pdfBackgrounds";
+import { getPdfBackground, pdfDesignFor, type PdfBackground } from "../config/pdfBackgrounds";
+import { isPortraitCard } from "../lib/pdfCardBlock";
 import { formatPdfDownloadDate } from "../lib/pdfDownloadDate";
 import { layoutPdfDownload } from "../lib/pdfDownloadLayout";
 import { MemoryPage, MEMORY_IMAGE_HEIGHT, MEMORY_IMAGE_SCALE, MEMORY_IMAGE_WIDTH } from "../lib/pdfPage";
@@ -38,14 +39,15 @@ export async function renderUnframedMemoryImage(
   language: string,
   design: PdfBackground = getPdfBackground()
 ): Promise<Response> {
-  const [background, base] = await Promise.all([loadPdfBackground(design), buildPdfCardBlock(primary, surrounding), ensurePdfMeasureFontsLoaded()]);
+  const artwork = pdfDesignFor(design, isPortraitCard(primary.templateId));
+  const [background, base] = await Promise.all([loadPdfBackground(artwork), buildPdfCardBlock(primary, surrounding), ensurePdfMeasureFontsLoaded()]);
   const slogan = layoutPdfSlogan(design, sloganForLanguage(language));
   const date = primary.createdAt ? formatPdfDownloadDate(new Date(primary.createdAt), matchBrowserLocale(language), CARD_DATE_TIME_ZONE) : null;
   const domain = new URL(PRODUCTION_SITE_URL).host.toUpperCase();
   const layout = layoutPdfDownload(design, base, { sloganLines: slogan.lines.length, hasDate: Boolean(date) });
   // The card rasterized as the PDF does it (so shadows end at the same edge), but at the size it takes here.
   const [card, fonts] = await Promise.all([renderPdfCardImage(primary, surrounding, (layout.card.width * S) / base.width), loadShareFonts()]);
-  const mime = design.assetFormat === "png" ? "image/png" : "image/jpeg";
+  const mime = artwork.assetFormat === "png" ? "image/png" : "image/jpeg";
 
   return new ImageResponse(
     (

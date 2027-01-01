@@ -5,7 +5,9 @@ import Link from "next/link";
 import { SignInOptions } from "@/components/auth/SignInOptions";
 import { Note } from "@/features/notes/components/Note";
 import { TemplatePicker } from "@/features/notes/components/TemplatePicker";
+import { DEFAULT_TEMPLATE_ID } from "@/features/notes/config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "@/features/notes/config/templates";
+import { TextAlignField } from "./TextAlignField";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
 import { noteFontFamilyClass } from "@/features/notes/lib/textScale";
 import type { NoteData, NoteTextAlign, NoteTextFontFamily } from "@/features/notes/types";
@@ -86,16 +88,9 @@ const FONT_OPTIONS: {
     { value: "bold", labelKey: "fontBoldLabel", className: noteFontFamilyClass("bold") },
   ];
 
-/** The three alignments a writer picks from; "auto" is the untouched default, not an option. */
-const ALIGN_OPTIONS: { value: Exclude<NoteTextAlign, "auto">; labelKey: "textAlignLeftLabel" | "textAlignCenterLabel" | "textAlignRightLabel" }[] = [
-  { value: "left", labelKey: "textAlignLeftLabel" },
-  { value: "center", labelKey: "textAlignCenterLabel" },
-  { value: "right", labelKey: "textAlignRightLabel" },
-];
-
 export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = false }: WriteThoughtFormProps) {
   const { locale, dictionary } = useLocale();
-  const defaultTemplateId = getActiveNoteTemplates()[0]?.id ?? "";
+  const defaultTemplateId = DEFAULT_TEMPLATE_ID;
 
   const [content, setContent] = useState("");
   // "Write line by line": `content` then holds the six line boxes joined by "\n".
@@ -158,7 +153,8 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     setLineByLine(draft.lineByLine === true);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the same one-time restore as the fields around it
     if (Array.isArray(draft.lineAligns)) setLineAligns(draft.lineAligns.slice(0, MAX_CARD_LINES).map(toLineAlign));
-    setTemplateId(draft.templateId);
+    // A draft saved with a design that is no longer offered starts over on the default.
+    if (getActiveNoteTemplates().some((template) => template.id === draft.templateId)) setTemplateId(draft.templateId);
     setFontFamily(draft.fontFamily ?? "modern");
     setTextAlign(toNoteTextAlign(draft.textAlign));
     setIsAnonymous(draft.isAnonymous);
@@ -433,51 +429,16 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
             );
           })}
         </div>
-        {/* Native radios: one Tab stop, arrow keys and screen-reader grouping
-            come from the browser. Checked shows what the card draws — "auto"
-            is left on every card, and the football disc is always centered. */}
-        <fieldset
-          className="mt-2 flex min-w-0 flex-col gap-2"
+        <TextAlignField
+          value={displayedAlign}
           disabled={selectedIsFootball}
-          aria-describedby={selectedIsFootball ? "text-align-football-hint" : undefined}
-        >
-          <legend className="text-sm font-medium text-navy">{dictionary.write.textAlignLabel}</legend>
-          <div className="flex gap-2 p-0.5">
-            {ALIGN_OPTIONS.map((option) => (
-              <label key={option.value} className="shrink-0">
-                <input
-                  type="radio"
-                  name="text-align"
-                  value={option.value}
-                  checked={displayedAlign === option.value}
-                  onChange={() => {
-                    markEdited();
-                    setTextAlign(option.value);
-                  }}
-                  // The card's alignment moves every line — also when the pressed one is already chosen.
-                  onClick={() => setLineAligns([])}
-                  className="peer sr-only"
-                />
-                <span
-                  className={cn(
-                    "block cursor-pointer rounded-pill border px-4 py-1.5 text-sm transition-colors",
-                    "border-border bg-surface text-ink-soft hover:border-navy/40 hover:text-navy",
-                    "peer-checked:border-navy peer-checked:bg-navy peer-checked:text-white",
-                    "peer-focus-visible:ring-2 peer-focus-visible:ring-orange",
-                    "peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
-                  )}
-                >
-                  {dictionary.write[option.labelKey]}
-                </span>
-              </label>
-            ))}
-          </div>
-          {selectedIsFootball && (
-            <p id="text-align-football-hint" className="text-xs text-ink-soft">
-              {dictionary.write.textAlignFootballHint}
-            </p>
-          )}
-        </fieldset>
+          onPick={(align) => {
+            markEdited();
+            setTextAlign(align);
+          }}
+          // The card's alignment moves every line — also when the pressed one is already chosen.
+          onPressed={() => setLineAligns([])}
+        />
       </div>
 
       <div className="order-5 flex min-w-0 flex-col gap-6 lg:order-none lg:col-start-1 lg:row-start-4">

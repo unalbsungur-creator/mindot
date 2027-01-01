@@ -34,7 +34,8 @@ function alphaAt(png: DecodedPng, fx: number, fy: number): number {
 }
 
 export function cardBackingFor(template: NoteTemplate): Promise<CardBacking> {
-  if (!isImageBacked(template)) return Promise.resolve(null);
+  // A flat card's image is only its paper grain: the card paints its own color.
+  if (!isImageBacked(template) || template.surface) return Promise.resolve(null);
   let cached = backingCache.get(template.id);
   if (!cached) {
     cached = readPublicAsset(template.image!).then((bytes) => {

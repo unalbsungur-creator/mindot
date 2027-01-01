@@ -324,6 +324,9 @@ export const messages = pgTable(
     // this existed); `pendingContent` stays the one "revision in flight" flag.
     pendingIsQuote: boolean("pending_is_quote"),
     pendingQuoteAuthor: text("pending_quote_author"),
+    // The design (color and format included — it is all one template id) a
+    // pending revision proposes; null keeps the live one. Migration 0034.
+    pendingTemplateId: text("pending_template_id"),
     revisionSubmittedAt: timestamp("revision_submitted_at", { withTimezone: true }),
     // The admin's decision on the most recent revision — set by both
     // approve (content applied, then cleared alongside pendingContent) and

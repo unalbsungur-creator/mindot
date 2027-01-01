@@ -1,4 +1,5 @@
 import { getNoteTemplate } from "@/features/notes/config/templates";
+import { CARD_BASELINE_WIDTH } from "@/features/notes/lib/cardText";
 import { isLineByLine, plainCardText } from "@/features/notes/lib/lineText";
 import { cardBackingStyle, type CardBacking } from "@/features/sharing/services/cardBackingStyle";
 import { estimateMemoryCardSize, MemoryNoteCard } from "@/features/sharing/services/noteCardSatori";
@@ -25,7 +26,14 @@ function truncate(text: string, max: number): string {
 
 /** Same mapping the share image uses for neighbour excerpts: the template's paper tone. */
 function paperColorFor(templateId: string): string {
-  return PDF_PAPER_COLORS[getNoteTemplate(templateId).paper] ?? PDF_PAPER_COLORS.white;
+  const template = getNoteTemplate(templateId);
+  return template.surface?.background ?? PDF_PAPER_COLORS[template.paper] ?? PDF_PAPER_COLORS.white;
+}
+
+/** A 4:5 image card — the only shape the page's frame is stretched for (config/pdfBackgrounds.ts). */
+export function isPortraitCard(templateId: string): boolean {
+  const { contentArea, imageWidth, imageHeight } = getNoteTemplate(templateId);
+  return Boolean(contentArea && imageWidth && imageHeight && imageHeight * 4 === imageWidth * 5);
 }
 
 /**
@@ -48,12 +56,15 @@ export function pdfCardBlock(
 
   // Wider than the card only when there is a neighbour row to lay out — a lone
   // card gets a canvas exactly its own width, so it can fill the page's frame.
-  const width = rows.length > 0 ? Math.round(cardWidth * 1.3) : cardWidth;
+  // Room for a flat card's soft shadow: the raster would otherwise cut it off
+  // at the card's edge and leave square-looking corners.
+  const template = getNoteTemplate(primary.templateId);
+  const shadowRoom = template.surface ? Math.round((cardWidth * 8) / CARD_BASELINE_WIDTH) : 0;
+  const width = rows.length > 0 ? Math.round(cardWidth * 1.3) : cardWidth + 2 * shadowRoom;
   const chipWidth = (width - (SURROUNDING_PER_ROW - 1) * gap) / SURROUNDING_PER_ROW;
   const rowsHeight = rows.length > 0 ? blockGap + rows.length * chipHeight + (rows.length - 1) * gap : 0;
-  const height = cardHeight + rowsHeight;
+  const height = cardHeight + 2 * shadowRoom + rowsHeight;
 
-  const template = getNoteTemplate(primary.templateId);
   const card = (
     <MemoryNoteCard
       content={primary.content}
@@ -76,6 +87,8 @@ export function pdfCardBlock(
             <div style={cardBackingStyle(backing, template, cardWidth, cardHeight)} />
             {card}
           </div>
+        ) : shadowRoom ? (
+          <div style={{ display: "flex", padding: shadowRoom }}>{card}</div>
         ) : (
           card
         )}
@@ -97,7 +110,7 @@ export function pdfCardBlock(
                       opacity: 0.9,
                     }}
                   >
-                    <span style={{ fontSize: 20 * scale, lineHeight: 1.35, color: PDF_COLORS.ink, ...(isLineByLine(note.content) ? { whiteSpace: "pre-wrap" } : {}) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
+                    <span style={{ fontSize: 20 * scale, lineHeight: 1.35, color: getNoteTemplate(note.templateId).surface?.ink ?? PDF_COLORS.ink, ...(isLineByLine(note.content) ? { whiteSpace: "pre-wrap" } : {}) }}>{truncate(plainCardText(note.content), SURROUNDING_EXCERPT_CHARS)}</span>
                   </div>
                 ))}
               </div>
@@ -107,5 +120,8 @@ export function pdfCardBlock(
       </div>
   );
 
-  return { element, width, height };
+  // The block with a square card in this one's place, for the page layout (lib/pdfDownloadLayout.ts).
+  const squareHeight = isPortraitCard(primary.templateId) ? height - (cardHeight - cardWidth) : undefined;
+
+  return { element, width, height, squareHeight, shadowRoom: rows.length > 0 ? 0 : shadowRoom };
 }

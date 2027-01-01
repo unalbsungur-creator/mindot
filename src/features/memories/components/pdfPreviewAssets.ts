@@ -49,7 +49,7 @@ const backings = new Map<string, Promise<CardBacking>>();
 /** `cardBackingFor` in the browser: the same rule on the same artwork's alpha. */
 export function previewCardBacking(templateId: string): Promise<CardBacking> {
   const template = getNoteTemplate(templateId);
-  if (!template.image || !template.contentArea) return Promise.resolve(null);
+  if (!template.image || !template.contentArea || template.surface) return Promise.resolve(null);
   let cached = backings.get(template.id);
   if (!cached) {
     cached = new Promise<CardBacking>((resolve, reject) => {

@@ -148,6 +148,12 @@ export interface Dictionary {
     /** The pinned phone preview's tap target. */
     previewResizeLabel: string;
     templateLabel: string;
+    mindotCardName: string;
+    cardColorLabel: string;
+    cardFormatLabel: string;
+    cardFormatSquare: string;
+    cardFormatPortrait: string;
+    cardColorNames: Record<"yellow" | "cream" | "kraft" | "sky" | "mint" | "pink" | "lavender" | "peach" | "white" | "orange" | "night" | "anthracite", string>;
     templateStandardLabel: string;
     templateOccasionLabel: string;
     /** EPIC 039: category chip labels for the "Bir not seç" category + horizontal-rail picker. "Standard"/"Special occasions" reuse the two keys above — these are the two new categories. */
@@ -1000,7 +1006,7 @@ export interface Dictionary {
     editSuccessMessage: string;
     /** Under the edit dialog's date checkbox: it applies at once, unlike the text. */
     showDateEditHint: string;
-    dateSavedMessage: string;
+    savedAtOnceMessage: string;
     editExplanation: string;
     editPendingBadge: string;
     editRejectedNotice: string;

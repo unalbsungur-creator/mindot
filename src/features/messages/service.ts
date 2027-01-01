@@ -256,12 +256,12 @@ export async function submitMessageForAuthor(
 }
 
 export type SubmitRevisionServiceResult =
-  /** `queued: false`: only the date setting changed — saved at once, nothing to review. */
+  /** `queued: false`: only the date setting or the alignment changed — saved at once, nothing to review. */
   | { ok: true; queued?: false }
-  | { ok: false; error: "empty-content" | "too-long" | "forbidden" | QuoteAttributionError };
+  | { ok: false; error: "empty-content" | "too-long" | "forbidden" | "invalid-template" | QuoteAttributionError };
 
 export interface SubmitRevisionDeps {
-  messages: Pick<MessageRepository, "getById" | "submitRevision" | "setShowDate">;
+  messages: Pick<MessageRepository, "getById" | "submitRevision" | "setShowDate" | "setTextAlign" | "setLineAligns">;
 }
 
 const defaultRevisionDeps: SubmitRevisionDeps = { messages: messageRepository };
@@ -294,6 +294,9 @@ export async function submitMessageRevisionForAuthor(
     /** "Write line by line" (notes/lib/lineText.ts); `content` holds the lines separated by "\n". */
     lineByLine?: boolean;
     lineAligns?: unknown;
+    /** A new design (color, format); unchanged or absent keeps the card's. */
+    templateId?: string;
+    textAlign?: unknown;
   },
   deps: SubmitRevisionDeps = defaultRevisionDeps
 ): Promise<SubmitRevisionServiceResult> {
@@ -311,17 +314,43 @@ export async function submitMessageRevisionForAuthor(
     attribution = resolved.attribution;
   }
 
-  const dateChanged = params.showDate !== undefined && params.showDate !== existing.showDate;
-  const saveDate = async () => Boolean(await deps.messages.setShowDate(params.messageId, params.authorId, params.showDate === true));
-  const unchanged =
-    content === normalizeCardContent(plainCardText(existing.content ?? ""), isLineByLine(existing.content ?? ""), cardLineAligns(existing.content ?? "")) &&
-    attribution.isQuote === Boolean(existing.isQuote) &&
-    attribution.quoteAuthor === (existing.isQuote ? existing.quoteAuthor : null);
-  if (dateChanged && unchanged) return (await saveDate()) ? { ok: true, queued: false } : { ok: false, error: "forbidden" };
+  // A new design must be one a new card could use: a retired one is kept, never chosen.
+  const templateId = params.templateId !== undefined && params.templateId !== existing.templateId ? params.templateId : undefined;
+  if (templateId !== undefined) {
+    const template = getNoteTemplate(templateId);
+    if (template.id !== templateId || !isTemplateAvailable(template)) return { ok: false, error: "invalid-template" };
+  }
 
-  const updated = await deps.messages.submitRevision(params.messageId, params.authorId, content, attribution);
+  // The text and its lines, without any line's own alignment.
+  const stored = existing.content ?? "";
+  const lines = (value: string) => normalizeCardContent(plainCardText(value), isLineByLine(value));
+  const current = normalizeCardContent(plainCardText(stored), isLineByLine(stored), cardLineAligns(stored));
+  const needsReview =
+    templateId !== undefined ||
+    lines(content) !== lines(stored) ||
+    attribution.isQuote !== Boolean(existing.isQuote) ||
+    attribution.quoteAuthor !== (existing.isQuote ? existing.quoteAuthor : null);
+
+  const textAlign = params.textAlign === undefined ? undefined : toNoteTextAlign(params.textAlign);
+  const alignChanged = textAlign !== undefined && textAlign !== toNoteTextAlign(existing.textAlign);
+  const lineAlignsChanged = !needsReview && content !== current;
+  const dateChanged = params.showDate !== undefined && params.showDate !== existing.showDate;
+
+  // Presentation settings apply at once, without review.
+  const applySettings = async () => {
+    if (alignChanged && !(await deps.messages.setTextAlign(params.messageId, params.authorId, textAlign))) return false;
+    if (dateChanged && !(await deps.messages.setShowDate(params.messageId, params.authorId, params.showDate === true))) return false;
+    return true;
+  };
+
+  if (!needsReview && (lineAlignsChanged || alignChanged || dateChanged)) {
+    if (lineAlignsChanged && !(await deps.messages.setLineAligns(params.messageId, params.authorId, stored, content))) return { ok: false, error: "forbidden" };
+    return (await applySettings()) ? { ok: true, queued: false } : { ok: false, error: "forbidden" };
+  }
+
+  const updated = await deps.messages.submitRevision(params.messageId, params.authorId, content, attribution, ...(templateId !== undefined ? [templateId] : []));
   if (!updated) return { ok: false, error: "forbidden" };
-  if (dateChanged) await saveDate();
+  await applySettings();
   return { ok: true };
 }
 

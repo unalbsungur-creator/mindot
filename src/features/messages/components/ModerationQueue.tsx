@@ -361,12 +361,14 @@ function RevisionQueueCard({
   const shown = corrected ?? message;
   const proposed = proposedAttribution(shown);
 
-  const template = getNoteTemplate(message.templateId);
+  // The design the revision proposes (color and format included), else the card's.
+  const proposedTemplateId = message.pendingTemplateId ?? message.templateId;
+  const template = getNoteTemplate(proposedTemplateId);
   const proposedNote: NoteData = {
     id: message.id,
     content: message.pendingContent ?? "",
     authorName: message.authorName,
-    templateId: message.templateId,
+    templateId: proposedTemplateId,
     fontFamily: message.fontFamily,
     textAlign: message.textAlign,
     isQuote: proposed.isQuote,
@@ -421,7 +423,9 @@ function RevisionQueueCard({
       </div>
 
       <p className="text-xs text-ink-soft">
-        {dictionary.moderation.templateLabel}: {templateDisplayName(template, dictionary)}
+        {dictionary.moderation.templateLabel}:{" "}
+        {message.pendingTemplateId && `${templateDisplayName(getNoteTemplate(message.templateId), dictionary)} → `}
+        {templateDisplayName(template, dictionary)}
       </p>
 
       <QuoteAttributionPanel message={shown} proposal={proposed} onCorrected={setCorrected} />

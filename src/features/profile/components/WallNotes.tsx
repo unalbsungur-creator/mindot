@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+import { getNoteTemplate } from "@/features/notes/config/templates";
 import Link from "next/link";
 import { Note } from "@/features/notes/components/Note";
 import type { PersonalWallNote, PublicProfile } from "../types";
@@ -37,8 +39,15 @@ export function WallNotes({ notes, profile, emptyMessage, cardLinkLabel }: WallN
     return <p className="py-12 text-center text-sm text-ink-soft">{emptyMessage}</p>;
   }
 
+  // With cards of different formats in a row, a card must not be stretched to
+  // its neighbour's height. A wall of older designs is laid out as before.
+  const mixedFormats = notes.some((note) => {
+    const template = getNoteTemplate(note.templateId);
+    return template.surface || (template.imageHeight ?? 0) > (template.imageWidth ?? 0);
+  });
+
   return (
-    <div className="flex flex-wrap justify-center gap-6 px-2 py-6">
+    <div className={cn("flex flex-wrap justify-center gap-6 px-2 py-6", mixedFormats && "items-center")}>
       {notes.map((note) => {
         const card = (
           <Note
