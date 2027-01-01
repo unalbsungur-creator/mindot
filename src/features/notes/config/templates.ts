@@ -1,4 +1,5 @@
 import type { NoteTemplate, NoteTemplateCategory } from "../types";
+import { ataturkCards } from "./ataturkCards";
 import { mindotCards } from "./mindotCards";
 import { defineStandardCard } from "./standardCards";
 
@@ -793,6 +794,7 @@ export const noteTemplates: NoteTemplate[] = [
   // The MINDOT card's twelve colors in two formats (mindotCards.ts). Last, so
   // `getNoteTemplate`'s fallback for an unknown id stays what it was.
   ...mindotCards,
+  ...ataturkCards,
 ];
 
 export function getNoteTemplate(id: string): NoteTemplate {

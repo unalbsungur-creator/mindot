@@ -255,7 +255,7 @@ export function BoardDiscoveryPanel({
     year: dictionary.boardDiscovery.dateThisYear,
     day: dictionary.boardDiscovery.dateSpecificDay,
   };
-  const categoryLabels: Record<TemplateCategoryFilter, string> = {
+  const categoryLabels: Record<Exclude<TemplateCategoryFilter, "ataturk">, string> = {
     all: dictionary.write.templateCategoryAllLabel,
     standard: dictionary.write.templateStandardLabel,
     seasonal: dictionary.write.templateOccasionLabel,

@@ -2,13 +2,14 @@
 
 import { cn } from "@/lib/cn";
 
-/** The four category buckets the "Bir not seç" picker groups templates into — "all" is every active template in registration order, the other three filter on `NoteTemplate.category` (undefined/"standard" counts as "standard"). */
-export type TemplateCategoryFilter = "all" | "standard" | "seasonal" | "sports";
+/** The category buckets the "Bir not seç" picker groups templates into — "all" is every active template in registration order, the others filter on `NoteTemplate.category` (undefined/"standard" counts as "standard"); "ataturk" is the `collection` of that name, left out of "standard". */
+export type TemplateCategoryFilter = "all" | "standard" | "ataturk" | "seasonal" | "sports";
 
 interface TemplateCategoryNavProps {
   active: TemplateCategoryFilter;
   onChange: (category: TemplateCategoryFilter) => void;
-  labels: Record<TemplateCategoryFilter, string>;
+  /** A category with no label gets no chip: the board's search has no "ataturk". */
+  labels: Record<Exclude<TemplateCategoryFilter, "ataturk">, string> & { ataturk?: string };
 }
 
 /**
@@ -23,7 +24,7 @@ interface TemplateCategoryNavProps {
  * don't fit one line, without needing a second component for that case.
  */
 export function TemplateCategoryNav({ active, onChange, labels }: TemplateCategoryNavProps) {
-  const categories: TemplateCategoryFilter[] = ["all", "standard", "seasonal", "sports"];
+  const categories = (["all", "standard", "ataturk", "seasonal", "sports"] as const).filter((category) => labels[category]);
 
   return (
     <div className="flex min-w-0 flex-wrap gap-2 overflow-x-auto pb-1" role="group">

@@ -21,6 +21,11 @@ interface HorizontalTemplateRailProps {
   templateName: (template: NoteTemplate) => string;
 }
 
+/** A flat card in the 4:5 format (MINDOT portrait, Atatürk). */
+function isPortrait(template: NoteTemplate): boolean {
+  return Boolean(template.surface) && (template.imageHeight ?? 0) > (template.imageWidth ?? 0);
+}
+
 /**
  * EPIC 039: one category's scrollable card collection — the "< kart kart
  * kart >" rail from this EPIC's brief. Natural touch/trackpad swipe comes
@@ -258,11 +263,11 @@ export function HorizontalTemplateRail({
                   className={cn(
                     "relative flex justify-center rounded-md p-1 transition-shadow duration-[var(--motion-fast)]",
                     // A portrait card is as wide as the others' slot, not taller than it needs.
-                    template.mindot?.format === "portrait" && "px-3",
+                    isPortrait(template) && "px-3",
                     selected ? "ring-2 ring-orange" : "group-hover/option:ring-2 group-hover/option:ring-orange/40"
                   )}
                 >
-                  <span className="pointer-events-none block" style={{ zoom: (template.mindot?.format === "portrait" ? 96 : 112) / 144 }}>
+                  <span className="pointer-events-none block" style={{ zoom: (isPortrait(template) ? 96 : 112) / 144 }}>
                     <Note
                       variant="static"
                       note={{

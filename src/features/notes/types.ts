@@ -252,6 +252,12 @@ export interface NoteTemplate {
    * MINDOT mark at the bottom centre. Such a card also sets `contentArea`.
    */
   surface?: { background: string; ink: string };
+  /**
+   * A design shown under its own picker tab instead of "Standard". Only the
+   * picker and the moderation label read it — `category` stays "standard", so
+   * the board's search treats these like any standard card.
+   */
+  collection?: "ataturk";
   /** Which MINDOT card this entry is — what the color and format controls read. */
   mindot?: { color: CardColorKey; format: CardFormat };
 }
