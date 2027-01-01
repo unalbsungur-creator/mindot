@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Note } from "@/features/notes/components/Note";
+import { isAtaturkCard, isAtaturkMessage } from "@/features/notes/config/ataturkCards";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { templateDisplayName } from "@/features/notes/lib/templateDisplayName";
 import type { NoteData } from "@/features/notes/types";
@@ -72,6 +73,9 @@ export function ModerationQueue({
   // immediately, without waiting for a full page reload to re-resolve the
   // server-side moderatorNameById map.
   const [moderatorNames, setModeratorNames] = useState(moderatorNameById);
+  // Narrows every list to the Atatürk cards; the lists themselves and the flow stay as they are.
+  const [ataturkOnly, setAtaturkOnly] = useState(false);
+  const visible = (messages: Message[]) => (ataturkOnly ? messages.filter(isAtaturkMessage) : messages);
 
   function rememberModerator(id: string | null, name: string | undefined) {
     if (!id || !name) return;
@@ -128,9 +132,14 @@ export function ModerationQueue({
 
   return (
     <div className="flex flex-col gap-10">
+      <label className="flex min-h-11 items-center gap-2 self-start text-sm font-medium text-navy">
+        <input type="checkbox" checked={ataturkOnly} onChange={(event) => setAtaturkOnly(event.target.checked)} className="h-4 w-4 accent-orange" />
+        {dictionary.moderation.ataturkOnlyFilter}
+      </label>
+
       <CategoryRow
         heading={dictionary.moderation.pendingRevisionsHeading}
-        messages={pendingRevisions}
+        messages={visible(pendingRevisions)}
         emptyText={dictionary.moderation.emptyPendingRevisions}
       >
         {(message) => (
@@ -144,7 +153,7 @@ export function ModerationQueue({
       </CategoryRow>
 
       {/* Security pack 2b: AI-flagged possible crisis cards (self-harm risk) come first. */}
-      <CategoryRow heading={dictionary.moderation.pendingHeading} messages={priorityFirst(pending)} emptyText={dictionary.moderation.emptyPending}>
+      <CategoryRow heading={dictionary.moderation.pendingHeading} messages={priorityFirst(visible(pending))} emptyText={dictionary.moderation.emptyPending}>
         {(message) => (
           <QueueCard
             key={message.id}
@@ -156,19 +165,19 @@ export function ModerationQueue({
         )}
       </CategoryRow>
 
-      <CategoryRow heading={dictionary.moderation.approvedHeading} messages={approved} emptyText={dictionary.moderation.emptyApproved}>
+      <CategoryRow heading={dictionary.moderation.approvedHeading} messages={visible(approved)} emptyText={dictionary.moderation.emptyApproved}>
         {(message) => (
           <QueueCard key={message.id} message={message} moderatorNames={moderatorNames} onArchived={handleArchived} />
         )}
       </CategoryRow>
 
-      <CategoryRow heading={dictionary.moderation.archivedHeading} messages={archived} emptyText={dictionary.moderation.emptyArchived}>
+      <CategoryRow heading={dictionary.moderation.archivedHeading} messages={visible(archived)} emptyText={dictionary.moderation.emptyArchived}>
         {(message) => (
           <QueueCard key={message.id} message={message} moderatorNames={moderatorNames} onRestored={handleRestored} />
         )}
       </CategoryRow>
 
-      <CategoryRow heading={dictionary.moderation.rejectedHeading} messages={rejected} emptyText={dictionary.moderation.emptyRejected}>
+      <CategoryRow heading={dictionary.moderation.rejectedHeading} messages={visible(rejected)} emptyText={dictionary.moderation.emptyRejected}>
         {(message) => (
           <QueueCard key={message.id} message={message} moderatorNames={moderatorNames} onReconsidered={handleReconsidered} />
         )}
@@ -411,6 +420,8 @@ function RevisionQueueCard({
         {dictionary.moderation.revisionBadge}
       </Badge>
 
+      {isAtaturkCard(proposedTemplateId) && <Badge className="self-start border-navy/30 bg-navy/5 normal-case text-navy">{dictionary.moderation.ataturkBadge}</Badge>}
+
       <div className="flex flex-col gap-1">
         <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">
           {dictionary.moderation.revisionCurrentLabel}
@@ -596,6 +607,7 @@ function QueueCard({
       <div className="flex justify-center">
         <Note note={previewNote} variant="static" />
       </div>
+      {isAtaturkMessage(message) && <Badge className="self-center border-navy/30 bg-navy/5 normal-case text-navy">{dictionary.moderation.ataturkBadge}</Badge>}
 
       <div className="flex flex-wrap items-center gap-1.5">
         {message.status === "pending" && isPriorityPrescreen(message.aiModerationCategories) && (

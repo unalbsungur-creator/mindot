@@ -20,13 +20,14 @@ interface TemplatePickerProps {
 }
 
 function isStandard(template: NoteTemplate) {
-  return template.category === undefined || template.category === "standard";
+  return !template.collection && (template.category === undefined || template.category === "standard");
 }
 
 /** The rail a template lives in — "all" only when the id isn't an active template. */
 function categoryOf(templates: NoteTemplate[], templateId: string): TemplateCategoryFilter {
   const template = templates.find((tpl) => tpl.id === templateId);
   if (!template) return "all";
+  if (template.collection === "ataturk") return "ataturk";
   if (template.category === "seasonal") return "seasonal";
   if (template.category === "sports") return "sports";
   return "standard";
@@ -43,7 +44,7 @@ function categoryOf(templates: NoteTemplate[], templateId: string): TemplateCate
  *
  * "All" shows every active template in registration order (the pre-EPIC-039
  * flat list); "Standard"/"Special occasions"/"Sports" filter on
- * `NoteTemplate.category`. Switching category only swaps which rail is
+ * `NoteTemplate.category`, "Atatürk" on `NoteTemplate.collection`. Switching category only swaps which rail is
  * mounted — never scrolls the page, never touches `value` itself.
  */
 export function TemplatePicker({ value, onChange, label, currentTemplateId }: TemplatePickerProps) {
@@ -68,6 +69,7 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
   }, [mindotId, currentTemplateId]);
 
   const standardTemplates = useMemo(() => templates.filter(isStandard), [templates]);
+  const ataturkTemplates = useMemo(() => templates.filter((tpl) => tpl.collection === "ataturk"), [templates]);
   const occasionTemplates = useMemo(() => templates.filter((tpl) => tpl.category === "seasonal"), [templates]);
   const sportsTemplates = useMemo(() => templates.filter((tpl) => tpl.category === "sports"), [templates]);
 
@@ -96,6 +98,7 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
   const categoryLabels: Record<TemplateCategoryFilter, string> = {
     all: t.templateCategoryAllLabel,
     standard: t.templateStandardLabel,
+    ataturk: t.templateCategoryAtaturkLabel,
     seasonal: t.templateOccasionLabel,
     sports: t.templateCategorySportsLabel,
   };
@@ -105,7 +108,9 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
       ? templates
       : activeCategory === "standard"
         ? standardTemplates
-        : activeCategory === "seasonal"
+        : activeCategory === "ataturk"
+          ? ataturkTemplates
+          : activeCategory === "seasonal"
           ? occasionTemplates
           : sportsTemplates;
 

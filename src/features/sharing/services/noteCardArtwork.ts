@@ -16,5 +16,6 @@ export async function loadTemplateArtwork(template: NoteTemplate): Promise<strin
   if (!isImageBacked(template)) return null;
   const arrayBuffer = await readPublicAsset(template.image!);
   const buffer = Buffer.from(arrayBuffer);
-  return `data:image/png;base64,${buffer.toString("base64")}`;
+  const type = template.image!.endsWith(".jpg") ? "image/jpeg" : "image/png";
+  return `data:${type};base64,${buffer.toString("base64")}`;
 }
