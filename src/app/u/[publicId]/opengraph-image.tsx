@@ -4,7 +4,7 @@ import { getDictionary } from "@/i18n/translations";
 import { OG_IMAGE_SIZE, renderBrandOgImage } from "@/features/sharing/services/brandOgImage";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
 import { renderWallImage } from "@/features/sharing/services/wallImage";
-import { sloganForLanguage } from "@/features/sharing/lib/shareCardData";
+import { logoTaglineForLanguage, sloganForLanguage } from "@/features/sharing/lib/shareCardData";
 import { MAX_WALL_CARDS } from "@/features/sharing/lib/wallLayout";
 
 export const runtime = "nodejs";
@@ -39,6 +39,7 @@ export default async function Image({ params }: { params: Promise<{ publicId: st
     format: { id: "og", name: "OG", width: OG_IMAGE_SIZE.width, height: OG_IMAGE_SIZE.height },
     // As the wall's share image: the newest shown card's language (the selection runs oldest to newest).
     slogan: sloganForLanguage(curated[curated.length - 1].language),
+    logoTagline: logoTaglineForLanguage(curated[curated.length - 1].language),
   };
   // Edge-cached per input + deploy (services/renderCache.ts).
   return await cachedImageRender(null, "og-wall", input, () => renderWallImage(input));

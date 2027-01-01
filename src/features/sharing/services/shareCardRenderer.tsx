@@ -11,6 +11,7 @@ import type { FrameTemplate } from "@/features/memories/config/frameTemplates";
 import type { ShareFormat } from "../types";
 import { cardShareLayout, wallShareLayout, type ShareLayout } from "../lib/shareDesign";
 import { layoutWallCards, MAX_WALL_CARDS, type WallFormat } from "../lib/wallLayout";
+import type { LogoTagline } from "../lib/shareCardData";
 import { brandedImage, loadCardShadow, placedCard } from "./brandedShare";
 import { BrandLockup, logoToneFor, MemorySeal, MemoryWatermark } from "./brandMarkSatori";
 import { cardBackingFor, cardBackingStyle, type CardBacking } from "./cardBacking";
@@ -57,6 +58,8 @@ export interface ShareCardInput {
   frame?: FrameTemplate | null;
   /** Optional branded slogan line, in the note's own language — resolved by the caller from the Dictionary, since this renderer has no i18n context of its own. */
   slogan?: string | null;
+  /** `logoTaglineForLanguage` of the same note. */
+  logoTagline?: LogoTagline | null;
 }
 
 function truncate(text: string, max: number): string {
@@ -124,7 +127,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<ImageRespo
 
 /** The card as large as the panel's card area allows, with the wall-region excerpts under it when there are any. */
 async function renderBrandedShareCard(
-  { primary, surrounding = [], slogan }: ShareCardInput,
+  { primary, surrounding = [], slogan, logoTagline }: ShareCardInput,
   layout: ShareLayout,
   fonts: LoadedFont[],
   artworkDataUri: string | undefined
@@ -145,6 +148,7 @@ async function renderBrandedShareCard(
     layout,
     fonts,
     slogan,
+    logoTagline,
     date: primary.date,
     children: (
       <div style={{ position: "absolute", left: 0, top: 0, width: layout.width, height: layout.height, display: "flex" }}>
@@ -372,6 +376,8 @@ export interface WallShareCardInput {
   notes: WallShareCardNote[];
   format: ShareFormat;
   slogan?: string | null;
+  /** `logoTaglineForLanguage` of the same note. */
+  logoTagline?: LogoTagline | null;
 }
 
 /**
@@ -379,7 +385,7 @@ export interface WallShareCardInput {
  * same design — what the wall routes fall back to if
  * `renderWallShareCardV2` fails.
  */
-export async function renderWallShareCard({ displayName, notes, format, slogan }: WallShareCardInput): Promise<ImageResponse> {
+export async function renderWallShareCard({ displayName, notes, format, slogan, logoTagline }: WallShareCardInput): Promise<ImageResponse> {
   const layout = wallShareLayout(format.id);
   if (!layout) throw new Error(`renderWallShareCard: unsupported format "${format.id}"`);
   const fonts = await loadShareFonts();
@@ -396,6 +402,7 @@ export async function renderWallShareCard({ displayName, notes, format, slogan }
     layout,
     fonts,
     slogan,
+    logoTagline,
     name: displayName,
     children: (
       <div style={{ position: "absolute", left: 0, top: 0, width: layout.width, height: layout.height, display: "flex" }}>
@@ -449,6 +456,8 @@ export interface WallShareCardV2Input {
   /** Square (1080×1080), story (1080×1920) or the link preview (`og`, 1200×630). */
   format: ShareFormat;
   slogan?: string | null;
+  /** `logoTaglineForLanguage` of the same note. */
+  logoTagline?: LogoTagline | null;
 }
 
 /**
@@ -464,7 +473,7 @@ export interface WallShareCardV2Input {
  *
  * Throws on failure — the caller falls back to `renderWallShareCard`.
  */
-export async function renderWallShareCardV2({ displayName, notes, format, slogan }: WallShareCardV2Input): Promise<ImageResponse> {
+export async function renderWallShareCardV2({ displayName, notes, format, slogan, logoTagline }: WallShareCardV2Input): Promise<ImageResponse> {
   const layout = wallShareLayout(format.id);
   if (!layout) throw new Error(`renderWallShareCardV2: unsupported format "${format.id}"`);
   // The measure fonts: card heights (and a football card's text fit) are measured with them.
@@ -490,6 +499,7 @@ export async function renderWallShareCardV2({ displayName, notes, format, slogan
     layout,
     fonts,
     slogan,
+    logoTagline,
     name: displayName,
     children: (
       <div style={{ position: "absolute", left: 0, top: 0, width: layout.width, height: layout.height, display: "flex" }}>

@@ -1,3 +1,4 @@
+import type { LogoTagline } from "../lib/shareCardData";
 import type { ShareFormat } from "../types";
 import { RENDER_NO_STORE_HEADER } from "./renderCache";
 import { renderWallShareCard, renderWallShareCardV2, type WallShareCardV2Note } from "./shareCardRenderer";
@@ -9,7 +10,7 @@ import { renderWallShareCard, renderWallShareCardV2, type WallShareCardV2Note } 
  * returned). The fallback is marked never to be cached, so the next request
  * tries the real cards again. Throws only when both fail.
  */
-export async function renderWallImage(input: { displayName: string; notes: WallShareCardV2Note[]; format: ShareFormat; slogan: string }): Promise<Response> {
+export async function renderWallImage(input: { displayName: string; notes: WallShareCardV2Note[]; format: ShareFormat; slogan: string; logoTagline: LogoTagline | null }): Promise<Response> {
   try {
     const rendered = await renderWallShareCardV2(input);
     return new Response(await rendered.arrayBuffer(), { headers: rendered.headers });

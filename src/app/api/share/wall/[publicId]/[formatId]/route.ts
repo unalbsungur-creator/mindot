@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getPublicWallShareNotes } from "@/features/profile/repository";
 import { getPublicShareFormat } from "@/features/sharing/config/shareFormats";
 import { MAX_WALL_CARDS, type WallFormat } from "@/features/sharing/lib/wallLayout";
-import { sloganForLanguage } from "@/features/sharing/lib/shareCardData";
+import { logoTaglineForLanguage, sloganForLanguage } from "@/features/sharing/lib/shareCardData";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
 import { renderWallImage } from "@/features/sharing/services/wallImage";
 
@@ -36,12 +36,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pub
   if (wall.status !== "ok" || wall.notes.length === 0) {
     return NextResponse.json({ error: "not-found" }, { status: 404 });
   }
-  // A wall has no language of its own: the slogan speaks its newest card's.
+  // A wall has no language of its own: the slogan and the logo's line speak its newest card's.
   const slogan = sloganForLanguage(wall.notes[0].language);
+  const logoTagline = logoTaglineForLanguage(wall.notes[0].language);
 
   const render = async (): Promise<Response> => {
     try {
-      return await renderWallImage({ displayName: wall.profile.displayName, notes: wall.notes, format, slogan });
+      return await renderWallImage({ displayName: wall.profile.displayName, notes: wall.notes, format, slogan, logoTagline });
     } catch (error) {
       console.error("renderWallShareCard failed", { formatId, error: error instanceof Error ? error.message : String(error) });
       return NextResponse.json({ error: "render-failed" }, { status: 500 });
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pub
   return cachedImageRender(
     request,
     "share-wall",
-    { displayName: wall.profile.displayName, notes: wall.notes, format, slogan },
+    { displayName: wall.profile.displayName, notes: wall.notes, format, slogan, logoTagline },
     render
   );
 }

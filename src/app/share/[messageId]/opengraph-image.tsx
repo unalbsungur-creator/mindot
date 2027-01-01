@@ -1,7 +1,7 @@
 import { getPublicMessageById } from "@/features/board/repository";
 import { getDictionary } from "@/i18n/translations";
 import { OG_IMAGE_SIZE, renderBrandOgImage } from "@/features/sharing/services/brandOgImage";
-import { sloganForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
+import { logoTaglineForLanguage, sloganForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
 import { renderShareCard } from "@/features/sharing/services/shareCardRenderer";
 
@@ -33,6 +33,7 @@ export default async function Image({ params }: { params: Promise<{ messageId: s
     primary: toShareCardNote(message),
     format: { id: "og", name: "OG", width: OG_IMAGE_SIZE.width, height: OG_IMAGE_SIZE.height },
     slogan: sloganForLanguage(message.language),
+    logoTagline: logoTaglineForLanguage(message.language),
   };
   // Edge-cached per input + deploy (services/renderCache.ts).
   return await cachedImageRender(null, "og-share", input, () => renderShareCard(input));

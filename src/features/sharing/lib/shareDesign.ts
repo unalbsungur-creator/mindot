@@ -139,6 +139,24 @@ export function wallShareLayout(formatId: string): ShareLayout | null {
   return WALL_LAYOUTS[formatId] ?? null;
 }
 
+/**
+ * The logo file (824×504), in its own pixels: where its Turkish tagline sits,
+ * and the row below the wordmark from which the untagged logo is cut off.
+ */
+export const LOGO_FILE = { width: 824, cutRow: 372, tagline: { centerX: 420, centerY: 399, fontSize: 25.5, maxWidth: 640 } } as const;
+
+/** The background carrying the logo with its own (Turkish) tagline, or the one whose logo has none. */
+export function shareBackgroundFile(layout: ShareLayout, untagged: boolean): string {
+  return untagged ? `${layout.background}-intl` : layout.background;
+}
+
+/** Where another language's tagline is typed: the place the file's own line has. */
+export function logoTaglineLine(layout: ShareLayout): ShareLine {
+  const unit = layout.logo.width / LOGO_FILE.width;
+  const { centerX, centerY, fontSize, maxWidth } = LOGO_FILE.tagline;
+  return column(layout.logo.x + (centerX - maxWidth / 2) * unit, maxWidth * unit, layout.logo.y + centerY * unit, fontSize * unit);
+}
+
 /** Every distinct background file, for the generator and its tests. */
 export function shareBackgroundLayouts(): ShareLayout[] {
   const all = [...Object.values(CARD_LAYOUTS), ...Object.values(WALL_LAYOUTS)];

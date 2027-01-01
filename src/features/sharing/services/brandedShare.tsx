@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { ImageResponse } from "next/og";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { ensurePdfMeasureFontsLoaded, sloganMeasure } from "@/features/memories/services/pdfTextMeasure";
-import { CARD_SHADOW, type ShareLayout, type ShareLine } from "../lib/shareDesign";
+import type { LogoTagline } from "../lib/shareCardData";
+import { CARD_SHADOW, logoTaglineLine, shareBackgroundFile, type ShareLayout, type ShareLine } from "../lib/shareDesign";
 import { layoutSlogan } from "../lib/sloganLayout";
 import { cardBackingStyle, type CardBacking } from "./cardBackingStyle";
 import { isImageBacked } from "./noteCardSatori";
@@ -92,6 +93,24 @@ function textLine(line: ShareLine, text: string, color: string, weight: 400 | 70
   );
 }
 
+/** The line under the untagged logo, laid out like the logo file's own: the middle part bold and orange. */
+function taglineBlock(layout: ShareLayout, [lead, highlight, tail]: LogoTagline): ReactNode {
+  const line = logoTaglineLine(layout);
+  const regular = sloganMeasure("modern", 0);
+  const bold = sloganMeasure("bold", 0);
+  const measured = regular(`${lead}  ${tail}`, line.fontSize) + bold(highlight, line.fontSize);
+  const fontSize = line.fontSize * Math.min(1, line.width / measured);
+  return (
+    <div style={centred(line, fontSize * 1.4)}>
+      <div style={{ display: "flex", justifyContent: "center", fontSize, color: "#FFFFFF", whiteSpace: "pre" }}>
+        <span>{`${lead} `}</span>
+        <span style={{ color: ORANGE, fontWeight: 700 }}>{highlight}</span>
+        <span>{` ${tail}`}</span>
+      </div>
+    </div>
+  );
+}
+
 /** A shaped, round or see-through card would show the shadow's square corners. */
 function castsShadow(templateId: string): boolean {
   const template = getNoteTemplate(templateId);
@@ -151,20 +170,23 @@ export interface BrandedImageInput {
   fonts: LoadedFont[];
   /** The brand slogan, worded in the note's language. */
   slogan?: string | null;
+  /** The logo's line in the note's language; `null` keeps the logo file's own Turkish one. */
+  logoTagline?: LogoTagline | null;
   date?: string | null;
   name?: string | null;
   /** The cards and anything else inside the panel, absolutely positioned. */
   children: ReactNode;
 }
 
-export async function brandedImage({ layout, fonts, slogan, date, name, children }: BrandedImageInput): Promise<ImageResponse> {
-  const [background] = await Promise.all([loadShareImage(layout.background), ensurePdfMeasureFontsLoaded()]);
+export async function brandedImage({ layout, fonts, slogan, logoTagline, date, name, children }: BrandedImageInput): Promise<ImageResponse> {
+  const [background] = await Promise.all([loadShareImage(shareBackgroundFile(layout, Boolean(logoTagline))), ensurePdfMeasureFontsLoaded()]);
   const { width, height } = layout;
   return new ImageResponse(
     (
       <div style={{ position: "relative", width, height, display: "flex", overflow: "hidden", fontFamily: SHARE_FONT_FAMILY }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- server-generated composite, not an optimizable next/image asset */}
         <img src={background} alt="" width={width} height={height} style={{ position: "absolute", top: 0, left: 0, width, height }} />
+        {logoTagline ? taglineBlock(layout, logoTagline) : null}
         {name && layout.name ? textLine(layout.name, name, CREAM) : null}
         {children}
         {date ? textLine(layout.date, date, MUTED) : null}

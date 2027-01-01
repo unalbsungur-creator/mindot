@@ -5,7 +5,9 @@
  *
  *   npx tsx scripts/generate-share-backgrounds.ts
  *
- * Writes public/images/share/bg-*.png. The logo is the designer's file
+ * Writes public/images/share/bg-*.png, each twice: with the logo as it is, and
+ * (`-intl`) with its Turkish tagline row cut off, for the renderer to type the
+ * note's language there. The logo is the designer's file
  * (assets/brand/mindot-logo-wide.png), only scaled; its own navy rectangle is
  * made clear so it meets the page without a seam. The dots come
  * from a fixed seed, so every run draws the same ones.
@@ -14,7 +16,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as fontkit from "fontkit";
 import sharp from "sharp";
-import { CARD_SHADOW, shareBackgroundLayouts, type ShareLayout } from "../src/features/sharing/lib/shareDesign";
+import { CARD_SHADOW, LOGO_FILE, shareBackgroundFile, shareBackgroundLayouts, type ShareLayout } from "../src/features/sharing/lib/shareDesign";
 
 const NAVY = "#021428";
 const GLOW = "#143460";
@@ -136,12 +138,13 @@ const LOGO_NAVY = [4, 22, 43];
 const NAVY_SPREAD = 10;
 const SOFT_EDGE = 26;
 
-async function keyedLogo(width: number): Promise<{ input: Buffer; height: number }> {
+async function keyedLogo(width: number, untagged: boolean): Promise<{ input: Buffer; height: number }> {
   const { data, info } = await sharp(logoFile).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   for (let i = 0; i < data.length; i += 4) {
     const distance = Math.max(Math.abs(data[i] - LOGO_NAVY[0]), Math.abs(data[i + 1] - LOGO_NAVY[1]), Math.abs(data[i + 2] - LOGO_NAVY[2]));
     const alpha = Math.min(1, Math.max(0, (distance - NAVY_SPREAD) / SOFT_EDGE));
-    data[i + 3] = Math.round(data[i + 3] * alpha);
+    const cut = untagged && Math.floor(i / 4 / info.width) >= LOGO_FILE.cutRow;
+    data[i + 3] = cut ? 0 : Math.round(data[i + 3] * alpha);
   }
   const height = Math.round((width * info.height) / info.width);
   const input = await sharp(data, { raw: info }).resize(width, height, { kernel: "lanczos3" }).png().toBuffer();
@@ -159,14 +162,16 @@ async function writeCardShadow(): Promise<void> {
 async function main() {
   await writeCardShadow();
   for (const layout of shareBackgroundLayouts()) {
-    const logo = await keyedLogo(layout.logo.width);
-    const file = path.join(root, "public/images/share", `${layout.background}.png`);
-    const info = await sharp(Buffer.from(pageSvg(layout, logo.height)))
-      .composite([{ input: logo.input, left: layout.logo.x, top: layout.logo.y }])
-      .removeAlpha()
-      .png({ compressionLevel: 9 })
-      .toFile(file);
-    console.log(`${layout.background}.png ${info.width}×${info.height} ${Math.round(info.size / 1024)} KB`);
+    for (const untagged of [false, true]) {
+      const logo = await keyedLogo(layout.logo.width, untagged);
+      const name = shareBackgroundFile(layout, untagged);
+      const info = await sharp(Buffer.from(pageSvg(layout, logo.height)))
+        .composite([{ input: logo.input, left: layout.logo.x, top: layout.logo.y }])
+        .removeAlpha()
+        .png({ compressionLevel: 9 })
+        .toFile(path.join(root, "public/images/share", `${name}.png`));
+      console.log(`${name}.png ${info.width}×${info.height} ${Math.round(info.size / 1024)} KB`);
+    }
   }
 }
 

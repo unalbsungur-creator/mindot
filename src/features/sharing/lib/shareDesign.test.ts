@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { existsSync, statSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { shareBackgroundLayouts, cardShareLayout, wallShareLayout } from "./shareDesign";
+import { shareBackgroundFile, shareBackgroundLayouts, cardShareLayout, wallShareLayout } from "./shareDesign";
+import { logoTaglineForLanguage } from "./shareCardData";
 
 describe("share design", () => {
   it("has a prepared background of the right size for every layout", () => {
-    for (const layout of shareBackgroundLayouts()) {
-      const file = path.join(process.cwd(), "public/images/share", `${layout.background}.png`);
+    for (const [layout, untagged] of shareBackgroundLayouts().flatMap((layout) => [[layout, false], [layout, true]] as const)) {
+      const file = path.join(process.cwd(), "public/images/share", `${shareBackgroundFile(layout, untagged)}.png`);
       assert.ok(existsSync(file), `${layout.background}: run scripts/generate-share-backgrounds.ts`);
       const png = readFileSync(file);
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [layout.width, layout.height], layout.background);
@@ -26,6 +27,13 @@ describe("share design", () => {
         assert.ok(domain.centerY + domain.fontSize < panel.y + panel.height, layout.background);
       }
     }
+  });
+
+  it("keeps the logo file's own tagline for Turkish notes only", () => {
+    assert.equal(logoTaglineForLanguage("tr"), null);
+    assert.equal(logoTaglineForLanguage("tr-TR"), null);
+    assert.equal(logoTaglineForLanguage("en")?.[1], "A dot.");
+    for (const language of ["de", "fr", "es"]) assert.ok(logoTaglineForLanguage(language), language);
   });
 
   it("leaves the print master to its own composition", () => {
