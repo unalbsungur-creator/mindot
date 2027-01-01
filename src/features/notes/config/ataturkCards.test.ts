@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import jpeg from "jpeg-js";
-import { ATATURK_CARDS, ataturkCards, isAtaturkCard, isAtaturkMessage } from "./ataturkCards";
+import { ATATURK_CARDS, ataturkCards, formTextAlign, isAtaturkCard, isAtaturkMessage } from "./ataturkCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "./templates";
 
 const luminance = (r: number, g: number, b: number) => {
@@ -33,6 +33,13 @@ test("text keeps AA contrast against every pixel of the artwork, and files stay 
     }
     assert.ok(worst >= 4.5, `${key}: ${worst.toFixed(2)}`);
   }
+});
+
+test("an Atatürk design starts centred; a choice and other cards are left alone", () => {
+  assert.equal(formTextAlign("auto", "ataturk-cream"), "center");
+  assert.equal(formTextAlign("left", "ataturk-cream"), "left");
+  assert.equal(formTextAlign("right", "ataturk-night"), "right");
+  assert.equal(formTextAlign("auto", "mindot-yellow"), "auto");
 });
 
 test("the label follows the card's design and a proposed one", () => {

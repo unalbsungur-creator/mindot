@@ -11,6 +11,7 @@ import { DEFAULT_TEMPLATE_ID } from "@/features/notes/config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "@/features/notes/config/templates";
 import { TextAlignField } from "./TextAlignField";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
+import { formTextAlign } from "@/features/notes/config/ataturkCards";
 import type { NoteData, NoteTextAlign, NoteTextFontFamily } from "@/features/notes/types";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -73,7 +74,9 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   const [templateId, setTemplateId] = useState(defaultTemplateId);
   const [fontFamily, setFontFamily] = useState<NoteTextFontFamily>("modern");
   // "auto" until the writer picks one — the card's own alignment, as every earlier message has.
-  const [textAlign, setTextAlign] = useState<NoteTextAlign>("auto");
+  const [pickedAlign, setTextAlign] = useState<NoteTextAlign>("auto");
+  // What is previewed and sent: an Atatürk design is centred until the writer picks.
+  const textAlign = formTextAlign(pickedAlign, templateId);
   const [displayName, setDisplayName] = useState(sessionUser?.name ?? "");
   const [isAnonymous, setIsAnonymous] = useState(true);
   // MB-01 "Bu söz kimin?": no default — the writer picks own words or a quote.
@@ -159,7 +162,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       lineAligns,
       templateId,
       fontFamily,
-      textAlign,
+      textAlign: pickedAlign,
       isAnonymous,
       attribution,
       displayName,
@@ -169,7 +172,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       consentAccepted: consentChecked,
       consentVersion: CONTENT_CONSENT_VERSION,
     });
-  }, [sessionUser, content, lineByLine, lineAligns, templateId, fontFamily, textAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
+  }, [sessionUser, content, lineByLine, lineAligns, templateId, fontFamily, pickedAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
 
   // The football disc ignores the choice (always centered); "auto" draws left everywhere else.
   const selectedIsFootball = getNoteTemplate(templateId).shape === "football";

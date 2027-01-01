@@ -156,6 +156,7 @@ export interface Dictionary {
     cardColorNames: Record<"yellow" | "cream" | "kraft" | "sky" | "mint" | "pink" | "lavender" | "peach" | "white" | "orange" | "night" | "anthracite", string>;
     templateStandardLabel: string;
     templateCategoryAtaturkLabel: string;
+    ataturkRespectNote: string;
     templateOccasionLabel: string;
     /** EPIC 039: category chip labels for the "Bir not seç" category + horizontal-rail picker. "Standard"/"Special occasions" reuse the two keys above — these are the two new categories. */
     templateCategoryAllLabel: string;

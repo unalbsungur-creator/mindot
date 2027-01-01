@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { isAtaturkCard } from "../config/ataturkCards";
 import { DEFAULT_TEMPLATE_ID, mindotTemplateId } from "../config/mindotCards";
 import { getActiveNoteTemplates, getNoteTemplate } from "../config/templates";
 import { templateDisplayName } from "../lib/templateDisplayName";
@@ -114,6 +115,10 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
           ? occasionTemplates
           : sportsTemplates;
 
+  // Shown with the Atatürk tab, and while editing a card that has (or is
+  // being given) an Atatürk design, whichever tab is open.
+  const showAtaturkNote = activeCategory === "ataturk" || (currentTemplateId !== undefined && isAtaturkCard(value));
+
   function sportsAriaLabel(template: NoteTemplate): string {
     const colorNames = t.sportsColorNames;
     const primary = template.primaryColor ? colorNames[template.primaryColor] : "";
@@ -124,6 +129,7 @@ export function TemplatePicker({ value, onChange, label, currentTemplateId }: Te
   return (
     <div className="flex min-w-0 flex-col gap-3" aria-label={label}>
       <TemplateCategoryNav active={activeCategory} onChange={setActiveCategory} labels={categoryLabels} />
+      {showAtaturkNote && <p className="text-xs leading-relaxed text-ink-soft">{t.ataturkRespectNote}</p>}
       <HorizontalTemplateRail
         // Remounts on category switch — without this, React reuses the
         // same scroll container across categories, so a rail scrolled
