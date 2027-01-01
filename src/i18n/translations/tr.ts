@@ -137,6 +137,7 @@ export const tr: Dictionary = {
     },
     templateStandardLabel: "Standart",
     templateCategoryAtaturkLabel: "Atatürk",
+    ataturkRespectNote: "Bu kartlar Atatürk'e duyduğumuz saygıyla hazırlandı. Lütfen bu saygıya yakışan sözler yaz.",
     templateOccasionLabel: "Özel Günler",
     templateCategoryAllLabel: "Tümü",
     templateCategorySportsLabel: "Spor",

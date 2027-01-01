@@ -135,6 +135,7 @@ export const es: Dictionary = {
     },
     templateStandardLabel: "Estándar",
     templateCategoryAtaturkLabel: "Atatürk",
+    ataturkRespectNote: "Estas tarjetas se hicieron con profundo respeto por Atatürk. Por favor, escribe palabras dignas de ese respeto.",
     templateOccasionLabel: "Ocasiones especiales",
     templateCategoryAllLabel: "Todas",
     templateCategorySportsLabel: "Deportes",

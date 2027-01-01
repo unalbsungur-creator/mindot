@@ -29,7 +29,7 @@ const CARDS = [
   { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, box: { left: 0.57, top: 0.56, height: 0.44 } },
   { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, box: { left: 0.57, top: 0.565, height: 0.435 } },
   { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, oval: true, box: { left: 0.01, top: 0.575, height: 0.425 } },
-  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, oval: true, gamma: 0.6, grain: 3, mottle: 0, box: { left: 0.02, top: 0.525, height: 0.475 } },
+  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, oval: true, opacity: 0.3, gamma: 0.55, grain: 3, mottle: 0, box: { left: 0.02, top: 0.525, height: 0.475 } },
 ];
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -86,7 +86,7 @@ for (const [index, card] of CARDS.entries()) {
         const feather = card.oval
           ? smooth((1 - Math.hypot((px / width - 0.5) / 0.52, (py / height - 0.5) / 0.54)) / 0.4) * smooth((height - py) / (height * 0.12))
           : smooth(px / (width * 0.22)) * smooth((width - px) / (width * 0.22)) * smooth(py / (height * 0.14)) * smooth((height - py) / (height * 0.16));
-        amount = OPACITY * feather * (card.light ? value : 1 - value);
+        amount = (card.opacity ?? OPACITY) * feather * (card.light ? value : 1 - value);
       }
       for (let c = 0; c < 3; c++) {
         const paper = background[c] + shift;

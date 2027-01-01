@@ -135,6 +135,7 @@ export const de: Dictionary = {
     },
     templateStandardLabel: "Standard",
     templateCategoryAtaturkLabel: "Atatürk",
+    ataturkRespectNote: "Diese Karten wurden mit großem Respekt vor Atatürk gestaltet. Bitte schreibe Worte, die diesem Respekt gerecht werden.",
     templateOccasionLabel: "Besondere Anlässe",
     templateCategoryAllLabel: "Alle",
     templateCategorySportsLabel: "Sport",
