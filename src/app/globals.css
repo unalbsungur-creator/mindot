@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/cardFonts.css";
 
 @theme inline {
   --color-canvas: var(--mindot-canvas);

@@ -971,3 +971,37 @@ export const moderationAlertRecipients = pgTable(
     check("moderation_alert_recipients_token_check", sql`char_length(${table.leaseToken}) between 16 and 128`),
   ]
 );
+
+/**
+ * Card fonts (migration 0035): an admin's settings for a note typeface, and —
+ * for one uploaded from the admin panel (id "u-…") — what the card layout and
+ * renderers need; its files are in R2 (features/fonts/server/storage.ts). A
+ * shipped font has a row only once its settings change. `messages.font_family`
+ * holds the same ids, with no foreign key: shipped fonts have no row.
+ */
+export const cardFonts = pgTable(
+  "card_fonts",
+  {
+    id: text("id").primaryKey(),
+    category: text("category").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    position: integer("position").notNull().default(0),
+    name: text("name"),
+    sourceNote: text("source_note"),
+    advances: text("advances"),
+    sizeFactor: real("size_factor"),
+    lineHeight: real("line_height"),
+    namePath: text("name_path"),
+    nameViewBox: text("name_view_box"),
+    engineKey: text("engine_key"),
+    webKey: text("web_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("card_fonts_category_check", sql`${table.category} IN ('hand', 'elegant', 'modern', 'decorative')`),
+    check(
+      "card_fonts_upload_check",
+      sql`(${table.id} LIKE 'u-%') = (${table.name} IS NOT NULL AND ${table.advances} IS NOT NULL AND ${table.sizeFactor} IS NOT NULL AND ${table.lineHeight} IS NOT NULL AND ${table.namePath} IS NOT NULL AND ${table.nameViewBox} IS NOT NULL AND ${table.engineKey} IS NOT NULL AND ${table.webKey} IS NOT NULL)`
+    ),
+  ]
+);

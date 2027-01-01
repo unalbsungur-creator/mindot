@@ -45,7 +45,9 @@ import {
   type CardBylineRows,
   type CardTextLayout,
 } from "@/features/notes/lib/cardText";
-import type { NoteDecoration, NoteShape, NoteTemplate, NoteTextAlign, NoteTextFontFamily, SportsColorKey } from "@/features/notes/types";
+import { getCardFont } from "@/features/fonts/registry";
+import { cardFontFamilyName } from "@/features/fonts/types";
+import type { NoteDecoration, NoteShape, NoteTemplate, NoteTextAlign, LegacyTextFont, NoteTextFontFamily, SportsColorKey } from "@/features/notes/types";
 import { PDF_COLORS, PDF_PAPER_COLORS } from "@/features/memories/services/pdfPalette";
 import { noteDisplayContent } from "@/features/notes/lib/displayContent";
 import { isLineByLine } from "@/features/notes/lib/lineText";
@@ -74,7 +76,7 @@ const BASELINE_WIDTH = CARD_BASELINE_WIDTH;
  * WOFF `shareFonts.ts` registers under that exact name.
  */
 const FONT_METRICS: Record<
-  NoteTextFontFamily,
+  LegacyTextFont,
   { charsPerLine: number; lineHeight: number; fontSize: number; family: string; fontWeight?: 400 | 600 | 700; letterSpacingEm?: number }
 > = {
   // Same measurement basis as features/notes/lib/footprint.ts (176px card,
@@ -98,15 +100,23 @@ const FONT_METRICS: Record<
   bold: { charsPerLine: 17, lineHeight: 21, fontSize: 15.2, family: "Noto Sans", fontWeight: 700 },
 };
 
+/** A face's family, weight and spacing: the original eight from the table above, an added font from the registry. */
+function faceMetrics(fontFamily: NoteTextFontFamily): { family: string; fontWeight?: 400 | 600 | 700; letterSpacingEm?: number } {
+  const legacy = FONT_METRICS[fontFamily as LegacyTextFont];
+  if (legacy) return legacy;
+  const added = getCardFont(fontFamily);
+  return added ? { family: cardFontFamilyName(added.id), fontWeight: added.weight } : FONT_METRICS.modern;
+}
+
 /** The share-font file a card's own text is drawn with. */
 export function noteFontFace(fontFamily: NoteTextFontFamily): { name: string; weight: number } {
-  const metrics = FONT_METRICS[fontFamily];
+  const metrics = faceMetrics(fontFamily);
   return { name: metrics.family, weight: metrics.fontWeight ?? 400 };
 }
 
 /** The Satori text style for a note's own font choice at `fontSize` px: family, weight and letter spacing together. */
 function noteTextFontStyle(fontFamily: NoteTextFontFamily, fontSize: number, fontPrefix: string) {
-  const metrics = FONT_METRICS[fontFamily];
+  const metrics = faceMetrics(fontFamily);
   return {
     fontFamily: `${fontPrefix}${metrics.family}`,
     fontWeight: metrics.fontWeight ?? 400,

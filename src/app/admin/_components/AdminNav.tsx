@@ -34,6 +34,7 @@ export function AdminNav({ pendingModerationCount, openReportCount }: AdminNavPr
     { label: dictionary.adminAccessCodes.title, href: "/admin/access-codes" },
     { label: dictionary.adminOrders.title, href: "/admin/orders" },
     { label: dictionary.adminRefunds.title, href: "/admin/refunds" },
+    { label: dictionary.adminFonts.title, href: "/admin/fonts" },
   ];
 
   return (

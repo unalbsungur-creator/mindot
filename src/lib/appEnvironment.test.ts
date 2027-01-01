@@ -106,6 +106,7 @@ type WorkerConfig = {
   routes?: { pattern: string; custom_domain?: boolean }[];
   vars?: Record<string, string>;
   hyperdrive?: { binding: string; id: string }[];
+  r2_buckets?: { binding: string; bucket_name: string }[];
   kv_namespaces?: { binding: string; id: string }[];
   triggers?: { crons?: string[] };
   main?: string;
@@ -150,6 +151,12 @@ describe("wrangler.jsonc", () => {
   it("gives staging a staging-only identity", () => {
     assert.deepEqual(getEnvironmentIsolationProblems("staging", staging?.vars ?? {}), []);
     assert.equal(staging?.vars?.APP_ENV, "staging");
+  });
+
+  it("gives staging its own font bucket (not inherited), never production's", () => {
+    const bucket = (worker?: WorkerConfig) => worker?.r2_buckets?.find((r2) => r2.binding === "CARD_FONTS")?.bucket_name;
+    assert.equal(bucket(config), "mindot-fonts");
+    assert.equal(bucket(staging), "mindot-fonts-staging");
   });
 
   it("never gives staging production's database binding", () => {

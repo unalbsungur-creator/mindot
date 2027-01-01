@@ -2,6 +2,7 @@
 
 import { MindotLogo } from "@/components/brand/MindotLogo";
 import { PageContainer } from "@/components/layout/PageContainer";
+import type { FontChoice } from "@/features/fonts/server/choices";
 import { WriteThoughtForm } from "@/features/messages/components/WriteThoughtForm";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
@@ -13,6 +14,7 @@ interface InvitePageContentProps {
   status: InvitationStatus | null;
   sessionUser: { name: string | null; email: string | null; image: string | null } | null;
   isSuspended?: boolean;
+  fonts: readonly FontChoice[];
 }
 
 /**
@@ -24,7 +26,7 @@ interface InvitePageContentProps {
  * exactly the "login before writing" order "Mandatory content-
  * responsibility consent" in CLAUDE.md deliberately reversed.
  */
-export function InvitePageContent({ token, status, sessionUser, isSuspended = false }: InvitePageContentProps) {
+export function InvitePageContent({ token, status, sessionUser, isSuspended = false, fonts }: InvitePageContentProps) {
   const { dictionary } = useLocale();
 
   if (status === null) {
@@ -49,7 +51,7 @@ export function InvitePageContent({ token, status, sessionUser, isSuspended = fa
         {!sessionUser && <p className="text-ink-soft">{dictionary.invite.body}</p>}
       </div>
       <div className="mx-auto max-w-3xl lg:max-w-5xl">
-        <WriteThoughtForm invitationToken={token} sessionUser={sessionUser} isSuspended={isSuspended} />
+        <WriteThoughtForm invitationToken={token} sessionUser={sessionUser} isSuspended={isSuspended} fonts={fonts} />
       </div>
       {!sessionUser && (
         <p className="mx-auto max-w-sm pt-6 text-center text-xs text-ink-soft">{dictionary.invite.disclaimer}</p>

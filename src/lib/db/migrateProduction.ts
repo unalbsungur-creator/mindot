@@ -1,23 +1,23 @@
 /**
- * Guarded production migration — current release: the design a pending
- * revision proposes (0034_message_pending_template: one new nullable column
- * on messages, nothing existing changes). Take and verify a Neon restore
- * point first. Uses only an explicit direct production URL; never reads
- * .env.local.
+ * Guarded production migration — current release: card fonts
+ * (0035_card_fonts: one new table, nothing existing changes). Take and verify
+ * a Neon restore point first. Uses only an explicit direct production URL;
+ * never reads .env.local.
  *
- * Release order: staging 0034 → staging verification → Neon backup branch →
- * production 0034 (this script) → PR merge (code deploy). The previous code
- * never reads the column, so migrate first, deploy after; the new code
- * selects it with every message, so never merge before this has run.
- * Only a known journal state (0024–0033) is accepted as the starting point;
- * an already-applied 0034 is accepted too, so a re-run is a no-op.
+ * Release order: staging 0035 → staging verification → the production R2
+ * bucket "mindot-fonts" → Neon backup branch → production 0035 (this script)
+ * → PR merge (code deploy). The previous code never reads the table, so
+ * migrate first, deploy after; the new code reads it when a card is submitted,
+ * so never merge before this has run.
+ * Only a known journal state (0024–0034) is accepted as the starting point;
+ * an already-applied 0035 is accepted too, so a re-run is a no-op.
  */
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 async function main(): Promise<void> {
-const CONFIRMATION = "MINDOT-PRODUCTION-PENDING-TEMPLATE-0034";
+const CONFIRMATION = "MINDOT-PRODUCTION-CARD-FONTS-0035";
 const PRODUCTION_HOST_PREFIX = "ep-cool-art-b2nhe8o2";
 const ALLOWED_LATEST = new Set([
   "1791809597974", "1791975595810", "1791989814430",
@@ -32,10 +32,12 @@ const ALLOWED_LATEST = new Set([
   "1794960000000",
   // 0033_deleted_card_traces (applied 2026-12-25).
   "1795046400000",
-  // 0034_message_pending_template — already applied: the migrator skips it.
+  // 0034_message_pending_template (applied 2027-01-01).
   "1795132800000",
+  // 0035_card_fonts — already applied: the migrator skips it.
+  "1795219200000",
 ]);
-const EXPECTED_LATEST = "1795132800000";
+const EXPECTED_LATEST = "1795219200000";
 function fail(message: string): never { throw new Error(message); }
 const urlText = process.env.PRODUCTION_DATABASE_URL?.trim();
 if (!urlText) fail("Set PRODUCTION_DATABASE_URL in the shell; .env.local is never read.");
@@ -97,17 +99,15 @@ try {
   const after = await walletLedgerViolations(db);
   if (after !== 0) fail(`After migration, wallet/ledger invariant failed for ${after} account(s).`);
   const [verified] = await db.unsafe(`SELECT max(created_at)::text AS latest FROM "${safeSchema}"."__drizzle_migrations"`);
-  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0034 journal marker.");
+  if (String(verified?.latest ?? "") !== EXPECTED_LATEST) fail("Migrations returned without expected 0035 journal marker.");
   const columns = await db`
-    SELECT data_type, is_nullable FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'pending_template_id'
+    SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'card_fonts'
   `;
-  if (columns.length !== 1 || columns[0].data_type !== "text" || columns[0].is_nullable !== "YES") {
-    fail("messages.pending_template_id does not have the expected nullable text column after the migration.");
-  }
+  if (columns.length !== 14) fail("card_fonts does not have the expected 14 columns after the migration.");
   const [after_] = await db`SELECT count(*)::int AS messages FROM public.messages`;
   if (after_.messages !== counts.messages) fail("Message count changed during the migration.");
-  console.log(`Production migration complete: 0034 applied; ${after_.messages} messages; balances reconcile.`);
+  console.log(`Production migration complete: 0035 applied; ${after_.messages} messages; balances reconcile.`);
 } catch (error) {
   const safeMessage = error instanceof Error ? error.message.replaceAll(urlText, "[redacted connection string]") : "Unknown error";
   console.error(`Production migration failed: ${safeMessage}`);

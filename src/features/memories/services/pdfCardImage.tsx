@@ -37,7 +37,7 @@ export async function buildPdfCardBlock(primary: ShareCardNote, surrounding: Sha
   const template = getNoteTemplate(primary.templateId);
   // The measure fonts too: `MemoryNoteCard` fits a football card's multi-line text with them.
   const [fonts, artworkSrc, backing] = await Promise.all([
-    loadShareFonts(),
+    loadShareFonts([primary.fontFamily]),
     loadTemplateArtwork(template),
     cardBackingFor(template),
     ensurePdfMeasureFontsLoaded(),

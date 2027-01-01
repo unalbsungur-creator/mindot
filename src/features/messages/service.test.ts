@@ -1,3 +1,4 @@
+import { isSelectableFont } from "@/features/fonts/catalog";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Invitation } from "@/features/invitations/types";
@@ -239,15 +240,23 @@ describe("submitMessageForAuthor — accepted submissions", () => {
     assert.equal(created[0].invitationId, "inv-1");
   });
 
-  it("falls back to modern for an unknown or missing font", async () => {
-    for (const fontFamily of ["comic-sans", undefined]) {
+  it("gives a card without a choice the default font and keeps an offered one", async () => {
+    for (const [fontFamily, stored] of [[undefined, "modern"], ["typewriter", "typewriter"], ["lora", "lora"]] as const) {
       const { deps, created } = fake();
       await submitMessageForAuthor(params({ fontFamily }), deps);
-      assert.equal(created[0].fontFamily, "modern");
+      assert.equal(created[0].fontFamily, stored);
     }
-    const { deps, created } = fake();
-    await submitMessageForAuthor(params({ fontFamily: "typewriter" }), deps);
-    assert.equal(created[0].fontFamily, "typewriter");
+  });
+
+  it("refuses a font that doesn't exist or is switched off, and writes nothing", async () => {
+    const rows = [{ id: "lora", category: "elegant", enabled: false, position: 0, name: null, namePath: null, nameViewBox: null, sourceNote: null }];
+    for (const fontFamily of ["comic-sans", "u-nosuchfont", "lora"]) {
+      const { deps, calls } = fake();
+      deps.isFontSelectable = async (id) => isSelectableFont(id, rows);
+      const result = await submitMessageForAuthor(params({ fontFamily }), deps);
+      assert.deepEqual(result, { ok: false, error: "invalid-font" });
+      assert.ok(!calls.includes("create"));
+    }
   });
 
   it("discards the typed name for an anonymous note", async () => {

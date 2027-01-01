@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +14,8 @@ import { noteDisplayContent } from "../lib/displayContent";
 import { effectiveTextAlign, textAlignClass } from "../lib/textAlign";
 import { isLineByLine } from "../lib/lineText";
 import { cardCqw, GROWING_PADDING, HEART_TEXT_BOX, layoutCardText } from "../lib/cardText";
-import { noteFontFamilyClass } from "../lib/textScale";
+import { useCardFont } from "@/features/fonts/client/useCardFont";
+import { noteFontFamilyClass, noteFontFamilyStyle } from "../lib/textScale";
 import type { NoteData } from "../types";
 
 const paperClasses: Record<string, string> = {
@@ -253,8 +256,11 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
   // design, no longer consulted for the note's own text rendering; see
   // lib/textScale.ts's module doc comment). Defaults "modern" for any
   // `NoteData` built before this field existed.
-  const fontFamily = note.fontFamily ?? "modern";
-  const fontFamilyClass = noteFontFamilyClass(fontFamily);
+  const chosenFont = note.fontFamily ?? "modern";
+  // An uploaded font is fetched when a card first needs it; until then the text is laid out as "modern" and not shown.
+  const fontReady = useCardFont(chosenFont);
+  const fontFamily = fontReady ? chosenFont : "modern";
+  const fontFamilyClass = cn(noteFontFamilyClass(fontFamily), !fontReady && "invisible");
   // The writer's alignment, as a class on the text and its author line — none for "auto" (the card's own
   // alignment) and none on the football disc, which always stays centered (lib/textAlign.ts).
   const alignClass = textAlignClass(effectiveTextAlign(note.textAlign, template.shape));
@@ -264,7 +270,7 @@ export function Note({ note, variant = "board", actions = [], like, active = fal
   // bounds), already broken into lines; every size is `cqw` of the card.
   const bylineRows = { main: !note.isQuote || note.quoteAuthor !== "" };
   const textLayout = layoutCardText({ templateId: note.templateId, content, fontFamily, rows: bylineRows });
-  const textStyle: CSSProperties = { fontSize: cardCqw(textLayout.fontSize), lineHeight: textLayout.lineHeight };
+  const textStyle: CSSProperties = { fontSize: cardCqw(textLayout.fontSize), lineHeight: textLayout.lineHeight, ...noteFontFamilyStyle(fontFamily) };
   const textLines = textLayout.lines.join("\n");
   // Written line by line: the computed lines are the writer's own and the browser must not break them again.
   const lineByLine = isLineByLine(content);

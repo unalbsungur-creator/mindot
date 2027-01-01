@@ -1,3 +1,4 @@
+import { loadCardFontFiles } from "@/features/fonts/server/prepare";
 import { readPublicAsset } from "./publicAsset";
 import { SHARE_FONT_FILES } from "./shareFontFiles";
 
@@ -26,8 +27,13 @@ export type LoadedFont = { name: string; data: ArrayBuffer; weight: 400 | 600 | 
  * Turkish/German/French/Spanish diacritics before being committed to
  * `assets/fonts/`.
  */
-export async function loadShareFonts(): Promise<LoadedFont[]> {
-  return Promise.all(
-    SHARE_FONT_FILES.map(async ({ name, file, weight }): Promise<LoadedFont> => ({ name, data: await readPublicAsset(file), weight, style: "normal" }))
-  );
+export async function loadShareFonts(cardFonts: readonly string[] = []): Promise<LoadedFont[]> {
+  const [share, own] = await Promise.all([
+    Promise.all(
+      SHARE_FONT_FILES.map(async ({ name, file, weight }): Promise<LoadedFont> => ({ name, data: await readPublicAsset(file), weight, style: "normal" }))
+    ),
+    // Only the fonts of the cards being drawn (features/fonts); this also registers their layout numbers.
+    loadCardFontFiles(cardFonts),
+  ]);
+  return [...share, ...own];
 }

@@ -1,6 +1,7 @@
 import { auth } from "@/features/auth/auth";
 import { invitationRepository } from "@/features/invitations/repository";
 import { getEffectiveStatus } from "@/features/invitations/types";
+import { listFontChoices } from "@/features/fonts/server/choices";
 import { userRepository } from "@/features/users/repository";
 import { InvitePageContent } from "@/features/invitations/components/InvitePageContent";
 
@@ -21,6 +22,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
           : null
       }
       isSuspended={author?.status === "suspended"}
+      fonts={await listFontChoices()}
     />
   );
 }

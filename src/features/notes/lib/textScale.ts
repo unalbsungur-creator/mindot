@@ -1,3 +1,5 @@
+import { getCardFont } from "@/features/fonts/registry";
+import { cardFontFamilyName } from "@/features/fonts/types";
 import type { NoteTextFontFamily } from "../types";
 
 /**
@@ -93,6 +95,12 @@ export function noteTextLengthTier(content: string): NoteTextSizeTier {
  * hand-styled template font), `font-mono` (Geist Mono — added by this EPIC,
  * see globals.css's `--font-mono` and app/layout.tsx).
  */
+/** The CSS a card font added later is drawn with; the original eight use `noteFontFamilyClass` and get nothing here. */
+export function noteFontFamilyStyle(fontFamily: NoteTextFontFamily): { fontFamily: string; fontWeight: number } | undefined {
+  const added = getCardFont(fontFamily);
+  return added ? { fontFamily: `"${cardFontFamilyName(added.id)}", var(--font-geist-sans), sans-serif`, fontWeight: added.weight } : undefined;
+}
+
 export function noteFontFamilyClass(fontFamily: NoteTextFontFamily): string {
   switch (fontFamily) {
     case "classic":
