@@ -45,7 +45,7 @@ const REFORMS = [
   { key: "sapka", master: "sapka-1925", background: "#3D4426", tone: "#F6EFE2", label: "#E6E4BE", light: true, grain: 3, mottle: 0, opacity: 0.21, crop: { x: [0.22, 0.86], y: 0.03 }, width: 0.86, top: 0.47 },
   { key: "kadin", master: "kadin-1935", background: "#6E432E", tone: "#FBF3E6", label: "#F6DEC4", light: true, grain: 3, mottle: 0, opacity: 0.2, crop: { x: [0, 1], y: 0.31 }, width: 0.8, top: 0.47 },
   { key: "cumhuriyet", master: "meclis-1920", background: "#DEDACB", tone: "#262318", label: "#7A1F1F", grain: 4, mottle: 2, opacity: 0.3, crop: { x: [0, 1], y: 0 }, width: 1, top: 0.48 },
-  { key: "olcu", motif: "olcu", background: "#10393F", tone: "#EAF4F1", label: "#BFE3DF", light: true, grain: 3, mottle: 0, opacity: 0.23, width: 0.64, top: 0.47 },
+  { key: "olcu", motif: "olcu", background: "#10393F", tone: "#EAF4F1", label: "#BFE3DF", light: true, grain: 3, mottle: 0, opacity: 0.23, width: 0.54, top: 0.548 },
 ];
 
 /** Principles: a soft tint of the principle's colour, its drawing and an edge stripe in that colour. `label` is a darker shade that keeps AA. */
@@ -56,7 +56,7 @@ const PRINCIPLES = [
   ["inkilapcilik", "#DFE8F5", "#1F5FAE", "#1A4F91"],
   ["devletcilik", "#E8EFDA", "#6A9A2E", "#46651C"],
   ["milliyetcilik", "#F8E0DE", "#D62828", "#A31B1B"],
-].map(([key, background, color, label]) => ({ key, motif: key, background, tone: color, stripe: color, label, grain: 3, mottle: 1, opacity: 0.3, width: 0.6, top: 0.48 }));
+].map(([key, background, color, label]) => ({ key, motif: key, background, tone: color, stripe: color, label, grain: 3, mottle: 1, opacity: 0.3, width: 0.54, top: 0.535 }));
 
 const LABELS = JSON.parse(readFileSync("src/features/notes/config/ataturkLabels.json", "utf8"));
 const FONT = fontkit.openSync("src/features/memories/assets/fonts/NotoSans-Bold.woff");
