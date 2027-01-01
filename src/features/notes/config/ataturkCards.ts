@@ -47,7 +47,7 @@ export const ATATURK_CARDS = [
 ] as const;
 
 /** The text box ends above the portrait's face on every card. */
-const CONTENT_AREA = { top: "6%", left: "8%", width: "84%", height: "53%" } as const;
+const CONTENT_AREA = { top: "6%", left: "8%", width: "84%", height: "50%" } as const;
 
 export const ataturkCards: NoteTemplate[] = ATATURK_CARDS.map(({ key, background, ink }): NoteTemplate => ({
   id: `ataturk-${key}`,

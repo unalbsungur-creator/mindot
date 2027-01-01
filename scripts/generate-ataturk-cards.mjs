@@ -22,14 +22,14 @@ const OPACITY = 0.15;
  * sitter, so no rectangle shows; `gamma` lifts the shadows of a dark one.
  * `box` is where the portrait goes, in fractions of the card: it sits in the
  * lower part, beside the centre line, so the face stays below the text box
- * (which ends at 59%). `tone` is the colour a black (on navy: a white) point of
+ * (which ends at 56%). `tone` is the colour a black (on navy: a white) point of
  * the photograph moves the paper towards.
  */
 const CARDS = [
-  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, box: { left: 0.57, top: 0.545, height: 0.455 } },
-  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, box: { left: 0.55, top: 0.52, height: 0.48 } },
-  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, oval: true, box: { left: 0.01, top: 0.52, height: 0.48 } },
-  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, oval: true, gamma: 0.6, grain: 3, mottle: 0, box: { left: 0.02, top: 0.51, height: 0.49 } },
+  { key: "cream", master: "kocatepe-1922", background: "#F4EBDD", tone: "#3B2208", grain: 5, mottle: 2, box: { left: 0.57, top: 0.56, height: 0.44 } },
+  { key: "white", master: "kalpak-1923", background: "#FFFDF8", tone: "#101010", grain: 2, mottle: 0, box: { left: 0.57, top: 0.565, height: 0.435 } },
+  { key: "parchment", master: "papyon", background: "#EADCBD", tone: "#3A2106", grain: 5, mottle: 4, oval: true, box: { left: 0.01, top: 0.575, height: 0.425 } },
+  { key: "night", master: "profil-1925", background: "#14233A", tone: "#F4EDE0", light: true, oval: true, gamma: 0.6, grain: 3, mottle: 0, box: { left: 0.02, top: 0.525, height: 0.475 } },
 ];
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
