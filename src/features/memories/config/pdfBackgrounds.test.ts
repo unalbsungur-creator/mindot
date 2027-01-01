@@ -250,6 +250,23 @@ test("a portrait card's paper is as wide as a square image card's on every desig
   }
 });
 
+test("a square MINDOT card's paper is as wide as a square image card's on every design", () => {
+  const image = { width: 720, height: 720 };
+  const mindot = { width: 786, height: 786, squareHeight: undefined, shadowRoom: 33 };
+  for (const background of pdfBackgrounds) {
+    for (const hasDate of [true, false]) {
+      const a = layoutPdfDownload(background, image, { hasDate });
+      const b = layoutPdfDownload(background, mindot, { hasDate });
+      const scale = b.card.width / mindot.width;
+      const label = `${background.id}, date ${hasDate}`;
+      assert.ok(Math.abs(a.card.width - 720 * scale) < 1e-9, `${label}: width`);
+      assert.ok(Math.abs(a.card.left - (b.card.left + 33 * scale)) < 1e-9, `${label}: side gap`);
+      assert.ok(Math.abs(a.card.top - (b.card.top + 33 * scale)) < 1e-9, `${label}: top`);
+      assert.deepEqual(b.footer, a.footer, `${label}: the text under it moved`);
+    }
+  }
+});
+
 test("each stretched artwork exists at the page size, stays small, and was made with the catalog's extension", async () => {
   const { PORTRAIT_DESIGNS } = await import(pathToFileURL(path.join(process.cwd(), "scripts/generate-pdf-portrait-backgrounds.mjs")).href);
   const extended = pdfBackgrounds.filter((background) => background.portraitExtension > 0);

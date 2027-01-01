@@ -86,11 +86,12 @@ export function insideFooterHeight(sloganLines: number, hasDate = true): number 
 }
 
 /**
- * `card.squareHeight` marks a portrait card (lib/pdfCardBlock.tsx): the height
- * its block would have as a square card. Its paper is drawn as wide as a square
- * image card's — the block's `shadowRoom` is not counted and may spill into the
- * window's padding — in a window that reaches `portraitExtension` further down,
- * with everything under the frame moving by the same amount.
+ * A surface card's paper is drawn as wide as an image card of its shape: the
+ * block's `shadowRoom` around it is not counted and may spill into the window's
+ * padding. `card.squareHeight` marks a portrait card (lib/pdfCardBlock.tsx):
+ * the height its block would have as a square card. Its window reaches
+ * `portraitExtension` further down, with everything under the frame moving by
+ * the same amount.
  */
 export function layoutPdfDownload(
   design: PdfBackground,
@@ -110,7 +111,7 @@ export function layoutPdfDownload(
   // text block are centred together as one column.
   const reserved = footer.placement === "inside" ? INSIDE_FOOTER_GAP_PT + footerHeight : 0;
   const portrait = card.squareHeight !== undefined;
-  const margin = portrait ? (card.shadowRoom ?? 0) : 0;
+  const margin = card.shadowRoom ?? 0;
   const paper = { width: card.width - 2 * margin, height: card.height - 2 * margin };
   let scale = Math.min(MAX_CARD_SCALE, window.width / paper.width, (window.height - reserved) / ((card.squareHeight ?? card.height) - 2 * margin));
   const extension = portrait ? design.portraitExtension : 0;

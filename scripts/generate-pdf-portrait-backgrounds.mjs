@@ -31,6 +31,13 @@ export const PORTRAIT_DESIGNS = {
   "soft-gradient": { source: "mindot-soft-gradient.png", frame: [199, 367, 826, 1194], radius: 32, glow: 3, extension: 134 },
   ...Object.fromEntries(patterns.map((id) => [id, { ...PATTERN, source: `web/${id}.jpg` }])),
 };
+/**
+ * Old Letter's wax seal, which the taller frame would cover, moves clear of it
+ * (down and right) on the portrait page only. `box` holds the seal on the page,
+ * `paper` is how far up the unframed master the patch left in its place is taken
+ * from — five of the paper's ruled lines, so they still run straight (and more than the seal is tall).
+ */
+PORTRAIT_DESIGNS["eski-mektup"].seal = { master: "mindot-eski-mektup.jpg", box: { left: 772, top: 1280, width: 188, height: 188 }, dx: 44, dy: 28, paper: 202 };
 
 /** A strip made `rows` tall, row by row: a library resize also nudges the frame's side lines sideways. */
 async function stretchRows(strip, rows) {
@@ -46,8 +53,52 @@ async function stretchRows(strip, rows) {
   return sharp(out, { raw: { width: info.width, height: rows, channels: 3 } }).png().toBuffer();
 }
 
-async function build(id, { source, frame: [x0, y0, x1, y1], radius, glow, extension }) {
-  const page = await sharp(`public/images/pdf/${source}`).resize(WIDTH, HEIGHT).removeAlpha().png().toBuffer();
+/** The page without the seal, and the seal on its own (transparent around it) for its new place. */
+async function liftSeal(page, { master, box, paper }) {
+  const { width, height } = box;
+  const raw = async (input, region) => sharp(input).extract(region).removeAlpha().raw().toBuffer();
+  const here = await raw(page, box);
+  const above = await raw(await sharp(`public/images/pdf/${master}`).resize(WIDTH, HEIGHT).png().toBuffer(), { ...box, top: box.top - paper });
+  // The wax is far redder than the parchment and its ink.
+  const wax = Buffer.alloc(width * height);
+  for (let i = 0; i < wax.length; i++) wax[i] = Math.round(255 * Math.min(1, Math.max(0, (here[i * 3] - here[i * 3 + 1] - 40) / 25)));
+  /** The mask grown by `by` pixels, then softened. */
+  const soft = async (by, blur) => {
+    const grown = Buffer.alloc(wax.length);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        let max = 0;
+        for (let dy = -by; dy <= by; dy++)
+          for (let dx = -by; dx <= by; dx++) {
+            if (dx * dx + dy * dy > by * by) continue;
+            max = Math.max(max, wax[Math.min(height - 1, Math.max(0, y + dy)) * width + Math.min(width - 1, Math.max(0, x + dx))]);
+          }
+        grown[y * width + x] = max;
+      }
+    return sharp(grown, { raw: { width, height, channels: 1 } }).blur(blur).extractChannel(0).raw().toBuffer();
+  };
+  const hole = await soft(9, 2.5);
+  // The paper's tone differs between the two places (the page darkens towards
+  // its edges): the difference at the hole's rim is spread smoothly across it.
+  const inside = [];
+  for (let i = 0; i < wax.length; i++) if (hole[i] > 4) inside.push(i);
+  const tone = [0, 1, 2].map((c) => {
+    const diff = Float32Array.from(wax, (_, i) => (hole[i] > 4 ? 0 : here[i * 3 + c] - above[i * 3 + c]));
+    for (let pass = 0; pass < 3000; pass++) for (const i of inside) diff[i] = (diff[i - 1] + diff[i + 1] + diff[i - width] + diff[i + width]) / 4;
+    return diff;
+  });
+  const patched = Buffer.from(here);
+  for (let i = 0; i < wax.length; i++)
+    for (let c = 0; c < 3; c++) patched[i * 3 + c] = Math.min(255, Math.max(0, Math.round(here[i * 3 + c] + (above[i * 3 + c] + tone[c][i] - here[i * 3 + c]) * (hole[i] / 255))));
+  const png = (data, channels) => sharp(data, { raw: { width, height, channels } }).png().toBuffer();
+  const seal = await sharp(await png(here, 3)).joinChannel(await soft(1, 0.7), { raw: { width, height, channels: 1 } }).png().toBuffer();
+  return { page: await sharp(page).composite([{ input: await png(patched, 3), left: box.left, top: box.top }]).removeAlpha().png().toBuffer(), seal };
+}
+
+async function build(id, { source, frame: [x0, y0, x1, y1], radius, glow, extension, seal }) {
+  const original = await sharp(`public/images/pdf/${source}`).resize(WIDTH, HEIGHT).removeAlpha().png().toBuffer();
+  const lifted = seal && (await liftSeal(original, seal));
+  const page = lifted ? lifted.page : original;
   const left = x0 - glow;
   const width = x1 + glow - left;
   const slice = (top, height) => sharp(page).extract({ left, top, width, height }).png().toBuffer();
@@ -77,7 +128,10 @@ async function build(id, { source, frame: [x0, y0, x1, y1], radius, glow, extens
     .toBuffer();
   // Compositing leaves an alpha channel behind; the mask has to be the only one.
   const layer = await sharp(await sharp(stretched).removeAlpha().png().toBuffer()).joinChannel(mask, { raw: { width, height, channels: 1 } }).png().toBuffer();
-  const composed = await sharp(page).composite([{ input: layer, left, top: y0 - glow }]).png().toBuffer();
+  const composed = await sharp(page)
+    .composite([{ input: layer, left, top: y0 - glow }, ...(lifted ? [{ input: lifted.seal, left: seal.box.left + seal.dx, top: seal.box.top + seal.dy }] : [])])
+    .png()
+    .toBuffer();
 
   const file = `public/images/pdf/web/${id}-portrait.jpg`;
   let quality = 88;
