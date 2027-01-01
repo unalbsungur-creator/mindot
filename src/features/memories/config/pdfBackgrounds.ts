@@ -66,6 +66,26 @@ export interface PdfBackground {
    */
   footer: { placement: "below"; frameBottom: number; gap: number } | { placement: "inside" };
   palette: PdfBackgroundPalette;
+  /**
+   * How far the frame reaches further down for a portrait (4:5) card, in
+   * background pixels, so that card is as wide as a square one. The stretched
+   * artwork is its own file (`pdfDesignFor`), made by
+   * scripts/generate-pdf-portrait-backgrounds.mjs with the same number; 0 =
+   * the frame already has the room.
+   */
+  portraitExtension: number;
+}
+
+/** `design` with the artwork a card is drawn on: the stretched one for a portrait card. */
+export function pdfDesignFor(design: PdfBackground, portrait: boolean): PdfBackground {
+  if (!portrait || !design.portraitExtension) return design;
+  return {
+    ...design,
+    asset: `/images/pdf/web/${design.id}-portrait.jpg`,
+    assetFormat: "jpg",
+    thumbnail: `/images/pdf/thumbs/${design.id}-portrait.webp`,
+    preview: `/images/pdf/preview/${design.id}-portrait.webp`,
+  };
 }
 
 /** Every design is drawn at this size; the PDF page is its 2:3 shape (renderer.tsx). */
@@ -93,6 +113,7 @@ function patternDesign(id: string, name: string, palette: Omit<PdfBackgroundPale
     cardWindow: { x: 218, y: 394, width: 588, height: 810 },
     footer: { placement: "inside" },
     palette: { ...palette, accent: PATTERN_ORANGE },
+    portraitExtension: 134,
   };
 }
 
@@ -110,6 +131,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 219, y: 417, width: 586, height: 631 },
     footer: { placement: "below", frameBottom: 1062, gap: 30 },
     palette: NIGHT_PALETTE,
+    portraitExtension: 134,
   },
   {
     // Dashed border x 219–805, y 416–1214; outer frame bottom 1238.
@@ -122,6 +144,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 221, y: 419, width: 582, height: 794 },
     footer: { placement: "below", frameBottom: 1238, gap: 18 },
     palette: { ...NIGHT_PALETTE, page: "#001a40" },
+    portraitExtension: 0,
   },
   {
     // Dashed border x 215–808, y 388–1208; outer frame bottom 1223.
@@ -134,6 +157,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 218, y: 390, width: 588, height: 816 },
     footer: { placement: "inside" },
     palette: { page: "#f8ead0", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#b8862f", mist: "#4a5568" },
+    portraitExtension: 134,
   },
   {
     // Innermost line x 237–785, y 392–1157 (a double frame with corner
@@ -147,6 +171,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 240, y: 395, width: 544, height: 761 },
     footer: { placement: "inside" },
     palette: { page: "#0f0f0f", ink: "#f4f1ea", accent: BRAND_ORANGE, ornament: "#d1a554", mist: "#d6d2ca" },
+    portraitExtension: 123,
   },
   {
     // Dashed border x 234–789, y 424–1168; outer frame bottom 1186.
@@ -159,6 +184,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 237, y: 426, width: 550, height: 741 },
     footer: { placement: "inside" },
     palette: { page: "#02382c", ink: "#f4efe2", accent: BRAND_ORANGE, ornament: "#d4a85a", mist: "#d8e4d6" },
+    portraitExtension: 125,
   },
   {
     // Dashed border x 217–807, y 385–1177; outer frame bottom 1193.
@@ -171,6 +197,7 @@ export const pdfBackgrounds: readonly PdfBackground[] = [
     cardWindow: { x: 220, y: 387, width: 585, height: 788 },
     footer: { placement: "inside" },
     palette: { page: "#e9e4f7", ink: "#14233c", accent: BRAND_ORANGE, ornament: "#c99a3c", mist: "#4b5470" },
+    portraitExtension: 134,
   },
   patternDesign("ebru", "Ebru Marbling", { page: "#F6F0E4", ink: "#0E2E50", ornament: "#B8913A", mist: "#7A6440" }),
   patternDesign("gece-gogu", "Night Sky", { page: "#1C1240", ink: "#F4EDE0", ornament: "#C9A55A", mist: "#C9B996", footerText: "#E6DCC6" }),

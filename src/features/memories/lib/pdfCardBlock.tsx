@@ -30,6 +30,12 @@ function paperColorFor(templateId: string): string {
   return template.surface?.background ?? PDF_PAPER_COLORS[template.paper] ?? PDF_PAPER_COLORS.white;
 }
 
+/** A 4:5 image card — the only shape the page's frame is stretched for (config/pdfBackgrounds.ts). */
+export function isPortraitCard(templateId: string): boolean {
+  const { contentArea, imageWidth, imageHeight } = getNoteTemplate(templateId);
+  return Boolean(contentArea && imageWidth && imageHeight && imageHeight * 4 === imageWidth * 5);
+}
+
 /**
  * `scale` 1 is the PDF's raster; the image download and the preview draw the
  * same block at their own size (everything here is proportional).
@@ -114,5 +120,8 @@ export function pdfCardBlock(
       </div>
   );
 
-  return { element, width, height };
+  // The block with a square card in this one's place, for the page layout (lib/pdfDownloadLayout.ts).
+  const squareHeight = isPortraitCard(primary.templateId) ? height - (cardHeight - cardWidth) : undefined;
+
+  return { element, width, height, squareHeight, shadowRoom: rows.length > 0 ? 0 : shadowRoom };
 }

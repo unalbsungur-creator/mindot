@@ -85,9 +85,16 @@ export function insideFooterHeight(sloganLines: number, hasDate = true): number 
   return INSIDE_FOOTER_HEIGHT_PT - (hasDate ? 0 : INSIDE_FOOTER_DATE_PT) + Math.max(0, sloganLines - 1) * PDF_SLOGAN_EXTRA_LINE_PT;
 }
 
+/**
+ * `card.squareHeight` marks a portrait card (lib/pdfCardBlock.tsx): the height
+ * its block would have as a square card. Its paper is drawn as wide as a square
+ * image card's — the block's `shadowRoom` is not counted and may spill into the
+ * window's padding — in a window that reaches `portraitExtension` further down,
+ * with everything under the frame moving by the same amount.
+ */
 export function layoutPdfDownload(
   design: PdfBackground,
-  card: { width: number; height: number },
+  card: { width: number; height: number; squareHeight?: number; shadowRoom?: number },
   { sloganLines = 1, hasDate = true }: { sloganLines?: number; hasDate?: boolean } = {}
 ): PdfDownloadLayout {
   const { cardWindow, footer } = design;
@@ -102,9 +109,17 @@ export function layoutPdfDownload(
   // MAX_CARD_SCALE). With the text inside the frame too, the card and the
   // text block are centred together as one column.
   const reserved = footer.placement === "inside" ? INSIDE_FOOTER_GAP_PT + footerHeight : 0;
-  const scale = Math.min(MAX_CARD_SCALE, window.width / card.width, (window.height - reserved) / card.height);
-  const width = card.width * scale;
-  const height = card.height * scale;
+  const portrait = card.squareHeight !== undefined;
+  const margin = portrait ? (card.shadowRoom ?? 0) : 0;
+  const paper = { width: card.width - 2 * margin, height: card.height - 2 * margin };
+  let scale = Math.min(MAX_CARD_SCALE, window.width / paper.width, (window.height - reserved) / ((card.squareHeight ?? card.height) - 2 * margin));
+  const extension = portrait ? design.portraitExtension : 0;
+  if (portrait) {
+    window.height += extension * V2_SCALE;
+    scale = Math.min(scale, (window.height - reserved) / paper.height);
+  }
+  const width = paper.width * scale;
+  const height = paper.height * scale;
   const cardRect: PdfRect = {
     left: window.left + (window.width - width) / 2,
     top: window.top + (window.height - height - reserved) / 2,
@@ -112,10 +127,13 @@ export function layoutPdfDownload(
     height,
   };
 
+  // The whole block, shadow included, around the paper just placed.
+  const block: PdfRect = { left: cardRect.left - margin * scale, top: cardRect.top - margin * scale, width: width + 2 * margin * scale, height: height + 2 * margin * scale };
+
   if (footer.placement === "inside") {
     return {
       window,
-      card: cardRect,
+      card: block,
       footer: {
         placement: "inside",
         box: { left: window.left, top: cardRect.top + height + INSIDE_FOOTER_GAP_PT, width: window.width, height: footerHeight },
@@ -124,11 +142,11 @@ export function layoutPdfDownload(
   }
   return {
     window,
-    card: cardRect,
+    card: block,
     footer: {
       placement: "below",
       left: 0,
-      top: footer.frameBottom * V2_SCALE + footer.gap,
+      top: (footer.frameBottom + extension) * V2_SCALE + footer.gap,
       width: V2_PAGE_WIDTH_PT,
       domainTop: V2_PAGE_HEIGHT_PT - BELOW_DOMAIN_OFFSET_PT + (sloganLines > 1 ? BELOW_DOMAIN_SECOND_LINE_SHIFT_PT : 0),
     },

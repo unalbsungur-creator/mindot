@@ -27,6 +27,9 @@ export interface PdfCardImage {
   png: Buffer;
   width: number;
   height: number;
+  /** See `pdfCardBlock`: set for a portrait card. */
+  squareHeight?: number;
+  shadowRoom?: number;
 }
 
 /** The card block (lib/pdfCardBlock.tsx) with everything it needs loaded from the server's assets. */
@@ -43,7 +46,7 @@ export async function buildPdfCardBlock(primary: ShareCardNote, surrounding: Sha
 }
 
 export async function renderPdfCardImage(primary: ShareCardNote, surrounding: ShareCardNote[], scale = 1): Promise<PdfCardImage> {
-  const { element, width, height, fonts } = await buildPdfCardBlock(primary, surrounding, scale);
+  const { element, width, height, squareHeight, shadowRoom, fonts } = await buildPdfCardBlock(primary, surrounding, scale);
   const image = new ImageResponse(element, { width, height, fonts });
-  return { png: Buffer.from(await image.arrayBuffer()), width, height };
+  return { png: Buffer.from(await image.arrayBuffer()), width, height, squareHeight, shadowRoom };
 }

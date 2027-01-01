@@ -3,9 +3,9 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { cn } from "@/lib/cn";
-import type { PdfBackground } from "../config/pdfBackgrounds";
+import { pdfDesignFor, type PdfBackground } from "../config/pdfBackgrounds";
 import { layoutPdfDownload } from "../lib/pdfDownloadLayout";
-import { pdfCardBlock } from "../lib/pdfCardBlock";
+import { isPortraitCard, pdfCardBlock } from "../lib/pdfCardBlock";
 import { MemoryPage, MEMORY_IMAGE_HEIGHT, MEMORY_IMAGE_SCALE, MEMORY_IMAGE_WIDTH } from "../lib/pdfPage";
 import { pdfPageTexts } from "../lib/pdfPreviewModel";
 import { pdfSloganLayout } from "../lib/pdfSloganLayout";
@@ -22,12 +22,13 @@ import type { PdfPreview } from "./usePdfPreview";
 export const PdfPagePreview = memo(function PdfPagePreview({
   preview,
   design,
-  backgroundSrc,
+  size,
   className,
 }: {
   preview: PdfPreview;
   design: PdfBackground;
-  backgroundSrc: string;
+  /** Which of the design's two screen-size backgrounds to draw on. */
+  size: "thumbnail" | "preview";
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -77,7 +78,7 @@ export const PdfPagePreview = memo(function PdfPagePreview({
       >
         <MemoryPage
           design={design}
-          backgroundSrc={backgroundSrc}
+          backgroundSrc={pdfDesignFor(design, isPortraitCard(primary.templateId))[size]}
           card={
             // The raster's twin: the block's own box (anything past it is cut off), stretched to the card's place.
             <div style={{ position: "absolute", display: "flex", left: layout.card.left * MEMORY_IMAGE_SCALE, top: layout.card.top * MEMORY_IMAGE_SCALE, width: cardWidth, height: cardHeight }}>

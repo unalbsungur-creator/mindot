@@ -41,7 +41,7 @@ export function PdfBackgroundThumbnail({ background, preview }: { background: Pd
         <Image src={background.thumbnail} alt="" width={240} height={360} unoptimized className="h-full w-full object-cover" />
       ) : preview && drawn ? (
         <span data-pdf-thumbnail={background.id} className="block">
-          <PdfPagePreview preview={preview} design={background} backgroundSrc={background.thumbnail} />
+          <PdfPagePreview preview={preview} design={background} size="thumbnail" />
         </span>
       ) : (
         <span className="block h-full w-full bg-navy/10 motion-safe:animate-pulse" />

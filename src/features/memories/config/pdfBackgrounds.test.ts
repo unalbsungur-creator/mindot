@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { readImageSize } from "../lib/imageSize";
 import { INSIDE_FOOTER_DATE_PT, INSIDE_FOOTER_HEIGHT_PT, insideFooterHeight, layoutPdfDownload, PDF_SLOGAN_EXTRA_LINE_PT, V2_PAGE_HEIGHT_PT, V2_PAGE_WIDTH_PT, type PdfRect } from "../lib/pdfDownloadLayout";
 import {
@@ -11,6 +12,7 @@ import {
   parsePdfBackgroundParam,
   PDF_BACKGROUND_SIZE,
   pdfBackgrounds,
+  pdfDesignFor,
 } from "./pdfBackgrounds";
 
 const publicFile = (pathname: string) => path.join(process.cwd(), "public", pathname);
@@ -223,5 +225,46 @@ test("every design has a screen-size preview background, far below print size", 
     const bytes = readFileSync(publicFile(background.preview));
     assert.equal(bytes.toString("ascii", 8, 12), "WEBP", background.preview);
     assert.ok(bytes.length <= 160 * 1024, `${background.preview} is over 160 KB`);
+  }
+});
+
+test("a portrait card's paper is as wide as a square image card's on every design, inside its stretched frame and page", () => {
+  // The blocks pdfCardBlock makes: an image card fills its 720; the portrait MINDOT card adds 33 of shadow room a side.
+  const square = { width: 720, height: 720 };
+  const portrait = { width: 786, height: 966, squareHeight: 786, shadowRoom: 33 };
+  for (const background of pdfBackgrounds) {
+    for (const hasDate of [true, false]) {
+      const a = layoutPdfDownload(background, square, { hasDate });
+      const b = layoutPdfDownload(background, portrait, { hasDate });
+      const label = `${background.id}, date ${hasDate}`;
+      const scale = b.card.width / portrait.width;
+      const paper = { left: b.card.left + 33 * scale, top: b.card.top + 33 * scale, width: 720 * scale, height: 900 * scale };
+      assert.ok(Math.abs(a.card.width - paper.width) < 1e-9, `${label}: ${paper.width} vs ${a.card.width}`);
+      assert.ok(Math.abs(a.card.left - paper.left) < 1e-9, `${label}: side gap differs`);
+      assert.ok(within(paper, b.window), `${label}: card leaves the frame`);
+      assert.ok(within(b.window, page), `${label}: frame off the page`);
+      if (b.footer.placement === "inside") assert.ok(within(b.footer.box, b.window), `${label}: text leaves the frame`);
+      else assert.ok(b.footer.top + 84 < b.footer.domainTop, `${label}: slogan block runs into the domain`);
+    }
+  }
+});
+
+test("each stretched artwork exists at the page size, stays small, and was made with the catalog's extension", async () => {
+  const { PORTRAIT_DESIGNS } = await import(pathToFileURL(path.join(process.cwd(), "scripts/generate-pdf-portrait-backgrounds.mjs")).href);
+  const extended = pdfBackgrounds.filter((background) => background.portraitExtension > 0);
+  assert.deepEqual(new Set(Object.keys(PORTRAIT_DESIGNS)), new Set(extended.map((background) => background.id)));
+  for (const background of pdfBackgrounds) {
+    assert.equal(pdfDesignFor(background, false), background);
+    if (!background.portraitExtension) {
+      assert.equal(pdfDesignFor(background, true), background);
+      continue;
+    }
+    assert.equal(PORTRAIT_DESIGNS[background.id].extension, background.portraitExtension, background.id);
+    const artwork = pdfDesignFor(background, true);
+    const bytes = readFileSync(publicFile(artwork.asset));
+    assert.deepEqual(readImageSize(bytes), { format: "jpg", ...PDF_BACKGROUND_SIZE }, artwork.asset);
+    assert.ok(bytes.length <= 500 * 1024, `${artwork.asset} is over 500 KB`);
+    assert.ok(statSync(publicFile(artwork.thumbnail)).size <= 30 * 1024, artwork.thumbnail);
+    assert.ok(statSync(publicFile(artwork.preview)).size <= 160 * 1024, artwork.preview);
   }
 });
