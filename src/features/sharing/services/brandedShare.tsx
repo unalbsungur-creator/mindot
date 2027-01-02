@@ -94,7 +94,7 @@ function textLine(line: ShareLine, text: string, color: string, weight: 400 | 70
 }
 
 /** The line under the untagged logo, laid out like the logo file's own: the middle part bold and orange. */
-function taglineBlock(layout: ShareLayout, [lead, highlight, tail]: LogoTagline): ReactNode {
+function taglineBlock(layout: ShareLayout, { lead, highlight, tail }: LogoTagline): ReactNode {
   const line = logoTaglineLine(layout);
   const regular = sloganMeasure("modern", 0);
   const bold = sloganMeasure("bold", 0);

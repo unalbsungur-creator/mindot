@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { shareBackgroundFile, shareBackgroundLayouts, cardShareLayout, wallShareLayout } from "./shareDesign";
 import { logoTaglineForLanguage } from "./shareCardData";
+import { getDictionary } from "@/i18n/translations";
 
 describe("share design", () => {
   it("has a prepared background of the right size for every layout", () => {
@@ -32,8 +33,9 @@ describe("share design", () => {
   it("keeps the logo file's own tagline for Turkish notes only", () => {
     assert.equal(logoTaglineForLanguage("tr"), null);
     assert.equal(logoTaglineForLanguage("tr-TR"), null);
-    assert.equal(logoTaglineForLanguage("en")?.[1], "A dot.");
-    for (const language of ["de", "fr", "es"]) assert.ok(logoTaglineForLanguage(language), language);
+    for (const language of ["en", "de", "fr", "es"] as const) {
+      assert.deepEqual(logoTaglineForLanguage(language), getDictionary(language).hero.brandTagline, language);
+    }
   });
 
   it("leaves the print master to its own composition", () => {
