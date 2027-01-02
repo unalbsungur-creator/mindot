@@ -27,7 +27,10 @@ async function main() {
     process.exit(2);
   }
 
-  const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+  // Neon's copied address carries `channel_binding`, which this driver would send on as a server setting.
+  const address = new URL(url);
+  address.searchParams.delete("channel_binding");
+  const sql = postgres(address.toString(), { max: 1, prepare: false, onnotice: () => {} });
   try {
     const done = await sql.begin(apply ? "read write" : "read only", async (tx) => {
       let count = 0;

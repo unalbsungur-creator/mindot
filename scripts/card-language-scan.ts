@@ -17,7 +17,10 @@ async function main() {
   const url = process.env.CARD_LANGUAGE_DB_URL;
   const out = process.argv[2];
   if (!url || !out) throw new Error("usage: CARD_LANGUAGE_DB_URL=… card-language-scan.ts <out.csv>");
-  const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+  // Neon's copied address carries `channel_binding`, which this driver would send on as a server setting.
+  const address = new URL(url);
+  address.searchParams.delete("channel_binding");
+  const sql = postgres(address.toString(), { max: 1, prepare: false, onnotice: () => {} });
   try {
     const cards = await sql.begin("isolation level repeatable read read only", (tx) =>
       tx<ScannedCard[]>`select id, content, language, status::text as status from messages where content <> ${DELETED_CARD_CONTENT} order by created_at`
