@@ -4,8 +4,8 @@ import { readPublicAsset } from "./publicAsset";
 
 /**
  * Loads an image-backed template's real artwork as a `data:` URI — the
- * same technique `shareMasterImages.ts` already uses for the share master
- * backgrounds (Satori/`next/og` can't fetch a relative `/public` path at
+ * same technique `brandedShare.tsx` uses for the share backgrounds
+ * (Satori/`next/og` can't fetch a relative `/public` path at
  * request time, and this app's `readPublicAsset` already handles both the
  * Cloudflare ASSETS-binding and local-filesystem cases). Returns `null`
  * for a non-image-backed template so callers can treat "no artwork to

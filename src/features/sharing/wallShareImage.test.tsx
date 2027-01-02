@@ -7,8 +7,8 @@ import { SHARE_IMAGE_BROWSER_CACHE_CONTROL } from "@/features/sharing/services/r
 
 // The wall share image route: the newest eligible cards drawn by the V2
 // renderer, behind the same gate as the wall page, falling back to the
-// plain-card renderer if V2 fails — while the wall's OG image keeps the old
-// renderer and the old read. Real route, real profile repository, real OG
+// plain-card renderer if V2 fails — and the wall's OG image, drawn the same
+// way from its own curated read. Real route, real profile repository, real OG
 // module; mocked repositories and renderers. Run: npm run test:wall-share
 
 const PUBLIC_ID = "pub123";
@@ -111,8 +111,8 @@ const request = (publicId: string, formatId: string) =>
   GET({ url: `http://localhost/api/share/wall/${publicId}/${formatId}` } as never, { params: Promise.resolve({ publicId, formatId }) });
 
 describe("wall share image route", () => {
-  it("draws the newest 4 cards on a square and 8 on a story with the V2 renderer", async () => {
-    for (const [formatId, limit] of [["square", 4], ["story", 8]] as const) {
+  it("draws the newest 6 cards on a square and 8 on a story with the V2 renderer", async () => {
+    for (const [formatId, limit] of [["square", 6], ["story", 8]] as const) {
       calls.newest = [];
       calls.v2 = [];
       const response = await request(PUBLIC_ID, formatId);
@@ -180,20 +180,21 @@ describe("wall share image route", () => {
 });
 
 describe("wall Open Graph image", () => {
-  it("keeps the old renderer and the old read", async () => {
+  it("draws the same design from the curated read, four cards", async () => {
     await ogImage({ params: Promise.resolve({ publicId: PUBLIC_ID }) });
-    assert.equal(calls.oldest, 1, "oldest-first wall read, as before");
+    assert.equal(calls.oldest, 1, "the wall page's own read");
     assert.deepEqual(calls.newest, []);
-    assert.equal(calls.plain.length, 1);
-    assert.equal(calls.plain[0].format.id, "og");
-    assert.equal(calls.plain[0].notes.length, 4);
-    assert.deepEqual(calls.v2, []);
+    assert.equal(calls.v2.length, 1);
+    assert.equal(calls.v2[0].format.id, "og");
+    assert.equal(calls.v2[0].notes.length, 4);
+    assert.deepEqual(calls.plain, []);
   });
 
   it("still falls back to the brand image for a wall without current consent", async () => {
     owner = makeOwner({ publicWallConsentVersion: null, publicWallConsentAt: null });
     await ogImage({ params: Promise.resolve({ publicId: PUBLIC_ID }) });
     assert.equal(calls.brand, 1);
+    assert.deepEqual(calls.v2, []);
     assert.deepEqual(calls.plain, []);
   });
 });

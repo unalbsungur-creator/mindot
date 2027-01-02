@@ -12,6 +12,7 @@ import type { MemoryProject, PhysicalOrder } from "@/features/memories/types";
 import { Note } from "@/features/notes/components/Note";
 import type { NoteData } from "@/features/notes/types";
 import { ShareCardPicker } from "@/features/sharing/components/ShareCardPicker";
+import { memoryShareImageUrl } from "@/features/sharing/lib/shareImageUrl";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
 import { publicAuthorName } from "@/features/notes/lib/authorName";
@@ -128,7 +129,7 @@ function MemoryShareSection({ projectId }: { projectId: string }) {
   return (
     <div className="flex w-full max-w-xs flex-col gap-2 border-t border-border pt-4">
       <span className="text-sm font-medium text-navy">{dictionary.share.memoryShareHeading}</span>
-      <ShareCardPicker imageEndpoint={(formatId) => `/api/share/memory/${projectId}/${formatId}`} fileNamePrefix="mindot-memory" />
+      <ShareCardPicker imageEndpoint={(formatId) => memoryShareImageUrl(projectId, formatId)} fileNamePrefix="mindot-memory" />
     </div>
   );
 }

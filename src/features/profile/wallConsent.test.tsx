@@ -102,9 +102,9 @@ before(async () => {
   });
   mock.module("@/features/sharing/services/shareCardRenderer", {
     namedExports: {
-      renderWallShareCard: async () => (calls.wallImages++, new Response("wall")),
-      // The wall share route's real-card renderer; the OG image never uses it.
-      renderWallShareCardV2: async () => new Response("wall-v2"),
+      // The real-card renderer both the share route and the OG image use; the plain one is its fallback.
+      renderWallShareCard: async () => new Response("wall-plain"),
+      renderWallShareCardV2: async () => (calls.wallImages++, new Response("wall-v2")),
     },
   });
   mock.module("@/features/sharing/services/brandOgImage", {

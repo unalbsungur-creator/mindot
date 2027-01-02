@@ -11,6 +11,7 @@ import type { PersonalWallNote } from "@/features/profile/types";
 import { CopyLinkButton } from "@/features/profile/components/CopyLinkButton";
 import { WallNotes } from "@/features/profile/components/WallNotes";
 import { ShareCardPicker } from "@/features/sharing/components/ShareCardPicker";
+import { wallShareImageUrl } from "@/features/sharing/lib/shareImageUrl";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { BlockedUsersSection } from "@/features/blocks/components/BlockedUsersSection";
 import type { BlockedUserSummary } from "@/features/blocks/types";
@@ -136,7 +137,7 @@ export function MePageContent({ isSignedIn, data }: MePageContentProps) {
             <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
               <span className="text-center text-sm font-medium text-navy">{dictionary.publicWall.shareWallButton}</span>
               <ShareCardPicker
-                imageEndpoint={(formatId) => `/api/share/wall/${data.publicId}/${formatId}`}
+                imageEndpoint={(formatId) => wallShareImageUrl(data.publicId, formatId)}
                 fileNamePrefix="mindot-wall"
               />
             </div>

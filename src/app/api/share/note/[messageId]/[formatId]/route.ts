@@ -3,7 +3,7 @@ import { getPublicMessageById } from "@/features/board/repository";
 import { resolveCaptureRegion } from "@/features/memories/lib/captureRegion";
 import type { MemoryCaptureMode } from "@/features/memories/types";
 import { getPublicShareFormat } from "@/features/sharing/config/shareFormats";
-import { sloganForLanguage, taglineForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
+import { logoTaglineForLanguage, sloganForLanguage, toShareCardNote } from "@/features/sharing/lib/shareCardData";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
 import { renderShareCard } from "@/features/sharing/services/shareCardRenderer";
 
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ mes
     surrounding: region.surrounding.map(toShareCardNote),
     format,
     slogan: sloganForLanguage(message.language),
-    tagline: taglineForLanguage(message.language),
+    logoTagline: logoTaglineForLanguage(message.language),
   };
 
   // Rendered once per distinct input + deploy and reused from the edge

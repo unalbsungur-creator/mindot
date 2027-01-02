@@ -3,7 +3,9 @@ import { curateWallSelection } from "@/features/profile/lib/curateWallSelection"
 import { getDictionary } from "@/i18n/translations";
 import { OG_IMAGE_SIZE, renderBrandOgImage } from "@/features/sharing/services/brandOgImage";
 import { cachedImageRender } from "@/features/sharing/services/renderCache";
-import { renderWallShareCard } from "@/features/sharing/services/shareCardRenderer";
+import { renderWallImage } from "@/features/sharing/services/wallImage";
+import { logoTaglineForLanguage, sloganForLanguage } from "@/features/sharing/lib/shareCardData";
+import { MAX_WALL_CARDS } from "@/features/sharing/lib/wallLayout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,14 +31,16 @@ export default async function Image({ params }: { params: Promise<{ publicId: st
     return await renderBrandOgImage(getDictionary("en").boardPage.slogan);
   }
 
-  const curated = curateWallSelection(wall.notes, 4);
+  const curated = curateWallSelection(wall.notes, MAX_WALL_CARDS.og);
 
   const input = {
     displayName: wall.profile.displayName,
-    notes: curated.map((note) => ({ content: note.content, templateId: note.templateId })),
+    notes: curated,
     format: { id: "og", name: "OG", width: OG_IMAGE_SIZE.width, height: OG_IMAGE_SIZE.height },
-    slogan: getDictionary("en").boardPage.slogan,
+    // As the wall's share image: the newest shown card's language (the selection runs oldest to newest).
+    slogan: sloganForLanguage(curated[curated.length - 1].language),
+    logoTagline: logoTaglineForLanguage(curated[curated.length - 1].language),
   };
   // Edge-cached per input + deploy (services/renderCache.ts).
-  return await cachedImageRender(null, "og-wall", input, () => renderWallShareCard(input));
+  return await cachedImageRender(null, "og-wall", input, () => renderWallImage(input));
 }

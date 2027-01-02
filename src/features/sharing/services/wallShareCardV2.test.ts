@@ -5,7 +5,8 @@ import { ensurePdfMeasureFontsLoaded } from "@/features/memories/services/pdfTex
 import { getNoteTemplate } from "@/features/notes/config/templates";
 import { CARD_BASELINE_WIDTH, layoutCardText } from "@/features/notes/lib/cardText";
 import { getShareFormat } from "../config/shareFormats";
-import { layoutWallCards, wallLayoutMetrics } from "../lib/wallLayout";
+import { wallShareLayout } from "../lib/shareDesign";
+import { layoutWallCards } from "../lib/wallLayout";
 import { estimateMemoryCardSize } from "./noteCardSatori";
 import { renderWallShareCardV2, type WallShareCardV2Note } from "./shareCardRenderer";
 
@@ -18,22 +19,19 @@ const NOTES: WallShareCardV2Note[] = [
   { templateId: "polaroid", content: "İlk kar.\n\nPencereden izledik, hiç konuşmadan.", fontFamily: "modern", textAlign: "left" },
   { templateId: "congratulations-note", content: "Mezuniyetin kutlu olsun.", fontFamily: "modern" },
 ];
-// A square holds 4 cards at >= 280px only if the rows are short enough: a short polaroid.
-const SQUARE_NOTES: WallShareCardV2Note[] = NOTES.map((n) => (n.templateId === "polaroid" ? { ...n, content: "İlk kar." } : n));
-const notesFor = (formatId: "square" | "story") => (formatId === "square" ? SQUARE_NOTES : NOTES);
-
 const rgb = (png: DecodedPng, x: number, y: number) => {
   const i = (Math.round(y) * png.header.width + Math.round(x)) * 4;
   return [png.rgba[i], png.rgba[i + 1], png.rgba[i + 2]];
 };
 const near = (a: number[], b: number[], d = 4) => a.every((v, i) => Math.abs(v - b[i]) <= d);
 
-async function render(formatId: "square" | "story", notes = notesFor(formatId)) {
+async function render(formatId: "square" | "story", notes = NOTES) {
   const format = getShareFormat(formatId);
   const image = await renderWallShareCardV2({ displayName: "Ayşe", notes, format, slogan: "Aklında kalmasın." });
   const png = decodePng(Buffer.from(await image.arrayBuffer()));
   const aspects = notes.map((n) => estimateMemoryCardSize(n.templateId, n.content, 1000, n.fontFamily).height / 1000);
-  return { png, layout: layoutWallCards(formatId, aspects, wallLayoutMetrics(format.width, format.height)) };
+  const design = wallShareLayout(formatId)!;
+  return { png, layout: layoutWallCards(formatId, aspects, design.cards, design.panel.width * 0.025) };
 }
 
 describe("renderWallShareCardV2", () => {
@@ -48,12 +46,12 @@ describe("renderWallShareCardV2", () => {
       assert.deepEqual([png.header.width, png.header.height], [format.width, format.height]);
       assert.equal(layout.cards.length, 4);
       for (const placed of layout.cards) {
-        const template = getNoteTemplate(notesFor(formatId)[placed.index].templateId);
+        const template = getNoteTemplate(NOTES[placed.index].templateId);
         if (!template.id.startsWith("celebration") && !template.id.startsWith("congratulations")) continue;
         const area = template.contentArea!;
         // In the card's see-through centre, halfway between the text box's top and the message (which the
         // card-text fit centres in the room above the signature — lib/cardText.ts): only the backing is drawn here.
-        const note = notesFor(formatId)[placed.index];
+        const note = NOTES[placed.index];
         const text = layoutCardText({ templateId: note.templateId, content: note.content, fontFamily: note.fontFamily, rows: { main: false } });
         const freeAbove = (text.geometry.box.height! - text.bylineReserve - text.textHeight) / 2;
         const x = placed.x + ((parseFloat(area.left) + parseFloat(area.width) / 2) / 100) * placed.width;
@@ -65,7 +63,7 @@ describe("renderWallShareCardV2", () => {
 
     it(`${formatId}: the polaroid's grey strip reaches the card's right edge`, async () => {
       const { png, layout } = await render(formatId);
-      const placed = layout.cards.find((c) => notesFor(formatId)[c.index].templateId === "polaroid")!;
+      const placed = layout.cards.find((c) => NOTES[c.index].templateId === "polaroid")!;
       const y = placed.y + (30 / 176) * placed.width;
       let last = -1;
       for (let x = Math.floor(placed.x); x <= Math.ceil(placed.x + placed.width); x++) if (near(rgb(png, x, y), [231, 230, 229])) last = x;
@@ -73,21 +71,14 @@ describe("renderWallShareCardV2", () => {
     });
   }
 
-  it("draws nothing on the page outside the laid-out cards' area but the navy page, header and footer", async () => {
-    const { png, layout } = await render("square", NOTES.slice(0, 1));
-    const card = layout.cards[0];
-    // Left of the lone, centred card, at its middle height: plain navy page.
-    assert.ok(near(rgb(png, card.x / 2, card.y + card.height / 2), [13, 27, 42]));
-  });
-
-  it("square: drops cards from the end rather than draw them under 280px (long polaroid → 2 cards)", async () => {
-    const { png, layout } = await render("square", NOTES);
-    assert.deepEqual(layout.excluded, [2, 3]);
-    assert.ok(layout.cardWidth >= 280);
+  it("draws all four cards on a square, a long one included", async () => {
+    const { png, layout } = await render("square");
+    assert.equal(layout.cards.length, 4);
+    assert.deepEqual(layout.excluded, []);
     assert.deepEqual([png.header.width, png.header.height], [1080, 1080]);
   });
 
-  it("refuses formats other than square and story", async () => {
+  it("refuses a format without a wall design", async () => {
     await assert.rejects(renderWallShareCardV2({ displayName: "Ayşe", notes: NOTES, format: getShareFormat("print") }));
   });
 });
