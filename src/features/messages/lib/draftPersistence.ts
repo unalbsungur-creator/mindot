@@ -43,6 +43,8 @@ export interface WriteDraft {
   /** Optional the same way: a draft from before the date choice restores unchecked. */
   showDate?: boolean;
   language: Locale;
+  /** The writer chose the language themself; otherwise it follows the text. */
+  languagePicked?: boolean;
   /** `undefined` for the plain `/write` flow — must match the page being restored into, so an invite-flow draft never resurrects on `/write` or vice versa. */
   invitationToken?: string;
   /** Set only once the writer ticked the consent checkbox before being redirected to Google — restoring it on return continues the same confirmed submission, it does not silently grant a fresh, un-ticked one. */

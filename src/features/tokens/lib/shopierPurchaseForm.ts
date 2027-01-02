@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/translations";
 import type { RecordShopierPurchaseError, RecordShopierPurchaseInput, RecordShopierPurchaseResult } from "../shopierPurchases";
 import { cleanManualReviewReason, normalizeEmail, normalizeShopierOrderRef } from "./shopierPurchase";
+import { formatDate } from "@/lib/formatDate";
 
 /** A package as the server page hands it to the client: display data only, no purchase link. */
 export interface TokenPackageOption {
@@ -108,7 +109,7 @@ export function shopierPurchaseOutcome(
   switch (result.error) {
     case "order-already-used": {
       const existing = result.existingOrder;
-      const date = new Intl.DateTimeFormat(ctx.locale, { dateStyle: "medium" }).format(new Date(existing.createdAt));
+      const date = formatDate(existing.createdAt, ctx.locale);
       const user = ctx.userLabelFor(existing.userId) ?? ctx.deletedAccountLabel;
       return {
         kind: "error",

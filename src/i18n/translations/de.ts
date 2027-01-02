@@ -343,6 +343,7 @@ export const de: Dictionary = {
     emptyPendingRevisions: "Keine ausstehenden Korrekturen.",
     revisionBadge: "Korrektur ausstehend",
     ataturkBadge: "Atatürk-Karte",
+    languageLabel: "Sprache",
     ataturkOnlyFilter: "Nur Atatürk-Karten",
     revisionCurrentLabel: "Aktuell veröffentlicht",
     revisionProposedLabel: "Vorgeschlagene Korrektur",

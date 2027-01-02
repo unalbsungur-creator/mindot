@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { isLocale } from "@/i18n/config";
 import { requireAdmin } from "@/features/auth/requireAdmin";
 import { notifyMessageApproved, notifyMessageRejected } from "@/features/notifications/events";
 import { resolveQuoteAttribution, type QuoteAttributionError } from "./lib/quoteAttribution";
@@ -215,6 +216,32 @@ export async function correctQuoteAuthor(
 
   const updated = await messageRepository.setQuoteAuthor(id, resolved.attribution.quoteAuthor);
   if (!updated) return { ok: false, error: "not-a-quote" };
+
+  revalidatePath("/admin/moderation");
+  await invalidatePublicCaches(updated);
+  if (updated.status === "approved") {
+    revalidatePath("/board");
+    revalidatePath("/");
+  }
+  return { ok: true, message: updated };
+}
+
+export type SetMessageLanguageResult =
+  | { ok: true; message: Message }
+  | { ok: false; error: "unauthorized" | "invalid-language" | "not-found" };
+
+/**
+ * A moderator sets a card's language, whatever was detected. Share images are
+ * keyed by what they draw and their URL carries the language, so the next one
+ * is worded in it.
+ */
+export async function setMessageLanguage(id: string, language: string): Promise<SetMessageLanguageResult> {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false, error: "unauthorized" };
+  if (!isLocale(language)) return { ok: false, error: "invalid-language" };
+
+  const updated = await messageRepository.setLanguage(id, language);
+  if (!updated) return { ok: false, error: "not-found" };
 
   revalidatePath("/admin/moderation");
   await invalidatePublicCaches(updated);

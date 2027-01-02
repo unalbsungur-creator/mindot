@@ -13,6 +13,7 @@ import type { NoteData } from "@/features/notes/types";
 import { isPrescreenUnavailable, isPriorityPrescreen, priorityFirst } from "@/features/moderation/lib/prescreenFlags";
 import { cn } from "@/lib/cn";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { isLocale, localeLabels, locales } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/translations";
 import {
   approveMessage,
@@ -23,6 +24,7 @@ import {
   rejectMessage,
   rejectMessageRevision,
   restoreMessage,
+  setMessageLanguage,
 } from "../moderation-actions";
 import type { AiModerationDecision, Message, MessageStatus } from "../types";
 import {
@@ -31,6 +33,7 @@ import {
   quoteAttributionDraftFor,
   type QuoteAttributionDraft,
 } from "./QuoteAttributionFields";
+import { formatDateTime } from "@/lib/formatDate";
 
 interface ModerationQueueProps {
   pending: Message[];
@@ -468,6 +471,42 @@ function RevisionQueueCard({
   );
 }
 
+/** The language a card is worded in on share images, the wall and PDFs; a moderator can change it. */
+function LanguageField({ message, onChanged }: { message: Message; onChanged: (message: Message) => void }) {
+  const { dictionary } = useLocale();
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState(false);
+
+  function change(language: string) {
+    setError(false);
+    startTransition(async () => {
+      const result = await setMessageLanguage(message.id, language);
+      if (result.ok) onChanged(result.message);
+      else setError(true);
+    });
+  }
+
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+      {dictionary.moderation.languageLabel}:
+      <select
+        value={message.language}
+        disabled={isPending}
+        onChange={(event) => change(event.target.value)}
+        className="rounded-md border border-border bg-surface px-2 py-1 text-[16px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange sm:text-xs"
+      >
+        {!isLocale(message.language) && <option value={message.language}>{message.language}</option>}
+        {locales.map((code) => (
+          <option key={code} value={code}>
+            {localeLabels[code]}
+          </option>
+        ))}
+      </select>
+      {error && <span className="text-red-600">{dictionary.moderation.errorGeneric}</span>}
+    </label>
+  );
+}
+
 function QueueCard({
   message,
   moderatorNames,
@@ -485,7 +524,7 @@ function QueueCard({
   onRestored?: (message: Message, moderatorName?: string) => void;
   onReconsidered?: (message: Message, moderatorName?: string) => void;
 }) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState(false);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
@@ -519,7 +558,7 @@ function QueueCard({
     size: "sm",
     rotation: 0,
     position: { top: "0%", left: "0%" },
-    language: message.language,
+    language: shown.language,
   };
 
   const statusLabel: Record<MessageStatus, string> = {
@@ -627,6 +666,8 @@ function QueueCard({
 
       <QuoteAttributionPanel message={shown} onCorrected={setCorrected} />
 
+      <LanguageField message={shown} onChanged={setCorrected} />
+
       {/*
        * Grouped into one flex item so its own internal gap (not the
        * card's outer gap) controls the spacing between these three lines.
@@ -641,7 +682,7 @@ function QueueCard({
           {dictionary.moderation.templateLabel}: {templateDisplayName(template, dictionary)}
         </p>
         <p className="text-xs text-ink-soft">
-          {dictionary.moderation.submittedLabel} {new Date(message.createdAt).toLocaleString()}
+          {dictionary.moderation.submittedLabel} {formatDateTime(message.createdAt, locale)}
         </p>
         <p className="text-xs text-ink-soft">
           {dictionary.moderation.invitationLabel}: {message.invitationId ?? dictionary.moderation.noInvitation}
@@ -670,7 +711,7 @@ function QueueCard({
             {dictionary.moderation.moderatorLabel}: {moderatorNames[message.moderatedBy ?? ""] ?? message.moderatedBy}
           </span>
           <span>
-            {dictionary.moderation.moderatedAtLabel}: {new Date(message.moderatedAt).toLocaleString()}
+            {dictionary.moderation.moderatedAtLabel}: {formatDateTime(message.moderatedAt, locale)}
           </span>
           <span className="line-clamp-3 break-words">
             {dictionary.moderation.moderationReasonLabel}: {message.moderationReason || dictionary.moderation.noModerationReason}

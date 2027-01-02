@@ -11,6 +11,7 @@ test("the share page's image is always the note on its own, for every picker for
 
 test("never asks for the surrounding wall", () => {
   assert.doesNotMatch(noteShareImageUrl("msg-1", "story"), /note_with_surrounding/);
+  assert.match(noteShareImageUrl("msg-1", "story", "de"), /&v=2&lang=de$/);
 });
 
 test("encodes the path segments", () => {

@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/cn";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
+import { formatDateTime } from "@/lib/formatDate";
 
 export interface OrderListItem {
   order: PhysicalOrder;
@@ -100,7 +101,7 @@ function outputTypeLabel(dictionary: Dictionary, type: MemoryOutputType | null):
 }
 
 function OrderRow({ item, onUpdated }: { item: OrderListItem; onUpdated: (order: PhysicalOrder) => void }) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const [isPending, startTransition] = useTransition();
   const { order } = item;
 
@@ -118,7 +119,7 @@ function OrderRow({ item, onUpdated }: { item: OrderListItem; onUpdated: (order:
           {order.orderNumber}
         </Link>
         <span className="text-xs text-ink-soft">
-          {dictionary.adminOrders.createdLabel}: {new Date(order.createdAt).toLocaleString()}
+          {dictionary.adminOrders.createdLabel}: {formatDateTime(order.createdAt, locale)}
         </span>
         <span className="text-xs text-ink-soft">
           {dictionary.adminOrders.outputTypeLabel}: {outputTypeLabel(dictionary, item.outputType)}

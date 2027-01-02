@@ -105,7 +105,7 @@ export function SharePageContent({
     language: message.language,
   };
 
-  const imageEndpoint = (formatId: string) => noteShareImageUrl(messageId, formatId);
+  const imageEndpoint = (formatId: string) => noteShareImageUrl(messageId, formatId, message.language);
 
   return (
     <PageContainer className="flex flex-col items-center gap-8 py-16">

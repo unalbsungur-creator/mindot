@@ -345,6 +345,7 @@ export const en: Dictionary = {
     emptyPendingRevisions: "No pending revisions.",
     revisionBadge: "Revision pending",
     ataturkBadge: "Atatürk card",
+    languageLabel: "Language",
     ataturkOnlyFilter: "Atatürk cards only",
     revisionCurrentLabel: "Currently published",
     revisionProposedLabel: "Proposed revision",

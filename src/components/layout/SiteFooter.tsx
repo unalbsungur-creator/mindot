@@ -6,6 +6,7 @@ import { OnboardingReopenButton } from "@/features/onboarding/components/Onboard
 import { SOCIAL_LINKS } from "@/features/sharing/config/social";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { PageContainer } from "./PageContainer";
+import { currentYear } from "@/lib/formatDate";
 
 const SOCIAL_LABELS: Record<keyof typeof SOCIAL_LINKS, string> = {
   instagram: "Instagram",
@@ -57,7 +58,7 @@ export function SiteFooter() {
               ))}
             </div>
           )}
-          <p className="text-xs text-ink-soft">&copy; {new Date().getFullYear()} MINDOT</p>
+          <p className="text-xs text-ink-soft">&copy; {currentYear()} MINDOT</p>
         </div>
       </PageContainer>
     </footer>

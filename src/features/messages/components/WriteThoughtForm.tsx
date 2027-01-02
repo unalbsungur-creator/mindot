@@ -12,6 +12,7 @@ import { getActiveNoteTemplates, getNoteTemplate } from "@/features/notes/config
 import { TextAlignField } from "./TextAlignField";
 import { toNoteTextAlign } from "@/features/notes/lib/textAlign";
 import { formTextAlign, withAtaturkLocale } from "@/features/notes/config/ataturkCards";
+import { detectLanguage } from "../lib/detectLanguage";
 import type { NoteData, NoteTextAlign, NoteTextFontFamily } from "@/features/notes/types";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
@@ -84,7 +85,10 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
   // MB-01 "Bu söz kimin?": no default — the writer picks own words or a quote.
   const [attribution, setAttribution] = useState<QuoteAttributionDraft>(EMPTY_QUOTE_ATTRIBUTION);
   const [showDate, setShowDate] = useState(false);
-  const [language, setLanguage] = useState<Locale>(locale);
+  // The card's language follows its text (the server decides the same way) until
+  // the writer picks one; a text that doesn't say takes the site's language.
+  const [pickedLanguage, setPickedLanguage] = useState<Locale | null>(null);
+  const language = pickedLanguage ?? detectLanguage(content, locale).language;
   const [consentChecked, setConsentChecked] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [outcome, setOutcome] = useState<{ ok: boolean; error?: SubmitMessageError } | null>(null);
@@ -138,7 +142,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
     setAttribution(draft.attribution ?? EMPTY_QUOTE_ATTRIBUTION);
     setDisplayName(draft.displayName);
     setShowDate(draft.showDate === true);
-    setLanguage(draft.language);
+    if (draft.languagePicked) setPickedLanguage(draft.language);
     // Only honored if it's still the current consent wording — a bumped
     // CONTENT_CONSENT_VERSION means the writer must re-confirm under the
     // new text, exactly as a fresh, un-ticked checkbox would.
@@ -170,11 +174,12 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
       displayName,
       showDate,
       language,
+      languagePicked: pickedLanguage !== null,
       invitationToken,
       consentAccepted: consentChecked,
       consentVersion: CONTENT_CONSENT_VERSION,
     });
-  }, [sessionUser, content, lineByLine, lineAligns, templateId, fontFamily, pickedAlign, isAnonymous, attribution, displayName, showDate, language, consentChecked, invitationToken]);
+  }, [sessionUser, content, lineByLine, lineAligns, templateId, fontFamily, pickedAlign, isAnonymous, attribution, displayName, showDate, language, pickedLanguage, consentChecked, invitationToken]);
 
   // The football disc ignores the choice (always centered); "auto" draws left everywhere else.
   const selectedIsFootball = getNoteTemplate(templateId).shape === "football";
@@ -268,6 +273,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
         isAnonymous,
         ...toQuoteAttributionInput(attribution),
         language,
+        languagePicked: pickedLanguage !== null,
         invitationToken,
         consentAccepted: consentChecked,
         consentVersion: CONTENT_CONSENT_VERSION,
@@ -470,7 +476,7 @@ export function WriteThoughtForm({ invitationToken, sessionUser, isSuspended = f
             value={language}
             onChange={(event) => {
               markEdited();
-              setLanguage(event.target.value as Locale);
+              setPickedLanguage(event.target.value as Locale);
             }}
             // BUG FIX (EPIC 026): same Mobile Safari auto-zoom issue as
             // #displayName above — this is the publication-language select

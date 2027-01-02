@@ -315,11 +315,26 @@ describe("submitMessageForAuthor — accepted submissions", () => {
     assert.equal(input.content, "Hello there");
     assert.equal(input.authorId, "user-1");
     assert.equal(input.templateId, CARD_150);
-    assert.equal(input.language, "tr");
+    assert.equal(input.language, "en", "the text is English, whatever the site language was");
     assert.equal(input.invitationId, null);
     assert.equal(input.consentAccepted, true);
     assert.equal(input.consentVersion, CONTENT_CONSENT_VERSION);
     assert.ok(!("status" in input), "status is set by the repository, never by the caller");
+  });
+
+  it("stores the language of the text, falling back to the site language", async () => {
+    const { deps, created } = fake();
+    const cases: [Parameters<typeof params>[0], string][] = [
+      [{ content: "Freiheit besteht aus Not.", language: "tr" }, "de"],
+      [{ content: "Merhaba Dünya", language: "en" }, "tr"],
+      [{ content: "Anne", language: "de" }, "de"],
+      // Only the quote's own text is read, never whose it is.
+      [{ content: "To be or not to be", language: "tr", isQuote: true, quoteAuthor: "Nâzım Hikmet Ran" }, "en"],
+      // A language the writer chose themself stands.
+      [{ content: "Merhaba Dünya", language: "fr", languagePicked: true }, "fr"],
+    ];
+    for (const [overrides] of cases) assert.equal((await submitMessageForAuthor(params(overrides), deps)).ok, true);
+    assert.deepEqual(created.map((input) => input.language), cases.map(([, language]) => language));
   });
 
   it("resolves the moderation provider per submission", async () => {

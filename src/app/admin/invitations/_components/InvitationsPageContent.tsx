@@ -15,6 +15,7 @@ import {
   type InvitationEmailStatus,
   type InvitationStatus,
 } from "@/features/invitations/types";
+import { formatDate } from "@/lib/formatDate";
 
 interface InvitationsPageContentProps {
   authorized: boolean;
@@ -237,7 +238,7 @@ function InvitationRow({
   invitation: Invitation;
   onRevoked: (invitation: Invitation) => void;
 }) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const [isPending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const status = getEffectiveStatus(invitation);
@@ -310,12 +311,12 @@ function InvitationRow({
 
       <div className="flex flex-wrap gap-4 text-xs text-ink-soft">
         <span>
-          {dictionary.invitationsAdmin.createdLabel}: {new Date(invitation.createdAt).toLocaleDateString()}
+          {dictionary.invitationsAdmin.createdLabel}: {formatDate(invitation.createdAt, locale)}
         </span>
         <span>
           {dictionary.invitationsAdmin.expiresLabel}:{" "}
           {invitation.expiresAt
-            ? new Date(invitation.expiresAt).toLocaleDateString()
+            ? formatDate(invitation.expiresAt, locale)
             : dictionary.invitationsAdmin.neverExpires}
         </span>
       </div>

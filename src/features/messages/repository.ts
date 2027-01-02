@@ -1,5 +1,7 @@
 import { and, desc, eq, gt, gte, ilike, inArray, isNull, lte, notInArray, or, sql, ne } from "drizzle-orm";
 import { DELETED_CARD_CONTENT } from "./lib/deletedCard";
+import { plainCardText } from "@/features/notes/lib/lineText";
+import { detectLanguage } from "./lib/detectLanguage";
 import { getDb } from "@/lib/db/client";
 import { messageLikes, messages } from "@/lib/db/schema";
 import { computePlacement, findEmptyTile, hasCollision, neighborTiles, resolveCollisionFreePosition, tileForSequence, type NoteFootprint, type OccupantFootprint } from "@/features/board/lib/placement";
@@ -340,6 +342,8 @@ export interface MessageRepository {
    * The caller (an admin Server Function) has already validated the value.
    */
   setQuoteAuthor(id: string, quoteAuthor: string | null): Promise<Message | null>;
+  /** A moderator sets the language a card is worded in (share images, wall, PDF, board filter). */
+  setLanguage(id: string, language: string): Promise<Message | null>;
   /**
    * The author shows or hides the date on their own published card. Applied at
    * once, with no review (it adds no content); the WHERE clause (author +
@@ -1091,9 +1095,16 @@ class DrizzleMessageRepository implements MessageRepository {
     const now = new Date();
     const current = await this.getById(id);
     if (!current) return null;
+    // A changed text is read again; the same text keeps its language (a moderator may have set it).
+    const proposed = current.pendingContent;
+    const language =
+      proposed !== null && plainCardText(proposed) !== plainCardText(current.content)
+        ? detectLanguage(proposed, current.language).language
+        : current.language;
     const [row] = await db
       .update(messages)
       .set({
+        language,
         content: sql`${messages.pendingContent}`,
         templateId: sql`coalesce(${messages.pendingTemplateId}, ${messages.templateId})`,
         pendingTemplateId: null,
@@ -1190,6 +1201,16 @@ class DrizzleMessageRepository implements MessageRepository {
       .where(and(eq(messages.id, id), isNull(messages.aiModerationStatus), ne(messages.content, DELETED_CARD_CONTENT)))
       .returning({ id: messages.id });
     return updated.length > 0;
+  }
+
+  async setLanguage(id: string, language: string): Promise<Message | null> {
+    const db = getDb();
+    const [row] = await db
+      .update(messages)
+      .set({ language, updatedAt: new Date() })
+      .where(and(eq(messages.id, id), ne(messages.content, DELETED_CARD_CONTENT)))
+      .returning();
+    return row ? toMessage(row) : null;
   }
 
   async setQuoteAuthor(id: string, quoteAuthor: string | null): Promise<Message | null> {

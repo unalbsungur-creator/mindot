@@ -8,6 +8,7 @@ import { issueManualAccessCode, revokeAccessCodeAdmin } from "@/features/memorie
 import type { DigitalAccessCode, DigitalAccessCodeStatus } from "@/features/memories/types";
 import { cn } from "@/lib/cn";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { formatDateTime } from "@/lib/formatDate";
 
 interface AccessCodesPageContentProps {
   authorized: boolean;
@@ -143,7 +144,7 @@ function CodeRow({
   isPending: boolean;
   onRevoke: (id: string) => void;
 }) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
 
   const statusLabel: Record<DigitalAccessCodeStatus, string> = {
     active: dictionary.adminAccessCodes.statusActive,
@@ -157,14 +158,14 @@ function CodeRow({
       <div className="flex flex-col gap-1">
         <span className="font-mono text-sm font-semibold text-navy">{code.code}</span>
         <span className="text-xs text-ink-soft">
-          {dictionary.adminAccessCodes.createdLabel}: {new Date(code.createdAt).toLocaleString()}
+          {dictionary.adminAccessCodes.createdLabel}: {formatDateTime(code.createdAt, locale)}
         </span>
         <span className="text-xs text-ink-soft">
           {dictionary.adminAccessCodes.projectLabel}: {code.memoryProjectId ?? dictionary.adminAccessCodes.noProject}
         </span>
         {code.redeemedAt && (
           <span className="text-xs text-ink-soft">
-            {dictionary.adminAccessCodes.redeemedLabel}: {new Date(code.redeemedAt).toLocaleString()}
+            {dictionary.adminAccessCodes.redeemedLabel}: {formatDateTime(code.redeemedAt, locale)}
           </span>
         )}
       </div>

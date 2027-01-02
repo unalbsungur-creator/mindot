@@ -10,6 +10,8 @@ import type { NoteTextFontFamily } from "@/features/notes/types";
 import { userRepository, type UserRepository } from "@/features/users/repository";
 import { CONTENT_CONSENT_VERSION } from "./consent";
 import { normalizeCardContent } from "./lib/messageContent";
+import { detectLanguage } from "./lib/detectLanguage";
+import { isLocale } from "@/i18n/config";
 import { cardLineAligns, cardTextLength, isLineByLine, plainCardText } from "@/features/notes/lib/lineText";
 import { OWN_WORDS, resolveQuoteAttribution, type QuoteAttribution, type QuoteAttributionError } from "./lib/quoteAttribution";
 import { messageRepository, type MessageRepository } from "./repository";
@@ -41,7 +43,10 @@ export interface SubmitMessageInput {
   isQuote?: boolean;
   quoteAuthor?: string | null;
   quoteAuthorUnknown?: boolean;
+  /** The writer's site language, used when the text doesn't tell (`detectLanguage`). */
   language: string;
+  /** The writer chose `language` in the form: it is stored as chosen. */
+  languagePicked?: boolean;
   invitationToken?: string;
   /**
    * The content-responsibility consent `WriteThoughtForm` now requires
@@ -214,19 +219,24 @@ export async function submitMessageForAuthor(
     ? "anonymous"
     : params.authorName.trim() || params.fallbackAuthorName || "anonymous";
 
+  // The card's language is its text's, not the site's (share images and the wall
+  // word their lines in it). The quote's author is not read.
+  const language =
+    params.languagePicked && isLocale(params.language) ? params.language : detectLanguage(content, params.language).language;
+
   // An "inline" provider (the dev fallback) answers at once; a "deferred"
   // one (Workers AI) runs after the response — the card is stored without a
   // result and nothing here waits for, or can be broken by, the model.
   const moderation = deps.moderation();
   const prescreenDeferred = moderation.mode === "deferred";
-  const aiResult = prescreenDeferred ? null : await moderation.analyzeMessage(plainCardText(content), { language: params.language });
+  const aiResult = prescreenDeferred ? null : await moderation.analyzeMessage(plainCardText(content), { language });
 
   const message = await deps.messages.create({
     content,
     authorId: params.authorId,
     authorName,
     isAnonymous: params.isAnonymous,
-    language: params.language,
+    language,
     templateId: template.id,
     fontFamily,
     textAlign,

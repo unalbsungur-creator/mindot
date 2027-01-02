@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { cancelTokenRefund, confirmTokenRefund, createTokenRefund } from "@/features/tokens/refund-actions";
 import { calculateUnusedTokenRefundKurus } from "@/features/tokens/lib/refundMath";
+import { formatDateTime } from "@/lib/formatDate";
+import type { Locale } from "@/i18n/config";
 
 type RefundStatus = "pending_external_refund" | "external_refund_confirmed" | "cancelled";
 type RefundRow = {
@@ -19,8 +21,8 @@ type PurchaseRow = {
 function money(kurus: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "TRY" }).format(kurus / 100);
 }
-function date(value: string | null, locale: string): string {
-  return value ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" }).format(new Date(value)) : "—";
+function date(value: string | null, locale: Locale): string {
+  return value ? formatDateTime(value, locale) : "—";
 }
 
 export function AdminRefundsContent({ refunds, purchases, authorized }: { refunds: RefundRow[]; purchases: PurchaseRow[]; authorized: boolean }) {
