@@ -366,6 +366,8 @@ export interface Dictionary {
     emptyPendingRevisions: string;
     revisionBadge: string;
     ataturkBadge: string;
+    /** The card's language, which a moderator can change. */
+    languageLabel: string;
     ataturkOnlyFilter: string;
     revisionCurrentLabel: string;
     revisionProposedLabel: string;

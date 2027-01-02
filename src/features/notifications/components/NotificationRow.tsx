@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Notification, NotificationType } from "@/features/notifications/types";
 import type { Dictionary } from "@/i18n/translations";
+import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/formatDate";
 
 /**
  * Notification copy is derived from `type` here, at render time, via the
@@ -24,7 +26,7 @@ export function notificationTitleFor(dictionary: Dictionary, type: NotificationT
 interface NotificationRowProps {
   notification: Notification;
   dictionary: Dictionary;
-  locale: string;
+  locale: Locale;
   /** Called for a click-to-navigate (targetUrl present) or an explicit "mark as read" control (no targetUrl) — a no-op for an already-read notification either way, since the caller only renders the control while unread. */
   onMarkRead: (id: string) => void;
   /** Closes the bell's popover on navigation — unused by the full-history page. */
@@ -43,10 +45,7 @@ interface NotificationRowProps {
 export function NotificationRow({ notification, dictionary, locale, onMarkRead, onNavigate }: NotificationRowProps) {
   const isUnread = !notification.readAt;
   const title = notificationTitleFor(dictionary, notification.type);
-  const timestamp = new Date(notification.createdAt).toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const timestamp = formatDateTime(notification.createdAt, locale);
 
   const body = (
     <div className={cn("flex flex-col gap-0.5 px-4 py-3 text-sm", isUnread && "bg-orange-tint/30")}>

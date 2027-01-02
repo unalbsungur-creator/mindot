@@ -345,6 +345,7 @@ export const tr: Dictionary = {
     emptyPendingRevisions: "Bekleyen düzeltme yok.",
     revisionBadge: "Düzeltme bekliyor",
     ataturkBadge: "Atatürk kartı",
+    languageLabel: "Dil",
     ataturkOnlyFilter: "Yalnızca Atatürk kartları",
     revisionCurrentLabel: "Mevcut yayında",
     revisionProposedLabel: "Düzeltilmiş versiyon",

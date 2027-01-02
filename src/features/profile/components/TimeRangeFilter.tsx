@@ -3,18 +3,19 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { cn } from "@/lib/cn";
+import { currentYear } from "@/lib/formatDate";
 
 function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
 function thisYearRange(): [string, string] {
-  const year = new Date().getFullYear();
+  const year = currentYear();
   return [`${year}-01-01`, isoDate(new Date())];
 }
 
 function lastYearRange(): [string, string] {
-  const year = new Date().getFullYear() - 1;
+  const year = currentYear() - 1;
   return [`${year}-01-01`, `${year}-12-31`];
 }
 

@@ -19,6 +19,7 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
 import { statusLabel } from "../../_components/OrdersPageContent";
 import { publicAuthorName } from "@/features/notes/lib/authorName";
+import { formatDateTime } from "@/lib/formatDate";
 
 interface OrderDetailContentProps {
   authorized: boolean;
@@ -41,7 +42,7 @@ function captureModeLabel(dictionary: Dictionary, mode: MemoryProject["captureMo
 }
 
 export function OrderDetailContent({ authorized, order, project, message, customer }: OrderDetailContentProps) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const [currentOrder, setCurrentOrder] = useState(order);
   const [isPending, startTransition] = useTransition();
 
@@ -148,7 +149,7 @@ export function OrderDetailContent({ authorized, order, project, message, custom
           <h2 className="font-display text-lg font-medium text-navy">{dictionary.adminOrders.productionHeading}</h2>
           <dl className="flex flex-col gap-1 text-sm text-ink-soft">
             <div>
-              {dictionary.adminOrders.createdLabel}: {new Date(currentOrder.createdAt).toLocaleString()}
+              {dictionary.adminOrders.createdLabel}: {formatDateTime(currentOrder.createdAt, locale)}
             </div>
             <div className="flex items-center gap-2">
               <Badge className={cn("normal-case border-border bg-canvas text-ink-soft")}>

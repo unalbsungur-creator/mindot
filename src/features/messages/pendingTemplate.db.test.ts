@@ -97,4 +97,17 @@ describe("design changes on PostgreSQL", { skip: TEST_URL ? false : "TOKEN_TEST_
     await messageRepository.submitRevision(id, author, "Üç.", OWN);
     assert.equal(await messageRepository.setLineAligns(id, author, to, from), null, "never under a pending revision");
   });
+
+  it("reads a changed text's language on approval, and keeps a moderator's for the same text", async () => {
+    const id = await published("polaroid", "Her şey güzel olacak.", { x: 0.1, y: 0.1, tile: 60 });
+    await messageRepository.submitRevision(id, author, "Alles wird gut und die Welt ist schön.", OWN);
+    assert.equal((await messageRepository.getById(id))?.language, "tr", "a proposal changes nothing yet");
+    assert.equal((await messageRepository.approveRevision(id, author))?.language, "de");
+
+    assert.equal((await messageRepository.setLanguage(id, "fr"))?.language, "fr");
+    // A design-only revision leaves the words, and so the moderator's choice.
+    await messageRepository.submitRevision(id, author, "Alles wird gut und die Welt ist schön.", OWN, "mindot-mint");
+    assert.equal((await messageRepository.approveRevision(id, author))?.language, "fr");
+    assert.equal(await messageRepository.setLanguage("missing", "en"), null);
+  });
 });

@@ -19,7 +19,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CreateCardPdf } from "@/features/memories/components/CreateCardPdf";
 import { PdfDownloadButton } from "@/features/memories/components/PdfDownloadButton";
-import { CARD_DATE_TIME_ZONE } from "@/features/notes/lib/cardDate";
 import { Note } from "@/features/notes/components/Note";
 import { templateDisplayName } from "@/features/notes/lib/templateDisplayName";
 import {
@@ -39,7 +38,9 @@ import { CARD_STATES } from "@/features/profile/lib/cardState";
 import type { ArchiveMessage, CardKeepsake, SavedCard } from "@/features/profile/types";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
+import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/formatDate";
 
 interface MyCardsContentProps {
   isSignedIn: boolean;
@@ -506,8 +507,8 @@ function physicalStatusLabel(dictionary: Dictionary, status: string): string {
 }
 
 /** Date in the card's one time zone, written the reader's way. */
-function formatCardDate(createdAt: string, locale: string): string {
-  return new Date(createdAt).toLocaleDateString(locale, { timeZone: CARD_DATE_TIME_ZONE });
+function formatCardDate(createdAt: string, locale: Locale): string {
+  return formatDate(createdAt, locale);
 }
 
 /** Keeps search/date, restarts at page 1. */

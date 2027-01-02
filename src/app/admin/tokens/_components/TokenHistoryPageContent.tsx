@@ -8,6 +8,7 @@ import type { TokenLedgerType } from "@/features/tokens/types";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations/types";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/formatDate";
 
 interface TokenHistoryPageContentProps {
   result: TokenHistoryResult;
@@ -110,6 +111,7 @@ function AccountLabel({ account, labels }: { account: TokenHistoryAccount; label
 }
 
 function LedgerRowCard({ row, labels }: { row: TokenHistoryRow; labels: Dictionary["tokenHistoryAdmin"] }) {
+  const { locale } = useLocale();
   const isCredit = row.amount > 0;
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 text-sm">
@@ -125,7 +127,7 @@ function LedgerRowCard({ row, labels }: { row: TokenHistoryRow; labels: Dictiona
           {labels.balanceAfterLabel}: <span className="font-medium text-navy tabular-nums">{row.balanceAfter}</span>
         </span>
         <time dateTime={row.createdAt} className="ml-auto text-xs text-ink-soft">
-          {new Date(row.createdAt).toLocaleString()}
+          {formatDateTime(row.createdAt, locale)}
         </time>
       </div>
 

@@ -6,6 +6,7 @@ import { ModerationQueue } from "@/features/messages/components/ModerationQueue"
 import type { DeletedCardTrace } from "@/features/messages/traces";
 import type { Message } from "@/features/messages/types";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { formatDate } from "@/lib/formatDate";
 
 interface ModerationPageContentProps {
   authorized: boolean;
@@ -84,7 +85,7 @@ export function ModerationPageContent({
                   }[trace.statusBefore]
                 }
                 {" · "}
-                {new Date(trace.deletedAt).toLocaleDateString(locale, { timeZone: "Europe/Istanbul" })}
+                {formatDate(trace.deletedAt, locale)}
                 {" · "}
                 <Link href={`/admin/users?highlight=${encodeURIComponent(trace.userId)}`} className="font-medium text-orange-ink hover:underline">
                   {trace.userName ?? trace.userEmail}

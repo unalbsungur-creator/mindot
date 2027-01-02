@@ -16,6 +16,7 @@ import { SuspendDialog } from "@/features/users/components/SuspendDialog";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/translations";
 import { cn } from "@/lib/cn";
+import { formatDate, formatDateTime } from "@/lib/formatDate";
 
 interface ReportsPageContentProps {
   authorized: boolean;
@@ -124,7 +125,7 @@ export function ReportsPageContent({ authorized, items: initialItems, closedByDe
           <ul className="flex flex-col gap-1 text-sm text-ink-soft">
             {closedByDeletion.map((report) => (
               <li key={report.id}>
-                {new Date(report.closedAt).toLocaleDateString(locale, { timeZone: "Europe/Istanbul" })} · {reasonLabel(dictionary, report.reason)} ·{" "}
+                {formatDate(report.closedAt, locale)} · {reasonLabel(dictionary, report.reason)} ·{" "}
                 {dictionary.reportsAdmin.cardDeletedByUser}
               </li>
             ))}
@@ -150,7 +151,7 @@ function ReportCard({
   onMessageArchived: () => void;
   onUserSuspended: (userId: string) => void;
 }) {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState(false);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
@@ -244,7 +245,7 @@ function ReportCard({
           {item.reporterKind === "anonymous" ? dictionary.reportsAdmin.reporterAnonymous : item.reporterName}
         </p>
         <p className="text-xs text-ink-soft">
-          {dictionary.reportsAdmin.reportedAtLabel} {new Date(item.report.createdAt).toLocaleString()}
+          {dictionary.reportsAdmin.reportedAtLabel} {formatDateTime(item.report.createdAt, locale)}
         </p>
 
         {/* EPIC 019: report → suspend bridge. `item.reportedUser` is the
